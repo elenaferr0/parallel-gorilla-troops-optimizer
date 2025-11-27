@@ -1,7 +1,7 @@
 #!/bin/bash
 #PBS -N gto_serial
-#PBS -o ./output/out
-#PBS -e ./output/err
+#PBS -o ./out
+#PBS -e ./err
 #PBS -l select=1:ncpus=1:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00
@@ -9,7 +9,7 @@
 #PBS -q short_cpuQ
 
 # Resolve script directory (so the script can be run from anywhere)
-BINARY="$LOCAL_WORKSPACE_FOLDER/bin/gto_serial"
+BINARY="$HOME/hpc_unitn/bin/gto_serial"
 
 # Defaults for variables
 POP_SIZE=${POP_SIZE:-50}
@@ -19,7 +19,7 @@ UPPER_BOUND=${UPPER_BOUND:-100}
 VARIABLES_NO=${VARIABLES_NO:-50}
 DATASET="$HOME/hpc_unitn/dataset/random-50-50.csv"
 
-# Directory to store additional outputs (per-job)
+# Directory to store additional outputs
 OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/serial/output"}
 mkdir -p "$OUTPUT_DIR"
 
@@ -36,5 +36,4 @@ if [ ! -x "$BINARY" ]; then
 fi
 
 # Run: dataset_path pop_size max_iter lower_bound upper_bound variables_no
-# Redirect stdout/stderr also into files inside $OUTPUT_DIR (in addition to PBS -o/-e)
 exec "$BINARY" "$DATASET_PATH" $POP_SIZE $MAX_ITERS $LOWER_BOUND $UPPER_BOUND $VARIABLES_NO

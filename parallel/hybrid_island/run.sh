@@ -1,7 +1,7 @@
 #!/bin/bash
 #PBS -N gto_hybrid_island
-#PBS -o ./output/out
-#PBS -e ./output/err
+#PBS -o ./out
+#PBS -e ./err
 #PBS -l select=2:ncpus=2:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00
