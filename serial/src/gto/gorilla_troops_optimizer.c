@@ -50,7 +50,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
         }
     }
 
-    if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
+    if (*silverback_score == 0 && !silverback_zero_logged) {
         tick("silverback reached 0");
         silverback_zero_logged = 1;
     }
@@ -158,7 +158,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
 
         convergence_curve[it - 1] = *silverback_score;
         if (it % logging_freq == 0 || it == max_iter) {
-            printf("In Iteration %d, best estimation of the global optimum is %4.4f \n", it, *silverback_score);
+            printf("In Iteration %d, best estimation of the global optimum is %4.18f \n", it, *silverback_score);
         }
     }
 

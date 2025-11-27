@@ -164,7 +164,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
         convergence_curve[it - 1] = *silverback_score;
         if (it % params->logging_freq == 0 || it == params->max_iter) {
-            printf("In Iteration %d, best estimation of the global optimum is %4.4f \n", it, *silverback_score);
+            printf("In Iteration %d, best estimation of the global optimum is %4.18f \n", it, *silverback_score);
         }
 
         if (it % params->migration_freq == 0) {
