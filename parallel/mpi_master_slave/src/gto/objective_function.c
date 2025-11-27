@@ -1,5 +1,4 @@
 #include "gto/objective_function.h"
-#include <math.h>
 
 // Objective function: sum of squares
 double objective_function(const double* x, int variables_no) {
