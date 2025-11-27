@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <string.h>
 
 #include "gto/gorilla_troops_optimizer.h"
 
@@ -73,7 +74,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     const double w = 0.8;
 
     MPI_Datatype silverback_type;
-    build_silverback_type(silverback, silverback_score, variables_no, &silverback_type);
+    build_silverback_type(variables_no, &silverback_type);
 
     // 4. Main Loop
     for (int it = 1; it <= params->max_iter; it++) {
@@ -168,28 +169,32 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         }
 
         if (it % params->migration_freq == 0) {
+            double* send_buffer = malloc((variables_no + 1) * sizeof(double));
+            if (!send_buffer) {
+                fprintf(stderr, "Memory allocation failed for send_buffer.\n");
+                continue;
+            }
+            memcpy(send_buffer, silverback, variables_no * sizeof(double));
+            send_buffer[variables_no] = *silverback_score;
             double* recv_silverback = malloc((variables_no + 1) * sizeof(double));
-            migration(silverback, recv_silverback, mpi_size, mpi_rank, &silverback_type, params->topology);
+            migration(send_buffer, recv_silverback, mpi_size, mpi_rank, &silverback_type, params->topology);
             apply_immigration_policy(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit, recv_silverback);
+            free(send_buffer);
             free(recv_silverback);
         }
     }
 
     // 5. Cleanup
+    MPI_Type_free(&silverback_type);
     free(X);
     free(GX);
     free(pop_fit);
     free(mean_GX);
 }
 
-void build_silverback_type(const double *silverback, const double *silverback_score, const int variables_no,
-                           MPI_Datatype* out) {
+void build_silverback_type(const int variables_no, MPI_Datatype* out) {
     const int blocklengths[2] = {variables_no, 1};
-
-    MPI_Aint silverback_addr, silverback_score_addr;
-    MPI_Get_address(silverback, &silverback_addr);
-    MPI_Get_address(silverback_score, &silverback_score_addr);
-    const MPI_Aint displs[2] = {0, silverback_score_addr - silverback_addr};
+    const MPI_Aint displs[2] = {0, variables_no * sizeof(double)};
     const MPI_Datatype types[2] = {MPI_DOUBLE, MPI_DOUBLE};
     MPI_Type_create_struct(2, blocklengths, displs, types, out);
     MPI_Type_commit(out);
