@@ -14,7 +14,7 @@ void initialization(double* X, const int pop_size, const int variables_no, const
     // Per request: throw an error if the file is not provided
     if (dataset_path == NULL || dataset_path[0] == '\0') {
         fprintf(stderr, "Error: dataset CSV path not provided. Pass a valid path as the dataset_path parameter.\n");
-        MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        exit(EXIT_FAILURE);
     }
 
     tick("before dataset read");
@@ -23,7 +23,7 @@ void initialization(double* X, const int pop_size, const int variables_no, const
 
     if (rows_read < 0) {
         fprintf(stderr, "Error: could not open or read dataset CSV '%s': %s\n", dataset_path, strerror(errno));
-        MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        exit(EXIT_FAILURE);
     }
 
     // If file had fewer rows than pop_size, fill the rest randomly
