@@ -1,7 +1,7 @@
 #!/bin/bash
 #PBS -N gto_serial
-#PBS -o ./out
-#PBS -e ./err
+#PBS -o ./output/out
+#PBS -e ./output/err
 #PBS -l select=1:ncpus=1:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00
@@ -37,4 +37,4 @@ fi
 
 # Run: dataset_path pop_size max_iter lower_bound upper_bound variables_no
 # Redirect stdout/stderr also into files inside $OUTPUT_DIR (in addition to PBS -o/-e)
-exec "$BINARY" "$DATASET_PATH" $POP_SIZE $MAX_ITERS $LOWER_BOUND $UPPER_BOUND $VARIABLES_NO > "$OUTPUT_DIR/serial.out" 2> "$OUTPUT_DIR/serial.err"
+exec "$BINARY" "$DATASET_PATH" $POP_SIZE $MAX_ITERS $LOWER_BOUND $UPPER_BOUND $VARIABLES_NO

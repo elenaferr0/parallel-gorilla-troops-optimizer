@@ -1,7 +1,7 @@
 #!/bin/bash
 #PBS -N gto_mpi_island
-#PBS -o ./out
-#PBS -e ./err
+#PBS -o ./output/out
+#PBS -e ./output/err
 #PBS -l select=2:ncpus=1:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00

@@ -1,8 +1,7 @@
 #!/bin/bash
 #PBS -N gto_hybrid_island
-#PBS -o ./out
-#PBS -e ./err
-# Request 2 nodes with 2 CPUs each (hybrid: MPI ranks * threads per rank)
+#PBS -o ./output/out
+#PBS -e ./output/err
 #PBS -l select=2:ncpus=2:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00
