@@ -54,14 +54,14 @@ int main(int argc, char **argv) {
         }
 
         char *endptr = NULL;
-        long nv = strtol(argv[2], &endptr, 10);
+        const long nv = strtol(argv[2], &endptr, 10);
         if (endptr == argv[2] || nv <= 0) {
             fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
         params.num_vars = (int) nv;
 
-        long gp = strtol(argv[3], &endptr, 10);
+        const long gp = strtol(argv[3], &endptr, 10);
         if (endptr == argv[3] || gp <= 0) {
             fprintf(stderr, "Error: invalid global_population_size '%s'\n", argv[3]);
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -69,7 +69,7 @@ int main(int argc, char **argv) {
         params.global_population_size = (int) gp;
 
         endptr = NULL;
-        long mi = strtol(argv[4], &endptr, 10);
+        const long mi = strtol(argv[4], &endptr, 10);
         if (endptr == argv[4] || mi <= 0) {
             fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[4]);
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
         params.max_iter = (int) mi;
 
         endptr = NULL;
-        double lb = strtod(argv[5], &endptr);
+        const double lb = strtod(argv[5], &endptr);
         if (endptr == argv[5]) {
             fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[5]);
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
         params.lower_bound = lb;
 
         endptr = NULL;
-        double ub = strtod(argv[6], &endptr);
+        const double ub = strtod(argv[6], &endptr);
         if (endptr == argv[6]) {
             fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[6]);
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -93,7 +93,7 @@ int main(int argc, char **argv) {
         params.upper_bound = ub;
 
         endptr = NULL;
-        long mf = strtol(argv[7], &endptr, 10);
+        const long mf = strtol(argv[7], &endptr, 10);
         if (endptr == argv[7] || mf <= 0) {
             fprintf(stderr, "Error: invalid migration_freq '%s'\n", argv[7]);
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
         params.migration_freq = (int) mf;
 
         endptr = NULL;
-        long topo = strtol(argv[8], &endptr, 10);
+        const long topo = strtol(argv[8], &endptr, 10);
         if (endptr == argv[8] || (topo != 0 && topo != 1)) {
             fprintf(stderr, "Error: invalid topology '%s'\n", argv[8]);
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -111,7 +111,7 @@ int main(int argc, char **argv) {
         // logging_freq is optional 10th arg, otherwise set to migration_freq
         if (argc >= 10) {
             endptr = NULL;
-            long lf = strtol(argv[9], &endptr, 10);
+            const long lf = strtol(argv[9], &endptr, 10);
             if (endptr == argv[9] || lf <= 0) {
                 fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[9]);
                 MPI_Abort(MPI_COMM_WORLD, 1);
@@ -217,10 +217,12 @@ int main(int argc, char **argv) {
 
     // Find the global best silverback across all processes. To minimize communication,
     // MPI_Allreduce computes the minimum score and the rank of the process that has it.
-    struct {
+    typedef struct {
         double score;
         int rank;
-    } local_data, global_data;
+    } __attribute__((packed)) GlobalData;
+
+    GlobalData local_data, global_data;
 
     local_data.score = local_silverback_score;
     local_data.rank = rank;
