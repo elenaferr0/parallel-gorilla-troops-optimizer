@@ -4,9 +4,9 @@
 #PBS -e ./err
 #PBS -l select=1:ncpus=1:mem=2gb
 # set max execution time
-#PBS -l walltime=0:10:00
+#PBS -l walltime=0:05:00
 # set the queue
-#PBS -q long_cpuQ
+#PBS -q short_cpuQ
 
 # Resolve script directory (so the script can be run from anywhere)
 BINARY="$HOME/hpc_unitn/bin/gto_serial"
