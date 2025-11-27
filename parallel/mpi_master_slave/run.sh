@@ -17,7 +17,7 @@ MAX_ITERS=${MAX_ITERS:-10000}
 LB=${LB:- -100}
 UB=${UB:-100}
 LOGGING_FREQ=${LOGGING_FREQ:-100}
-DATASET=${DATASET:-"$HOME/hpc_unitn/dataset/random-50-50.csv"}
+DATASET=${DATASET:-"$HOME/dataset/random-50-50.csv"}
 
 NPROCS=${NPROCS:-2}
 

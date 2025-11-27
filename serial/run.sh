@@ -9,7 +9,7 @@
 #PBS -q short_cpuQ
 
 # Resolve script directory (so the script can be run from anywhere)
-BINARY="$HOME/hpc_unitn/bin/gto_serial"
+BINARY="$LOCAL_WORKSPACE_FOLDER/bin/gto_serial"
 
 # Defaults for variables
 POP_SIZE=${POP_SIZE:-50}

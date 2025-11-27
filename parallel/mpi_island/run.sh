@@ -29,4 +29,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$HOME/hpc_unitn/bin/gto_mpi_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY
+mpirun.actual -n 2 "$LOCAL_WORKSPACE_FOLDER/bin/gto_mpi_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY
