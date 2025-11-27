@@ -20,7 +20,8 @@ VARIABLES_NO=${VARIABLES_NO:-50}
 DATASET="$HOME/hpc_unitn/dataset/random-50-50.csv"
 
 # Directory to store additional outputs (per-job)
-OUTPUT_DIR=${OUTPUT_DIR:-"$PWD/output"}
+OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/serial/output"}
+mkdir -p "$OUTPUT_DIR"
 
 # Require DATASET env var — no fallback
 if [ -z "$DATASET" ]; then
@@ -33,9 +34,6 @@ if [ ! -x "$BINARY" ]; then
   echo "Error: Binary '$BINARY' not found or not executable."
   exit 1
 fi
-
-# Ensure output directory exists
-mkdir -p "$OUTPUT_DIR"
 
 # Run: dataset_path pop_size max_iter lower_bound upper_bound variables_no
 # Redirect stdout/stderr also into files inside $OUTPUT_DIR (in addition to PBS -o/-e)

@@ -20,7 +20,7 @@ MIGRATION_FREQ=${MIGRATION_FREQ:-100}
 DATASET=${DATASET:-"$HOME/hpc_unitn/dataset/random-50-50.csv"}
 TOPOLOGY=${TOPOLOGY:-0}
 
-OUTPUT_DIR=${OUTPUT_DIR:-"$PWD/output"}
+OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/parallel/mpi_island/output"}
 mkdir -p "$OUTPUT_DIR"
 
 # Require DATASET env var — no fallback

@@ -21,7 +21,7 @@ DATASET=${DATASET:-"$HOME/hpc_unitn/dataset/random-50-50.csv"}
 
 NPROCS=${NPROCS:-2}
 
-OUTPUT_DIR=${OUTPUT_DIR:-"$PWD/output"}
+OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/parallel/mpi_master_slave/output"}
 mkdir -p "$OUTPUT_DIR"
 
 # Require DATASET env var — no fallback
