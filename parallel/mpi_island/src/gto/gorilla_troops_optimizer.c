@@ -1,0 +1,227 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <float.h>
+
+#include "gto/gorilla_troops_optimizer.h"
+
+#include "gto/init.h"
+#include "gto/objective_function.h"
+#include "gto/boundary_check.h"
+#include "utils/probability_utils.h"
+#include "gto/column_mean.h"
+#include "gto/group_formation.h"
+#include "gto/migration.h"
+#include "utils/timer.h"
+
+
+// All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
+void GTO(const int pop_size, const EvolutionParams *params, const int variables_no,
+         double *silverback_score, double *silverback, double *convergence_curve,
+         const int mpi_size, const int mpi_rank) {
+
+    // 1. Initialization
+    *silverback_score = DBL_MAX;
+
+    // Track whether we've already logged the event of silverback reaching (near) zero
+    int silverback_zero_logged = 0;
+
+    // Allocate memory for population and temporary population
+    double *X = malloc(pop_size * variables_no * sizeof(double));
+    double *GX = malloc(pop_size * variables_no * sizeof(double));
+    double *pop_fit = malloc(pop_size * sizeof(double));
+    double *mean_GX = malloc(variables_no * sizeof(double)); // For R4 Mean calculation
+
+    if (!X || !GX || !pop_fit || !mean_GX) {
+        fprintf(stderr, "Memory allocation failed.\n");
+        // Clean up already allocated memory and exit gracefully
+        free(X);
+        free(GX);
+        free(pop_fit);
+        free(mean_GX);
+        return;
+    }
+
+    initialization(X, pop_size, variables_no, params->dataset_path);
+
+    // 2. Initial Fitness Evaluation
+    for (int i = 0; i < pop_size; i++) {
+        const double *current_solution = &X[i * variables_no];
+        pop_fit[i] = objective_function(current_solution, variables_no);
+
+        if (pop_fit[i] < *silverback_score) {
+            *silverback_score = pop_fit[i];
+            for (int j = 0; j < variables_no; j++) {
+                silverback[j] = X[i * variables_no + j];
+            }
+        }
+    }
+
+    if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
+        tick("silverback reached 0");
+        silverback_zero_logged = 1;
+    }
+
+    // Copy initial X to GX
+    for (int i = 0; i < pop_size * variables_no; i++) {
+        GX[i] = X[i];
+    }
+
+    // 3. Control Parameters
+    const double p = 0.03;
+    const double beta = 3.0;
+    const double w = 0.8;
+
+    MPI_Datatype silverback_type;
+    build_silverback_type(silverback, silverback_score, variables_no, &silverback_type);
+
+    // 4. Main Loop
+    for (int it = 1; it <= params->max_iter; it++) {
+        const double F = cos(2.0 * unif_0_1()) + 1.0;
+        const double l = unif_in(-1.0, 1.0);
+
+        const double C = F * (1.0 - (double) it / params->max_iter);
+        const double L = C * l;
+
+        // Exploration Phase
+        for (int i = 0; i < pop_size; i++) {
+            const int i_rand = rand() % pop_size;
+
+            if (unif_0_1() < p) {
+                // R1: Randomly migrate
+                for (int j = 0; j < variables_no; j++) {
+                    const int ij = i * variables_no + j;
+                    GX[ij] = unif_in(params->lower_bound, params->upper_bound);
+                }
+            } else {
+                if (unif_0_1() >= 0.5) {
+                    // R2: Move to another gorilla
+                    for (int j = 0; j < variables_no; j++) {
+                        const int ij = i * variables_no + j;
+                        const double Zj = unif_in(-C, C);
+                        const double Hj = Zj * X[ij];
+                        GX[ij] = unif_in(-C, 1.0 - C) * X[i_rand * variables_no + j] + L * Hj;
+                    }
+                } else {
+                    // R3: Move based on all other gorillas
+                    for (int j = 0; j < variables_no; j++) {
+                        const int ij = i * variables_no + j;
+                        const double diff1 = X[i * variables_no + j] - GX[i_rand * variables_no + j];
+                        const double term = L * diff1 + unif_in(0.0, diff1);
+                        GX[ij] = X[ij] - L * term;
+                    }
+                }
+            }
+        }
+
+        boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+
+        group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+
+        // Exploitation Phase
+        column_mean(GX, pop_size, variables_no, mean_GX);
+
+        for (int i = 0; i < pop_size; i++) {
+            if (C >= w) {
+                // R4: Following the Silverback
+                for (int j = 0; j < variables_no; j++) {
+                    const int ij = i * variables_no + j;
+                    const double g = pow(2.0, L);
+                    const double delta_j = pow(fabs(mean_GX[j]), g);
+                    const double delta = pow(delta_j, 1.0 / g);
+
+                    GX[ij] = L * delta * (X[ij] - silverback[j]) + X[ij];
+                }
+            } else {
+                // R5: Co-existence
+                // Generate h: a vector or scalar of normally distributed random numbers
+                double h_vector[variables_no];
+                if (unif_0_1() >= 0.5) {
+                    // h is a vector of randn (size variables_no)
+                    for (int k = 0; k < variables_no; k++) {
+                        h_vector[k] = randn();
+                    }
+                } else {
+                    // h is a scalar randn applied to all dimensions
+                    const double h_scalar = randn();
+                    for (int k = 0; k < variables_no; k++) {
+                        h_vector[k] = h_scalar;
+                    }
+                }
+
+                for (int j = 0; j < variables_no; j++) {
+                    const int ij = i * variables_no + j;
+                    const double r1 = unif_0_1();
+                    const double term = (2.0 * r1 - 1.0) * (silverback[j] - X[ij]);
+
+                    GX[ij] = silverback[j] - term * (beta * h_vector[j]);
+                }
+            }
+        }
+
+        boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+
+        group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        convergence_curve[it - 1] = *silverback_score;
+        if (it % params->logging_freq == 0 || it == params->max_iter) {
+            printf("In Iteration %d, best estimation of the global optimum is %4.4f \n", it, *silverback_score);
+        }
+
+        if (it % params->migration_freq == 0) {
+            double* recv_silverback = malloc((variables_no + 1) * sizeof(double));
+            migration(silverback, recv_silverback, mpi_size, mpi_rank, &silverback_type, params->topology);
+            apply_immigration_policy(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit, recv_silverback);
+            free(recv_silverback);
+        }
+    }
+
+    // 5. Cleanup
+    free(X);
+    free(GX);
+    free(pop_fit);
+    free(mean_GX);
+}
+
+void build_silverback_type(const double *silverback, const double *silverback_score, const int variables_no,
+                           MPI_Datatype* out) {
+    const int blocklengths[2] = {variables_no, 1};
+
+    MPI_Aint silverback_addr, silverback_score_addr;
+    MPI_Get_address(silverback, &silverback_addr);
+    MPI_Get_address(silverback_score, &silverback_score_addr);
+    const MPI_Aint displs[2] = {0, silverback_score_addr - silverback_addr};
+    const MPI_Datatype types[2] = {MPI_DOUBLE, MPI_DOUBLE};
+    MPI_Type_create_struct(2, blocklengths, displs, types, out);
+    MPI_Type_commit(out);
+}
+
+void apply_immigration_policy(const int pop_size, const int variables_no, double *silverback_score, double *silverback, double *X, double *GX, double *pop_fit, const double *recv_silverback) {
+    int to_be_replaced = -1;
+    double worst_fitness = -DBL_MAX;
+    // Identify the worst gorilla in the population
+    for (int i = 0; i < pop_size; i++) {
+        if (pop_fit[i] > worst_fitness) {
+            worst_fitness = pop_fit[i];
+            to_be_replaced = i;
+        }
+    }
+
+    const double recv_fitness = recv_silverback[variables_no];
+
+    if (recv_fitness < pop_fit[to_be_replaced]) {
+        // Replace the worst gorilla with the received silverback
+        for (int j = 0; j < variables_no; j++) {
+            X[to_be_replaced * variables_no + j] = recv_silverback[j];
+            GX[to_be_replaced * variables_no + j] = recv_silverback[j];
+        }
+        pop_fit[to_be_replaced] = recv_fitness;
+
+        // Update local silverback if necessary
+        if (pop_fit[to_be_replaced] < *silverback_score) {
+            *silverback_score = pop_fit[to_be_replaced];
+            for (int j = 0; j < variables_no; j++) {
+                silverback[j] = X[to_be_replaced * variables_no + j];
+            }
+        }
+    }
+}
