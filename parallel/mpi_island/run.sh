@@ -13,7 +13,7 @@ module load mpich-3.2
 # Defaults (can be overridden via env vars)
 NUM_VARS=${NUM_VARS:-50}
 GLOBAL_POP_SIZE=${GLOBAL_POP_SIZE:-50}
-MAX_ITERS=${MAX_ITERS:-10000}
+MAX_ITERS=${MAX_ITERS:-20000}
 LB=${LB:- -100}
 UB=${UB:-100}
 MIGRATION_FREQ=${MIGRATION_FREQ:-100}
