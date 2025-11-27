@@ -40,11 +40,14 @@ int main(int argc, char **argv) {
     if (rank == 0) {
         // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq] [output_dir]
         if (argc < 9) {
-            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq] [output_dir]\n", argv[0]);
+            fprintf(
+                stderr,
+                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq] [output_dir]\n",
+                argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
 
-        const char* dataset_path = argv[1];
+        const char *dataset_path = argv[1];
         if (dataset_path == NULL || dataset_path[0] == '\0') {
             fprintf(stderr, "Error: dataset_path is empty\n");
             MPI_Abort(MPI_COMM_WORLD, 1);
@@ -52,43 +55,67 @@ int main(int argc, char **argv) {
 
         char *endptr = NULL;
         long nv = strtol(argv[2], &endptr, 10);
-        if (endptr == argv[2] || nv <= 0) { fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[2] || nv <= 0) {
+            fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.num_vars = (int) nv;
 
         long gp = strtol(argv[3], &endptr, 10);
-        if (endptr == argv[3] || gp <= 0) { fprintf(stderr, "Error: invalid global_population_size '%s'\n", argv[3]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[3] || gp <= 0) {
+            fprintf(stderr, "Error: invalid global_population_size '%s'\n", argv[3]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.global_population_size = (int) gp;
 
         endptr = NULL;
         long mi = strtol(argv[4], &endptr, 10);
-        if (endptr == argv[4] || mi <= 0) { fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[4]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[4] || mi <= 0) {
+            fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[4]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.max_iter = (int) mi;
 
         endptr = NULL;
         double lb = strtod(argv[5], &endptr);
-        if (endptr == argv[5]) { fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[5]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[5]) {
+            fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[5]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.lower_bound = lb;
 
         endptr = NULL;
         double ub = strtod(argv[6], &endptr);
-        if (endptr == argv[6]) { fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[6]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[6]) {
+            fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[6]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.upper_bound = ub;
 
         endptr = NULL;
         long mf = strtol(argv[7], &endptr, 10);
-        if (endptr == argv[7] || mf <= 0) { fprintf(stderr, "Error: invalid migration_freq '%s'\n", argv[7]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[7] || mf <= 0) {
+            fprintf(stderr, "Error: invalid migration_freq '%s'\n", argv[7]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.migration_freq = (int) mf;
 
         endptr = NULL;
         long topo = strtol(argv[8], &endptr, 10);
-        if (endptr == argv[8] || (topo != 0 && topo != 1)) { fprintf(stderr, "Error: invalid topology '%s'\n", argv[8]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[8] || (topo != 0 && topo != 1)) {
+            fprintf(stderr, "Error: invalid topology '%s'\n", argv[8]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
         params.topology = (MigrationTopology) topo;
 
         // logging_freq is optional 10th arg, otherwise set to migration_freq
         if (argc >= 10) {
             endptr = NULL;
             long lf = strtol(argv[9], &endptr, 10);
-            if (endptr == argv[9] || lf <= 0) { fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[9]); MPI_Abort(MPI_COMM_WORLD, 1); }
+            if (endptr == argv[9] || lf <= 0) {
+                fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[9]);
+                MPI_Abort(MPI_COMM_WORLD, 1);
+            }
             params.logging_freq = (int) lf;
         } else {
             params.logging_freq = params.migration_freq;
@@ -96,7 +123,7 @@ int main(int argc, char **argv) {
 
         // Copy dataset path into params.dataset_path
         strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
-        params.dataset_path[sizeof(params.dataset_path)-1] = '\0';
+        params.dataset_path[sizeof(params.dataset_path) - 1] = '\0';
 
         // Optional output_dir is an additional positional argument after logging_freq
         const char *outdir = NULL;
@@ -113,7 +140,7 @@ int main(int argc, char **argv) {
         }
         if (outdir == NULL || outdir[0] == '\0') outdir = "./output";
         strncpy(params.output_dir, outdir, sizeof(params.output_dir));
-        params.output_dir[sizeof(params.output_dir)-1] = '\0';
+        params.output_dir[sizeof(params.output_dir) - 1] = '\0';
 
         if (params.lower_bound >= params.upper_bound) {
             fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", params.lower_bound,
@@ -142,6 +169,21 @@ int main(int argc, char **argv) {
     create_evolution_params_datatype(&mpi_params_type);
     MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD);
     MPI_Type_free(&mpi_params_type);
+
+    // print all params:
+    if (rank == 0) {
+        printf("Evolution Parameters:\n");
+        printf("  Dataset Path: %s\n", params.dataset_path);
+        printf("  Number of Variables: %d\n", params.num_vars);
+        printf("  Global Population Size: %d\n", params.global_population_size);
+        printf("  Max Iterations: %d\n", params.max_iter);
+        printf("  Lower Bound: %f\n", params.lower_bound);
+        printf("  Upper Bound: %f\n", params.upper_bound);
+        printf("  Migration Frequency: %d\n", params.migration_freq);
+        printf("  Logging Frequency: %d\n", params.logging_freq);
+        printf("  Topology: %s\n", params.topology == HYPERCUBE ? "HyperCube" : "Ring");
+        printf("  Output Directory: %s\n", params.output_dir);
+    }
 
     const int variables_no = params.num_vars;
 
@@ -217,7 +259,7 @@ int main(int argc, char **argv) {
 }
 
 void validate_args(const int argc, char **argv,
-                    int mpi_size,
+                   int mpi_size,
                    int *global_population_size,
                    int *max_iter,
                    double *lower_bound,
@@ -231,7 +273,8 @@ void validate_args(const int argc, char **argv,
         if (endptr != argv[1] && v > 0) {
             *global_population_size = (int) v;
         } else {
-            fprintf(stderr, "Warning: invalid global_population_size '%s', using default %d\n", argv[1], *global_population_size);
+            fprintf(stderr, "Warning: invalid global_population_size '%s', using default %d\n", argv[1],
+                    *global_population_size);
         }
     }
     if (argc >= 3) {
@@ -279,7 +322,10 @@ void validate_args(const int argc, char **argv,
         if (v == 1) {
             const int is_power_of_two = (mpi_size & (mpi_size - 1)) == 0;
             if (!is_power_of_two) {
-                fprintf(stderr, "Warning: HyperCube topology requires number of processes to be a power of 2. Using default topology %d\n", *topology);
+                fprintf(
+                    stderr,
+                    "Warning: HyperCube topology requires number of processes to be a power of 2. Using default topology %d\n",
+                    *topology);
                 return;
             }
         }
@@ -290,7 +336,6 @@ void validate_args(const int argc, char **argv,
             fprintf(stderr, "Warning: invalid topology '%s', using default %d\n", argv[6], *topology);
         }
     }
-
 }
 
 void create_evolution_params_datatype(MPI_Datatype *out) {
@@ -307,7 +352,9 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
         offsetof(EvolutionParams, dataset_path),
         offsetof(EvolutionParams, output_dir)
     };
-    const MPI_Datatype types[] = {MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR};
+    const MPI_Datatype types[] = {
+        MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR
+    };
 
     MPI_Type_create_struct(10, block_lengths, offsets, types, out);
     MPI_Type_commit(out);
