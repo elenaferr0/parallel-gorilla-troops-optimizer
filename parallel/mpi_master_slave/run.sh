@@ -23,6 +23,7 @@ NPROCS=${NPROCS:-2}
 
 OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/parallel/mpi_master_slave/output"}
 mkdir -p "$OUTPUT_DIR"
+export OUTPUT_DIR
 
 # Require DATASET env var — no fallback
 if [ -z "$DATASET" ]; then
@@ -30,4 +31,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$HOME/hpc_unitn/bin/gto_mpi_master_slave" "$DATASET" $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY
+mpirun.actual -n 2 "$HOME/hpc_unitn/bin/gto_mpi_master_slave" "$DATASET" $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR"

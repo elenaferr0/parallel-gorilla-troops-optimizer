@@ -27,6 +27,7 @@ export OMP_PLACES=${OMP_PLACES:-cores}
 # Directory where per-rank stdout/stderr will be written
 OUTPUT_DIR=${OUTPUT_DIR:-"$PWD/output"}
 mkdir -p "$OUTPUT_DIR"
+export OUTPUT_DIR
 
 # DATASET is required (no fallback)
 if [ -z "$DATASET" ]; then

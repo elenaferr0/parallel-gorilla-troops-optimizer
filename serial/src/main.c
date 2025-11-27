@@ -1,0 +1,119 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
+
+#include "utils/convergence_curve.h"
+#include "gto/gorilla_troops_optimizer.h"
+#include "utils/timer.h"
+
+int main(int argc, char **argv) {
+    // Seed the random number generator
+    srand((unsigned int) time(NULL));
+
+    // Start the global timer for tick() calls
+    timer_start();
+
+    // No defaults here; main requires all args (dataset_path pop_size max_iter lower_bound upper_bound variables_no)
+    if (argc < 7) {
+        fprintf(stderr, "Usage: %s dataset_path pop_size max_iter lower_bound upper_bound variables_no [output_dir]\n", argv[0]);
+        return 1;
+    }
+
+    const char* dataset_path = argv[1];
+    if (dataset_path == NULL || dataset_path[0] == '\0') {
+        fprintf(stderr, "Error: dataset_path is empty\n");
+        return 1;
+    }
+
+    // Parse required positional args
+    char *endptr = NULL;
+    const long pop_size_l = strtol(argv[2], &endptr, 10);
+    if (endptr == argv[2] || pop_size_l <= 0) {
+        fprintf(stderr, "Error: invalid pop_size '%s'\n", argv[2]);
+        return 1;
+    }
+    const int pop_size = (int) pop_size_l;
+
+    endptr = NULL;
+    const long max_iter_l = strtol(argv[3], &endptr, 10);
+    if (endptr == argv[3] || max_iter_l <= 0) {
+        fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[3]);
+        return 1;
+    }
+    const int max_iter = (int) max_iter_l;
+
+    endptr = NULL;
+    double lower_bound = strtod(argv[4], &endptr);
+    if (endptr == argv[4]) {
+        fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[4]);
+        return 1;
+    }
+
+    endptr = NULL;
+    double upper_bound = strtod(argv[5], &endptr);
+    if (endptr == argv[5]) {
+        fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[5]);
+        return 1;
+    }
+
+    endptr = NULL;
+    const long variables_no_l = strtol(argv[6], &endptr, 10);
+    if (endptr == argv[6] || variables_no_l <= 0) {
+        fprintf(stderr, "Error: invalid variables_no '%s'\n", argv[6]);
+        return 1;
+    }
+    const int variables_no = (int) variables_no_l;
+
+    // Optional output directory: argv[7] or env OUTPUT_DIR or default ./output
+    const char *output_dir = NULL;
+    if (argc >= 8 && argv[7] != NULL && argv[7][0] != '\0') {
+        output_dir = argv[7];
+    } else {
+        const char *env_out = getenv("OUTPUT_DIR");
+        if (env_out != NULL && env_out[0] != '\0') output_dir = env_out;
+        else output_dir = "./output";
+    }
+
+    // Optional logging frequency (keep default since not part of required args)
+    const int logging_freq = 10;
+
+    if (lower_bound >= upper_bound) {
+        fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", lower_bound, upper_bound);
+        const double t = lower_bound; lower_bound = upper_bound; upper_bound = t;
+    }
+
+    // Results allocation
+    double silverback_score;
+    double *silverback = malloc(variables_no * sizeof(double));
+    if (!silverback) {
+        fprintf(stderr, "Allocation failed\n");
+        return 1;
+    }
+    double *convergence_curve = malloc(max_iter * sizeof(double));
+    if (!convergence_curve) {
+        free(silverback);
+        fprintf(stderr, "Allocation failed\n");
+        return 1;
+    }
+
+    printf("Running serial GTO: dataset=%s pop_size=%d, max_iter=%d, bounds=[%f,%f], variables=%d output_dir=%s\n",
+           dataset_path, pop_size, max_iter, lower_bound, upper_bound, variables_no, output_dir);
+
+    // Call the GTO function and time the whole run
+    GTO(pop_size, max_iter, lower_bound, upper_bound, variables_no,
+        &silverback_score, silverback, convergence_curve, logging_freq, dataset_path);
+
+    // Log total elapsed
+    tick("total runtime");
+
+    write_convergence_csv(convergence_curve, max_iter, output_dir);
+    printf("Final Silverback Score: %lf\n", silverback_score);
+    printf("\n");
+
+    // Cleanup
+    free(silverback);
+    free(convergence_curve);
+
+    return 0;
+}

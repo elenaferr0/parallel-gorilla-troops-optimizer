@@ -22,6 +22,7 @@ TOPOLOGY=${TOPOLOGY:-0}
 
 OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/parallel/mpi_island/output"}
 mkdir -p "$OUTPUT_DIR"
+export OUTPUT_DIR
 
 # Require DATASET env var — no fallback
 if [ -z "$DATASET" ]; then
@@ -29,4 +30,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$LOCAL_WORKSPACE_FOLDER/bin/gto_mpi_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY
+mpirun.actual -n 2 "$LOCAL_WORKSPACE_FOLDER/bin/gto_mpi_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR"

@@ -17,11 +17,12 @@ MAX_ITERS=${MAX_ITERS:-20000}
 LOWER_BOUND=${LOWER_BOUND:--100}
 UPPER_BOUND=${UPPER_BOUND:-100}
 VARIABLES_NO=${VARIABLES_NO:-50}
-DATASET="$HOME/hpc_unitn/dataset/random-50-50.csv"
+DATASET="${DATASET:-$HOME/hpc_unitn/dataset/random-50-50.csv}"
 
 # Directory to store additional outputs
 OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/serial/output"}
 mkdir -p "$OUTPUT_DIR"
+export OUTPUT_DIR
 
 # Require DATASET env var — no fallback
 if [ -z "$DATASET" ]; then
@@ -35,5 +36,5 @@ if [ ! -x "$BINARY" ]; then
   exit 1
 fi
 
-# Run: dataset_path pop_size max_iter lower_bound upper_bound variables_no
-exec "$BINARY" "$DATASET_PATH" $POP_SIZE $MAX_ITERS $LOWER_BOUND $UPPER_BOUND $VARIABLES_NO
+# Run: dataset_path pop_size max_iter lower_bound upper_bound variables_no [output_dir]
+exec "$BINARY" "$DATASET_PATH" $POP_SIZE $MAX_ITERS $LOWER_BOUND $UPPER_BOUND $VARIABLES_NO "$OUTPUT_DIR"
