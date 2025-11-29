@@ -16,7 +16,7 @@ GLOBAL_POP_SIZE=${GLOBAL_POP_SIZE:-50}
 MAX_ITERS=${MAX_ITERS:-10000}
 LB=${LB:- -100}
 UB=${UB:-100}
-DATASET=${DATASET:-"$HOME/dataset/random-50-50.csv"}
+DATASET=${DATASET:-"$HOME/hpc_unitn/dataset/random-50-50.csv"}
 
 NPROCS=${NPROCS:-2}
 
