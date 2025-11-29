@@ -11,6 +11,8 @@
 module load mpich-3.2
 
 # Defaults for parameters (override with env)
+PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
+
 NUM_VARS=${NUM_VARS:-50}
 GLOBAL_POP_SIZE=${GLOBAL_POP_SIZE:-2}
 MAX_ITERS=${MAX_ITERS:-100}
@@ -35,4 +37,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n $NUM_MPI_PROCS "$HOME/hpc_unitn/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR"
+mpirun.actual -n $NUM_MPI_PROCS "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR"

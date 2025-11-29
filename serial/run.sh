@@ -8,21 +8,23 @@
 # set the queue
 #PBS -q short_cpuQ
 
-# Resolve script directory (so the script can be run from anywhere)
-BINARY="$HOME/hpc_unitn/bin/gto_serial"
 
 # Defaults for variables
+PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
+
 POP_SIZE=${POP_SIZE:-50}
 MAX_ITERS=${MAX_ITERS:-50000}
 LOWER_BOUND=${LOWER_BOUND:--100}
 UPPER_BOUND=${UPPER_BOUND:-100}
 VARIABLES_NO=${VARIABLES_NO:-50}
-DATASET="${DATASET:-$HOME/hpc_unitn/dataset/random-50-50.csv}"
+DATASET="${DATASET:-"$PROJ_ROOT/dataset/random-50-50.csv"}"
+
+# Resolve script directory (so the script can be run from anywhere)
+BINARY="$PROJ_ROOT/bin/gto_serial"
 
 # Directory to store additional outputs
-OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/serial/output"}
+OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/serial/output"}
 mkdir -p "$OUTPUT_DIR"
-export OUTPUT_DIR
 
 # Require DATASET env var — no fallback
 if [ -z "$DATASET" ]; then

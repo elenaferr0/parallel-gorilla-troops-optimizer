@@ -11,16 +11,18 @@
 module load mpich-3.2
 
 # Defaults (can be overridden by environment variables)
+PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
+
 NUM_VARS=${NUM_VARS:-50}
 GLOBAL_POP_SIZE=${GLOBAL_POP_SIZE:-50}
 MAX_ITERS=${MAX_ITERS:-10000}
 LB=${LB:- -100}
 UB=${UB:-100}
-DATASET=${DATASET:-"$HOME/hpc_unitn/dataset/random-50-50.csv"}
+DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-50.csv"}
 
 NPROCS=${NPROCS:-2}
 
-OUTPUT_DIR=${OUTPUT_DIR:-"$HOME/hpc_unitn/parallel/mpi_master_slave/output"}
+OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_master_slave/output"}
 mkdir -p "$OUTPUT_DIR"
 
 # Require DATASET env var — no fallback
@@ -29,4 +31,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$HOME/hpc_unitn/bin/gto_mpi_master_slave" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB "$OUTPUT_DIR"
+mpirun.actual -n 2 "$PROJ_ROOT/bin/gto_mpi_master_slave" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB "$OUTPUT_DIR"
