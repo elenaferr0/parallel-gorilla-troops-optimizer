@@ -16,8 +16,7 @@ void validate_args(int argc, char **argv,
                    int *global_population_size,
                    int *max_iter,
                    double *lower_bound,
-                   double *upper_bound,
-                   int *logging_freq);
+                   double *upper_bound);
 
 int main(int argc, char **argv) {
     int size, rank;
@@ -158,8 +157,7 @@ void validate_args(int argc, char **argv,
                    int *global_population_size,
                    int *max_iter,
                    double *lower_bound,
-                   double *upper_bound,
-                   int *logging_freq) {
+                   double *upper_bound) {
     if (argc >= 2) {
         char *endptr = NULL;
         const long v = strtol(argv[1], &endptr, 10);
@@ -194,16 +192,6 @@ void validate_args(int argc, char **argv,
             *upper_bound = d;
         } else {
             fprintf(stderr, "Warning: invalid upper_bound '%s', using default %f\n", argv[4], *upper_bound);
-        }
-    }
-
-    if (argc >= 6) {
-        char *endptr = NULL;
-        const long v = strtol(argv[5], &endptr, 10);
-        if (endptr != argv[5] && v > 0) {
-            *logging_freq = (int) v;
-        } else {
-            fprintf(stderr, "Warning: invalid logging_freq '%s', using default %d\n", argv[5], *logging_freq);
         }
     }
 }

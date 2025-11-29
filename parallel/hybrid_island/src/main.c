@@ -16,7 +16,6 @@ void validate_args(int argc, char **argv,
                    double *lower_bound,
                    double *upper_bound,
                    int *migration_freq,
-                   int *logging_freq,
                    MigrationTopology *topology);
 
 void create_evolution_params_datatype(MPI_Datatype *out);
@@ -210,7 +209,6 @@ void validate_args(const int argc, char **argv,
                    double *lower_bound,
                    double *upper_bound,
                    int *migration_freq,
-                   int *logging_freq,
                    MigrationTopology *topology) {
     if (argc >= 2) {
         char *endptr = NULL;
@@ -254,7 +252,6 @@ void validate_args(const int argc, char **argv,
         const long v = strtol(argv[5], &endptr, 10);
         if (endptr != argv[5] && v > 0) {
             *migration_freq = (int) v;
-            *logging_freq = (int) v; // Set logging_freq to migration_freq for consistency
         } else {
             fprintf(stderr, "Warning: invalid migration_freq '%s', using default %d\n", argv[5], *migration_freq);
         }
@@ -277,7 +274,6 @@ void validate_args(const int argc, char **argv,
             fprintf(stderr, "Warning: invalid topology '%s', using default %d\n", argv[6], *topology);
         }
     }
-
 }
 
 void create_evolution_params_datatype(MPI_Datatype *out) {

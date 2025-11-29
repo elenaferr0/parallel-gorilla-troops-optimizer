@@ -75,9 +75,6 @@ int main(int argc, char **argv) {
         else output_dir = "./output";
     }
 
-    // Optional logging frequency (keep default since not part of required args)
-    const int logging_freq = 10;
-
     if (lower_bound >= upper_bound) {
         fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", lower_bound, upper_bound);
         const double t = lower_bound; lower_bound = upper_bound; upper_bound = t;

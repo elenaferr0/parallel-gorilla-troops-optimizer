@@ -11,6 +11,7 @@
 module load mpich-3.2
 
 # Defaults for parameters (override with env)
+NUM_VARS=${NUM_VARS:-50}
 GLOBAL_POP_SIZE=${GLOBAL_POP_SIZE:-2}
 MAX_ITERS=${MAX_ITERS:-100}
 LB=${LB:- -100}
@@ -27,7 +28,6 @@ export OMP_PLACES=${OMP_PLACES:-cores}
 # Directory where per-rank stdout/stderr will be written
 OUTPUT_DIR=${OUTPUT_DIR:-"$PWD/output"}
 mkdir -p "$OUTPUT_DIR"
-export OUTPUT_DIR
 
 # DATASET is required (no fallback)
 if [ -z "$DATASET" ]; then
@@ -35,10 +35,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun -n $NUM_MPI_PROCS -env OMP_NUM_THREADS $OMP_NUM_THREADS -env OMP_PROC_BIND $OMP_PROC_BIND -env OMP_PLACES $OMP_PLACES bash -lc '
-RANK=${PMI_RANK:-${PMIX_RANK:-${OMPI_COMM_WORLD_RANK:-${SLURM_PROCID:-unknown}}}}
-if [ "$RANK" = "unknown" ]; then
-  RANK=$(hostname)
-fi
-exec "$LOCAL_WORKSPACE_FOLDER/bin/gto_hybrid_island" "$DATASET" $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY > "$OUTPUT_DIR"/rank_"$RANK".out 2> "$OUTPUT_DIR"/rank_"$RANK".err
-'
+mpirun.actual -n $NUM_MPI_PROCS "$HOME/hpc_unitn/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR"
