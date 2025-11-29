@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
 
     // Initialize parameters struct without relying on defaults; rank 0 will populate from args
-    EvolutionParams params;
+    EvolutionParams params = {0};
 
     if (rank == 0) {
         // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir] [logging_freq]

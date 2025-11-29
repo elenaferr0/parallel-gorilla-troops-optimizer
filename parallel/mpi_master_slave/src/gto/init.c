@@ -10,13 +10,13 @@
 void initialization(double* X, const int pop_size, const int variables_no, const double ub, const double lb, const char* dataset_path) {
     if (dataset_path == NULL || dataset_path[0] == '\0') {
         fprintf(stderr, "Error: dataset CSV path not provided to initialization.\n");
-        MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     int rows_read = read_dataset_csv(dataset_path, X, pop_size, variables_no);
     if (rows_read < 0) {
         fprintf(stderr, "Error: could not open dataset CSV '%s': %s\n", dataset_path, strerror(errno));
-        MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     // If file had fewer rows than pop_size, fill the rest randomly

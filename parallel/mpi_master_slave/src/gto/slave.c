@@ -189,7 +189,7 @@ void GTO_slave(const EvolutionParams *params, const int variables_no, const int 
 
         if (!send_back_buffer) {
             fprintf(stderr, "Error: cannot alloccate memory for send_back_buffer");
-            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
+            CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
         }
         // Calculate gather count for this rank (only positions and fitness)
         const int gather_count = compute_gather_buffer_size(subpop_size, variables_no);
