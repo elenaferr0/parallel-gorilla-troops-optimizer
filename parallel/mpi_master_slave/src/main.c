@@ -30,7 +30,6 @@ int main(int argc, char **argv) {
 
     const int variables_no_default = 100;
 
-    // Initialize parameters struct without relying on defaults; rank 0 will populate from args
     EvolutionParams params;
 
     if (rank == 0) {
@@ -45,6 +44,10 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Error: dataset_path is empty\n");
             CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
+
+        // Copy dataset path into params so it will be available on all ranks after the broadcast
+        strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
+        params.dataset_path[sizeof(params.dataset_path) - 1] = '\0';
 
         char *endptr = NULL;
         long nv = strtol(argv[2], &endptr, 10);
