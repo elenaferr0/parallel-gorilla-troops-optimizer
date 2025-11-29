@@ -38,11 +38,11 @@ int main(int argc, char **argv) {
     EvolutionParams params;
 
     if (rank == 0) {
-        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq] [output_dir]
+        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir] [logging_freq]
         if (argc < 9) {
             fprintf(
                 stderr,
-                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq] [output_dir]\n",
+                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir] [logging_freq]\n",
                 argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
@@ -108,39 +108,35 @@ int main(int argc, char **argv) {
         }
         params.topology = (MigrationTopology) topo;
 
-        // logging_freq is optional 10th arg, otherwise set to migration_freq
-        if (argc >= 10) {
-            endptr = NULL;
-            const long lf = strtol(argv[9], &endptr, 10);
-            if (endptr == argv[9] || lf <= 0) {
-                fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[9]);
-                MPI_Abort(MPI_COMM_WORLD, 1);
-            }
-            params.logging_freq = (int) lf;
-        } else {
-            params.logging_freq = params.migration_freq;
-        }
+        // logging_freq is optional and now is the LAST optional positional arg (after output_dir)
+        // default: logging_freq == migration_freq
+        params.logging_freq = params.migration_freq;
 
         // Copy dataset path into params.dataset_path
         strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
         params.dataset_path[sizeof(params.dataset_path) - 1] = '\0';
 
-        // Optional output_dir is an additional positional argument after logging_freq
+        // Optional output_dir is argv[9] (index 9) when provided
         const char *outdir = NULL;
-        int expected_min_args = 9; // without logging_freq
-        if (argc >= 11) {
-            // argv[10] (index 10) is output_dir when logging_freq provided
-            outdir = argv[10];
-        } else if (argc >= 10) {
-            // argv[9] could be logging_freq or output_dir. Heuristic: if argv[9] contains '/' treat as path
-            if (strchr(argv[9], '/') != NULL) outdir = argv[9];
-            else outdir = getenv("OUTPUT_DIR");
+        if (argc >= 10) {
+            outdir = argv[9];
         } else {
             outdir = getenv("OUTPUT_DIR");
         }
         if (outdir == NULL || outdir[0] == '\0') outdir = "./output";
         strncpy(params.output_dir, outdir, sizeof(params.output_dir));
         params.output_dir[sizeof(params.output_dir) - 1] = '\0';
+
+        // logging_freq can be provided as the last arg (argv[10]) when present
+        if (argc >= 11) {
+            endptr = NULL;
+            const long lf = strtol(argv[10], &endptr, 10);
+            if (endptr == argv[10] || lf <= 0) {
+                fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[10]);
+                MPI_Abort(MPI_COMM_WORLD, 1);
+            }
+            params.logging_freq = (int) lf;
+        }
 
         if (params.lower_bound >= params.upper_bound) {
             fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", params.lower_bound,
@@ -171,19 +167,17 @@ int main(int argc, char **argv) {
     MPI_Type_free(&mpi_params_type);
 
     // print all params:
-    if (rank == 0) {
-        printf("Evolution Parameters:\n");
-        printf("  Dataset Path: %s\n", params.dataset_path);
-        printf("  Number of Variables: %d\n", params.num_vars);
-        printf("  Global Population Size: %d\n", params.global_population_size);
-        printf("  Max Iterations: %d\n", params.max_iter);
-        printf("  Lower Bound: %f\n", params.lower_bound);
-        printf("  Upper Bound: %f\n", params.upper_bound);
-        printf("  Migration Frequency: %d\n", params.migration_freq);
-        printf("  Logging Frequency: %d\n", params.logging_freq);
-        printf("  Topology: %s\n", params.topology == HYPERCUBE ? "HyperCube" : "Ring");
-        printf("  Output Directory: %s\n", params.output_dir);
-    }
+    printf("Evolution Parameters:\n");
+    printf("  Dataset Path: %s\n", params.dataset_path);
+    printf("  Number of Variables: %d\n", params.num_vars);
+    printf("  Global Population Size: %d\n", params.global_population_size);
+    printf("  Max Iterations: %d\n", params.max_iter);
+    printf("  Lower Bound: %f\n", params.lower_bound);
+    printf("  Upper Bound: %f\n", params.upper_bound);
+    printf("  Migration Frequency: %d\n", params.migration_freq);
+    printf("  Logging Frequency: %d\n", params.logging_freq);
+    printf("  Topology: %s\n", params.topology == HYPERCUBE ? "HyperCube" : "Ring");
+    printf("  Output Directory: %s\n", params.output_dir);
 
     const int variables_no = params.num_vars;
 
@@ -366,7 +360,7 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
         displs[i] = addrs[i] - base_addr;
     }
 
-    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 1, (int)sizeof(tmp.dataset_path), (int)sizeof(tmp.output_dir)};
+    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 1, (int) sizeof(tmp.dataset_path), (int) sizeof(tmp.output_dir)};
     const MPI_Datatype types[] = {
         MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR
     };
