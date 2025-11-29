@@ -21,9 +21,9 @@ void validate_args(int argc, char **argv,
 int main(int argc, char **argv) {
     int size, rank;
 
-    MPI_Init(&argc, &argv);
-    MPI_Comm_size(MPI_COMM_WORLD, &size);
-    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_CHECKED(MPI_Init(&argc, &argv));
+    MPI_CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
+    MPI_CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
     // Seed with a constant
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
@@ -37,24 +37,24 @@ int main(int argc, char **argv) {
         // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound logging_freq
         if (argc < 8) {
             fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound logging_freq\n", argv[0]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
 
         const char *dataset_path = argv[1];
         if (dataset_path == NULL || dataset_path[0] == '\0') {
             fprintf(stderr, "Error: dataset_path is empty\n");
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
 
         char *endptr = NULL;
         long nv = strtol(argv[2], &endptr, 10);
-        if (endptr == argv[2] || nv <= 0) { fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]); MPI_Abort(MPI_COMM_WORLD, 1); }
+        if (endptr == argv[2] || nv <= 0) { fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]); MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1)); }
         params.num_vars = (int) nv;
 
         long gp = strtol(argv[3], &endptr, 10);
         if (endptr == argv[3] || gp <= 0) {
             fprintf(stderr, "Error: invalid global_population_size '%s'\n", argv[3]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
         params.global_population_size = (int) gp;
 
@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
         long mi = strtol(argv[4], &endptr, 10);
         if (endptr == argv[4] || mi <= 0) {
             fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[4]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
         params.max_iter = (int) mi;
 
@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
         double lb = strtod(argv[5], &endptr);
         if (endptr == argv[5]) {
             fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[5]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
         params.lower_bound = lb;
 
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
         double ub = strtod(argv[6], &endptr);
         if (endptr == argv[6]) {
             fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[6]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
         params.upper_bound = ub;
 
@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
         long lf = strtol(argv[7], &endptr, 10);
         if (endptr == argv[7] || lf <= 0) {
             fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[7]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
+            MPI_CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
         params.logging_freq = (int) lf;
 
@@ -120,8 +120,8 @@ int main(int argc, char **argv) {
     // Create custom MPI datatype and broadcast all parameters at once
     MPI_Datatype mpi_params_type;
     create_evolution_params_datatype(&mpi_params_type);
-    MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD);
-    MPI_Type_free(&mpi_params_type);
+    MPI_CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
+    MPI_CHECKED(MPI_Type_free(&mpi_params_type));
 
     const int variables_no = params.num_vars;
 
@@ -130,7 +130,7 @@ int main(int argc, char **argv) {
     double *silverback = malloc(variables_no * sizeof(double));
     if (!silverback) {
         fprintf(stderr, "Allocation failed\n");
-        MPI_Finalize();
+        MPI_CHECKED(MPI_Finalize());
         return 1;
     }
     // Initialize silverback to NaN so partial runs or ranks that never update are explicit
@@ -141,7 +141,7 @@ int main(int argc, char **argv) {
     if (!convergence_curve) {
         free(silverback);
         fprintf(stderr, "Allocation failed\n");
-        MPI_Finalize();
+        MPI_CHECKED(MPI_Finalize());
         return 1;
     }
     // Initialize convergence curve with NaN sentinel values
@@ -172,7 +172,7 @@ int main(int argc, char **argv) {
     free(silverback);
     free(convergence_curve);
 
-    MPI_Finalize();
+    MPI_CHECKED(MPI_Finalize());
     return 0;
 }
 

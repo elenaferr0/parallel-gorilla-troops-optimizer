@@ -17,6 +17,6 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
     };
     const MPI_Datatype types[] = {MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_CHAR, MPI_CHAR};
 
-    MPI_Type_create_struct(8, block_lengths, offsets, types, out);
-    MPI_Type_commit(out);
+    MPI_CHECKED(MPI_Type_create_struct(8, block_lengths, offsets, types, out));
+    MPI_CHECKED(MPI_Type_commit(out));
 }

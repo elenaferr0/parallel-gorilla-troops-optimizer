@@ -15,8 +15,8 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     *silverback_score = DBL_MAX;
 
     int mpi_rank, mpi_size;
-    MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
-    MPI_Comm_size(MPI_COMM_WORLD, &mpi_size);
+    MPI_CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank));
+    MPI_CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &mpi_size));
 
     const int pop_size = params->global_population_size;
 

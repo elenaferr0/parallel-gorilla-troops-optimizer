@@ -8,7 +8,7 @@
 # set the queue
 #PBS -q short_cpuQ
 
-module load mpich-3.2
+#module load mpich-3.2
 
 # Defaults (can be overridden via env vars)
 NUM_VARS=${NUM_VARS:-50}
@@ -29,4 +29,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$HOME/hpc_unitn/bin/gto_mpi_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR" 100
+mpirun -n 2 "./bin/gto_mpi_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR" 100

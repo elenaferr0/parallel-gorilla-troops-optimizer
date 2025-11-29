@@ -10,6 +10,7 @@
 #include "mpi.h"
 // Timer API (mirrors serial API) for MPI build
 #include "utils/timer.h"
+#include "utils/mpi_checked.h"
 
 void validate_args(int argc, char **argv,
                    int mpi_size,
@@ -27,9 +28,9 @@ void create_evolution_params_datatype(MPI_Datatype *out);
 int main(int argc, char **argv) {
     int size, rank;
 
-    MPI_Init(&argc, &argv);
-    MPI_Comm_size(MPI_COMM_WORLD, &size);
-    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_CHECKED(MPI_Init(&argc, &argv));
+    MPI_CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
+    MPI_CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
     // Seed the random number generator (include rank to diversify seeds across processes)
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
@@ -163,8 +164,8 @@ int main(int argc, char **argv) {
     // Create custom MPI datatype and broadcast all parameters at once
     MPI_Datatype mpi_params_type;
     create_evolution_params_datatype(&mpi_params_type);
-    MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD);
-    MPI_Type_free(&mpi_params_type);
+    MPI_CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
+    MPI_CHECKED(MPI_Type_free(&mpi_params_type));
 
     // print all params:
     printf("Evolution Parameters:\n");
@@ -193,14 +194,15 @@ int main(int argc, char **argv) {
     double *local_silverback = malloc(variables_no * sizeof(double));
     if (!local_silverback) {
         fprintf(stderr, "Allocation failed\n");
-        MPI_Finalize();
+        MPI_CHECKED(MPI_Finalize());
         return 1;
     }
+    printf("Allocating %d bytes for convergence curve on process %d\n", params.max_iter * (int) sizeof(double), rank);
     double *convergence_curve = malloc(params.max_iter * sizeof(double));
     if (!convergence_curve) {
         free(local_silverback);
         fprintf(stderr, "Allocation failed\n");
-        MPI_Finalize();
+        MPI_CHECKED(MPI_Finalize());
         return 1;
     }
 
@@ -221,17 +223,16 @@ int main(int argc, char **argv) {
     local_data.score = local_silverback_score;
     local_data.rank = rank;
 
-    MPI_Allreduce(&local_data, &global_data, 1, MPI_DOUBLE_INT, MPI_MINLOC, MPI_COMM_WORLD);
+    MPI_CHECKED(MPI_Allreduce(&local_data, &global_data, 1, MPI_DOUBLE_INT, MPI_MINLOC, MPI_COMM_WORLD));
 
     // If this process is the best, send its solution to rank 0 (unless it's already rank 0)
     if (rank == global_data.rank) {
         printf("Process %d has the best Silverback Score: %lf\n", rank, local_silverback_score);
         if (rank != 0) {
-            MPI_Send(local_silverback, variables_no, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+            MPI_CHECKED(MPI_Send(local_silverback, variables_no, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD));
         }
     } else if (rank == 0) {
         // Receive variables from the best process, override process 0's local_silverback
-        MPI_Recv(local_silverback, variables_no, MPI_DOUBLE, global_data.rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
     }
 
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
@@ -250,7 +251,7 @@ int main(int argc, char **argv) {
     free(local_silverback);
     free(convergence_curve);
 
-    MPI_Finalize();
+    MPI_CHECKED(MPI_Finalize());
     return 0;
 }
 
