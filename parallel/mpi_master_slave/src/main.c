@@ -10,6 +10,7 @@
 #include "mpi.h"
 #include "gto/master.h"
 #include "gto/slave.h"
+#include "utils/mpi_checked.h"
 
 void validate_args(int argc, char **argv,
                    int *global_population_size,
@@ -34,9 +35,9 @@ int main(int argc, char **argv) {
     EvolutionParams params;
 
     if (rank == 0) {
-        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound logging_freq
-        if (argc < 8) {
-            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound logging_freq\n", argv[0]);
+        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound
+        if (argc < 7) {
+            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound\n", argv[0]);
             CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
 
@@ -82,34 +83,6 @@ int main(int argc, char **argv) {
         }
         params.upper_bound = ub;
 
-        endptr = NULL;
-        long lf = strtol(argv[7], &endptr, 10);
-        if (endptr == argv[7] || lf <= 0) {
-            fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[7]);
-            CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
-        }
-        params.logging_freq = (int) lf;
-
-        // Copy dataset path into params.dataset_path (fixed size 256)
-        strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
-        params.dataset_path[sizeof(params.dataset_path)-1] = '\0';
-
-        if (params.lower_bound >= params.upper_bound) {
-            fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", params.lower_bound,
-                    params.upper_bound);
-            const double t = params.lower_bound;
-            params.lower_bound = params.upper_bound;
-            params.upper_bound = t;
-        }
-
-        if (params.global_population_size < size - 1) {
-            fprintf(
-                stderr,
-                "Warning: global_population_size (%d) < number of ranks (%d). Increasing global_population_size to %d.\n",
-                params.global_population_size, size - 1, size - 1);
-            params.global_population_size = size - 1;
-        }
-
         strncpy(params.output_dir, "./", sizeof(params.output_dir));
         params.output_dir[sizeof(params.output_dir)-1] = '\0';
     }
@@ -137,27 +110,31 @@ int main(int argc, char **argv) {
     for (int i = 0; i < variables_no; i++) {
         silverback[i] = NAN;
     }
-    double *convergence_curve = malloc(params.max_iter * sizeof(double));
-    if (!convergence_curve) {
+    int conv_size = (params.max_iter + 99) / 100;
+    int *convergence_iterations = malloc(conv_size * sizeof(int));
+    double *convergence_values = malloc(conv_size * sizeof(double));
+    if (!convergence_iterations || !convergence_values) {
         free(silverback);
         fprintf(stderr, "Allocation failed\n");
         CHECKED(MPI_Finalize());
         return 1;
     }
     // Initialize convergence curve with NaN sentinel values
-    for (int i = 0; i < params.max_iter; i++) {
-        convergence_curve[i] = NAN;
+    for (int i = 0; i < conv_size; i++) {
+        convergence_iterations[i] = NAN;
+        convergence_values[i] = NAN;
     }
 
     // Call the appropriate GTO entrypoint depending on the role (master/slave)
+    int num_stored;
     if (rank == 0) {
-        GTO_master(&params, silverback, &silverback_score, convergence_curve, variables_no);
+        GTO_master(&params, silverback, &silverback_score, convergence_iterations, convergence_values, &num_stored, variables_no);
     } else {
-        GTO_slave(&params, variables_no, rank, size, convergence_curve, silverback, &silverback_score);
+        GTO_slave(&params, variables_no, rank, size, convergence_iterations, convergence_values, &num_stored, silverback, &silverback_score);
     }
 
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
-    write_convergence_csv(rank, convergence_curve, params.max_iter, params.output_dir);
+    write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
 
     if (rank == 0) {
         printf("Final Silverback Score: %lf\n", silverback_score);
@@ -170,7 +147,8 @@ int main(int argc, char **argv) {
 
     // Cleanup
     free(silverback);
-    free(convergence_curve);
+    free(convergence_iterations);
+    free(convergence_values);
 
     CHECKED(MPI_Finalize());
     return 0;

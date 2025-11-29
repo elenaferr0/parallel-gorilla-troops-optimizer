@@ -5,9 +5,9 @@
 #include <unistd.h>
 #include <string.h>
 
-void write_convergence_csv(const int rank, const double *convergence_curve, const int max_iter, const char *output_dir) {
-    if (convergence_curve == NULL) {
-        fprintf(stderr, "Rank %d: convergence_curve is NULL, not writing CSV\n", rank);
+void write_convergence_csv(const int rank, const int *iterations, const double *values, const int num_points, const char *output_dir) {
+    if (values == NULL || iterations == NULL) {
+        fprintf(stderr, "Rank %d: convergence data is NULL, not writing CSV\n", rank);
         return;
     }
 
@@ -27,29 +27,8 @@ void write_convergence_csv(const int rank, const double *convergence_curve, cons
 
     // Header and rows
     fprintf(f, "iteration,value\n");
-
-    // Find last finite entry to avoid writing long tails of NaN
-    int last_finite = -1;
-    for (int it = 0; it < max_iter; it++) {
-        if (isfinite(convergence_curve[it])) {
-            last_finite = it;
-        }
-    }
-
-    if (last_finite < 0) {
-        // Nothing to write other than header
-        fclose(f);
-        return;
-    }
-
-    // Write iterations from 1..last_finite+1 using 1-based iteration numbering
-    for (int it = 0; it <= last_finite; it++) {
-        double v = convergence_curve[it];
-        if (isfinite(v)) {
-            fprintf(f, "%d,%.17g\n", it + 1, v);
-        } else {
-            fprintf(f, "%d,NaN\n", it + 1);
-        }
+    for (int i = 0; i < num_points; i++) {
+        fprintf(f, "%d,%.17g\n", iterations[i], values[i]);
     }
     fclose(f);
 }

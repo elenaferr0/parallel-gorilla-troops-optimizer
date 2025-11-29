@@ -45,9 +45,9 @@ int main(int argc, char **argv) {
     EvolutionParams params;
 
     if (rank == 0) {
-        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq]
+        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir]
         if (argc < 9) {
-            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [logging_freq]\n", argv[0]);
+            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir]\n", argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
 
@@ -88,27 +88,14 @@ int main(int argc, char **argv) {
         if (endptr == argv[8] || (topo != 0 && topo != 1)) { fprintf(stderr, "Error: invalid topology '%s'\n", argv[8]); MPI_Abort(MPI_COMM_WORLD, 1); }
         params.topology = (MigrationTopology) topo;
 
-        // Optional logging_freq
-        if (argc >= 10) {
-            endptr = NULL;
-            long lf = strtol(argv[9], &endptr, 10);
-            if (endptr == argv[9] || lf <= 0) { fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[9]); MPI_Abort(MPI_COMM_WORLD, 1); }
-            params.logging_freq = (int) lf;
-        } else {
-            params.logging_freq = params.migration_freq;
-        }
-
         // Copy dataset path into params.dataset_path
         strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
         params.dataset_path[sizeof(params.dataset_path)-1] = '\0';
 
-        // Optional output_dir: if provided as extra arg (argv[10] when logging_freq provided) or via env OUTPUT_DIR
+        // Optional output_dir: argv[9] when provided
         const char *outdir = NULL;
-        if (argc >= 11) {
-            outdir = argv[10];
-        } else if (argc >= 10) {
-            if (strchr(argv[9], '/') != NULL) outdir = argv[9];
-            else outdir = getenv("OUTPUT_DIR");
+        if (argc >= 10) {
+            outdir = argv[9];
         } else {
             outdir = getenv("OUTPUT_DIR");
         }
@@ -159,8 +146,10 @@ int main(int argc, char **argv) {
         MPI_Finalize();
         return 1;
     }
-    double *convergence_curve = malloc(params.max_iter * sizeof(double));
-    if (!convergence_curve) {
+    int conv_size = (params.max_iter + 99) / 100;
+    int *convergence_iterations = malloc(conv_size * sizeof(int));
+    double *convergence_values = malloc(conv_size * sizeof(double));
+    if (!convergence_iterations || !convergence_values) {
         free(local_silverback);
         fprintf(stderr, "Allocation failed\n");
         MPI_Finalize();
@@ -168,8 +157,9 @@ int main(int argc, char **argv) {
     }
 
     // Start timer and run the heavy computation
+    int num_stored;
     GTO(local_population_size, &params, variables_no,
-        &local_silverback_score, local_silverback, convergence_curve, size, rank);
+        &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank);
 
     // Find the global best silverback across all processes. To minimize communication,
     // MPI_Allreduce computes the minimum score and the rank of the process that has it.
@@ -195,7 +185,7 @@ int main(int argc, char **argv) {
     }
 
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
-    write_convergence_csv(rank, convergence_curve, params.max_iter, params.output_dir);
+    write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
 
     printf("Final Silverback Score: %lf\n", global_data.score);
     printf("Best estimated Silverback position: ");
@@ -206,7 +196,8 @@ int main(int argc, char **argv) {
 
     // Cleanup
     free(local_silverback);
-    free(convergence_curve);
+    free(convergence_iterations);
+    free(convergence_values);
 
     MPI_Finalize();
     return 0;
@@ -290,7 +281,7 @@ void validate_args(const int argc, char **argv,
 }
 
 void create_evolution_params_datatype(MPI_Datatype *out) {
-    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 1, 256, 256};
+    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 256, 256};
     const MPI_Aint offsets[] = {
         offsetof(EvolutionParams, global_population_size),
         offsetof(EvolutionParams, max_iter),
@@ -298,13 +289,12 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
         offsetof(EvolutionParams, lower_bound),
         offsetof(EvolutionParams, upper_bound),
         offsetof(EvolutionParams, migration_freq),
-        offsetof(EvolutionParams, logging_freq),
         offsetof(EvolutionParams, topology),
         offsetof(EvolutionParams, dataset_path),
         offsetof(EvolutionParams, output_dir)
     };
-    const MPI_Datatype types[] = {MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR};
+    const MPI_Datatype types[] = {MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR};
 
-    MPI_Type_create_struct(10, block_lengths, offsets, types, out);
+    MPI_Type_create_struct(9, block_lengths, offsets, types, out);
     MPI_Type_commit(out);
 }

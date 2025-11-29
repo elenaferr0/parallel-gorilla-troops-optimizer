@@ -5,6 +5,8 @@
 #include <string.h>
 #include <errno.h>
 
+#include "utils/mpi_checked.h"
+
 // Function to initialize the population
 // X: pre-allocated population matrix (pop_size x variables_no)
 void initialization(double* X, const int pop_size, const int variables_no, const double ub, const double lb, const char* dataset_path) {

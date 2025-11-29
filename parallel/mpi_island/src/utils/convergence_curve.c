@@ -5,9 +5,9 @@
 #include <unistd.h>
 #include <string.h>
 
-void write_convergence_csv(const int rank, const double *convergence_curve, const int max_iter, const char *output_dir) {
-    if (convergence_curve == NULL) {
-        fprintf(stderr, "Rank %d: convergence_curve is NULL, not writing CSV\n", rank);
+void write_convergence_csv(const int rank, const int *iterations, const double *values, const int num_points, const char *output_dir) {
+    if (values == NULL || iterations == NULL) {
+        fprintf(stderr, "Rank %d: convergence data is NULL, not writing CSV\n", rank);
         return;
     }
 
@@ -27,8 +27,8 @@ void write_convergence_csv(const int rank, const double *convergence_curve, cons
 
     // Header and rows
     fprintf(f, "iteration,value\n");
-    for (int it = 0; it < max_iter; it++) {
-        fprintf(f, "%d,%lf\n", it, convergence_curve[it]);
+    for (int i = 0; i < num_points; i++) {
+        fprintf(f, "%d,%lf\n", iterations[i], values[i]);
     }
     fclose(f);
 }

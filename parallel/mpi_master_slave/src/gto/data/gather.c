@@ -3,6 +3,8 @@
 #include <mpi.h>
 #include <stdlib.h>
 
+#include "utils/mpi_checked.h"
+
 // Create and commit a simple MPI datatype used for gathering doubles (positions + fitness)
 // We create a contiguous type of 1 MPI_DOUBLE so the code can pass counts in terms of
 // number of doubles while still allocating/ freeing the created type later.

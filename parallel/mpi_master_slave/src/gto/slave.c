@@ -11,8 +11,10 @@
 #include <mpi.h>
 #include <float.h>
 
-void GTO_slave(const EvolutionParams *params, const int variables_no, const int mpi_rank, const int mpi_size,
-               double *convergence_curve, double *out_silverback, double *out_silverback_score) {
+#include "utils/mpi_checked.h"
+
+void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, int mpi_size,
+               int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback, double *silverback_score) {
     const int subpop_size = compute_subpop_size(params->global_population_size, mpi_rank, mpi_size);
     const int recv_count = compute_recv_count_for_rank(params->global_population_size, mpi_rank, mpi_size,
                                                        variables_no);
@@ -48,6 +50,10 @@ void GTO_slave(const EvolutionParams *params, const int variables_no, const int 
         free(recv_buffer);
         return;
     }
+
+    int conv_index = 0;
+    int step = params->max_iter / 100;
+    if (step == 0) step = 1;
 
     for (int it = 1; it <= params->max_iter; it++) {
         const double F = cos(2.0 * unif_0_1()) + 1.0;
@@ -179,8 +185,11 @@ void GTO_slave(const EvolutionParams *params, const int variables_no, const int 
         }
 
         // Record the local cumulative best for this iteration if buffer provided. Keep NaN if still unset.
-        if (convergence_curve != NULL) {
-            convergence_curve[it - 1] = local_best_score;
+        if (it % step == 0 || it == params->max_iter) {
+            convergence_iterations[conv_index] = it;
+            convergence_values[conv_index] = local_best_score;
+            conv_index++;
+            printf("[%d] iteration %d local_best_score=%.4f\n", mpi_rank, it, local_best_score);
         }
 
         // 6. Pack and send the final updated positions and fitnesses back to the master
@@ -194,7 +203,6 @@ void GTO_slave(const EvolutionParams *params, const int variables_no, const int 
         // Calculate gather count for this rank (only positions and fitness)
         const int gather_count = compute_gather_buffer_size(subpop_size, variables_no);
 
-        printf("[%d] iteration %d local_best_score=%.4f\n", mpi_rank, it, local_best_score);
         // Gather using MPI_DOUBLE since buffer is contiguous doubles
         MPI_Gatherv(send_back_buffer, gather_count, MPI_DOUBLE,
                     NULL, NULL, NULL, MPI_DOUBLE, 0, MPI_COMM_WORLD);
@@ -207,14 +215,16 @@ void GTO_slave(const EvolutionParams *params, const int variables_no, const int 
     }
 
     // Return this rank's best found solution and score to caller
-    if (out_silverback != NULL) {
+    if (silverback != NULL) {
         for (int j = 0; j < variables_no; j++) {
-            out_silverback[j] = local_best_pos[j];
+            silverback[j] = local_best_pos[j];
         }
     }
-    if (out_silverback_score != NULL) {
-        *out_silverback_score = local_best_score;
+    if (silverback_score != NULL) {
+        *silverback_score = local_best_score;
     }
+
+    *num_stored = conv_index;
 
     free(local_best_pos);
     free(mean_GX);

@@ -14,7 +14,7 @@
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
 void GTO(const int pop_size, const int max_iter, const double lower_bound, const double upper_bound, const int variables_no,
-         double* silverback_score, double* silverback, double* convergence_curve, const int logging_freq, const char* dataset_path) {
+         double* silverback_score, double* silverback, int *convergence_iterations, double *convergence_values, int *num_stored, const char* dataset_path) {
 
     // 1. Initialization
     *silverback_score = DBL_MAX;
@@ -64,6 +64,10 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     const double p = 0.03;
     const double beta = 3.0;
     const double w = 0.8;
+
+    int conv_index = 0;
+    int step = max_iter / 100;
+    if (step == 0) step = 1;
 
     // 4. Main Loop
     for (int it = 1; it <= max_iter; it++) {
@@ -156,11 +160,15 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
 
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
 
-        convergence_curve[it - 1] = *silverback_score;
-        if (it % logging_freq == 0 || it == max_iter) {
+        if (it % step == 0 || it == max_iter) {
+            convergence_iterations[conv_index] = it;
+            convergence_values[conv_index] = *silverback_score;
+            conv_index++;
             printf("In Iteration %d, best estimation of the global optimum is %4.18f \n", it, *silverback_score);
         }
     }
+
+    *num_stored = conv_index;
 
     // 5. Cleanup
     free(X);

@@ -90,8 +90,10 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Allocation failed\n");
         return 1;
     }
-    double *convergence_curve = malloc(max_iter * sizeof(double));
-    if (!convergence_curve) {
+    int conv_size = (max_iter + 99) / 100;
+    int *convergence_iterations = malloc(conv_size * sizeof(int));
+    double *convergence_values = malloc(conv_size * sizeof(double));
+    if (!convergence_iterations || !convergence_values) {
         free(silverback);
         fprintf(stderr, "Allocation failed\n");
         return 1;
@@ -101,19 +103,21 @@ int main(int argc, char **argv) {
            dataset_path, pop_size, max_iter, lower_bound, upper_bound, variables_no, output_dir);
 
     // Call the GTO function and time the whole run
+    int num_stored;
     GTO(pop_size, max_iter, lower_bound, upper_bound, variables_no,
-        &silverback_score, silverback, convergence_curve, logging_freq, dataset_path);
+        &silverback_score, silverback, convergence_iterations, convergence_values, &num_stored, dataset_path);
 
     // Log total elapsed
     tick("total runtime");
 
-    write_convergence_csv(convergence_curve, max_iter, output_dir);
+    write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
     printf("Final Silverback Score: %lf\n", silverback_score);
     printf("\n");
 
     // Cleanup
     free(silverback);
-    free(convergence_curve);
+    free(convergence_iterations);
+    free(convergence_values);
 
     return 0;
 }

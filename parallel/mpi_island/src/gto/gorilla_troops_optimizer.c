@@ -18,7 +18,7 @@
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
 void GTO(const int pop_size, const EvolutionParams *params, const int variables_no,
-         double *silverback_score, double *silverback, double *convergence_curve,
+         double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values, int *num_stored,
          const int mpi_size, const int mpi_rank) {
 
     // 1. Initialization
@@ -72,6 +72,10 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     const double p = 0.03;
     const double beta = 3.0;
     const double w = 0.8;
+
+    int conv_index = 0;
+    int step = params->max_iter / 100;
+    if (step == 0) step = 1;
 
     MPI_Datatype silverback_type;
     build_silverback_type(variables_no, &silverback_type);
@@ -163,8 +167,10 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
 
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
-        convergence_curve[it - 1] = *silverback_score;
-        if (it % params->logging_freq == 0 || it == params->max_iter) {
+        if (it % step == 0 || it == params->max_iter) {
+            convergence_iterations[conv_index] = it;
+            convergence_values[conv_index] = *silverback_score;
+            conv_index++;
             printf("In Iteration %d, best estimation of the global optimum is %4.18f \n", it, *silverback_score);
         }
 
@@ -183,6 +189,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             free(recv_silverback);
         }
     }
+
+    *num_stored = conv_index;
 
     // 5. Cleanup
     MPI_Type_free(&silverback_type);

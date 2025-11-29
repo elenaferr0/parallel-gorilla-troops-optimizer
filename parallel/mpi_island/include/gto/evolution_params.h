@@ -13,7 +13,6 @@ typedef struct {
     double lower_bound;
     double upper_bound;
     int migration_freq;
-    int logging_freq;
     MigrationTopology topology;
     // Path to dataset CSV (null-terminated)
     char dataset_path[256];

@@ -13,7 +13,6 @@ typedef struct {
     int num_vars; // number of decision variables (dimensions)
     double lower_bound;
     double upper_bound;
-    int logging_freq;
     // Path to dataset CSV (null-terminated). Fixed-size so the struct can be used in MPI datatypes.
     char dataset_path[256];
     // Path to output directory (null-terminated)

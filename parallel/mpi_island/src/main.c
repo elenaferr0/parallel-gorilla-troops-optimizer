@@ -39,11 +39,10 @@ int main(int argc, char **argv) {
     EvolutionParams params = {0};
 
     if (rank == 0) {
-        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir] [logging_freq]
         if (argc < 9) {
             fprintf(
                 stderr,
-                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir] [logging_freq]\n",
+                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir]\n",
                 argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
@@ -109,10 +108,6 @@ int main(int argc, char **argv) {
         }
         params.topology = (MigrationTopology) topo;
 
-        // logging_freq is optional and now is the LAST optional positional arg (after output_dir)
-        // default: logging_freq == migration_freq
-        params.logging_freq = params.migration_freq;
-
         // Copy dataset path into params.dataset_path
         strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
         params.dataset_path[sizeof(params.dataset_path) - 1] = '\0';
@@ -127,33 +122,6 @@ int main(int argc, char **argv) {
         if (outdir == NULL || outdir[0] == '\0') outdir = "./output";
         strncpy(params.output_dir, outdir, sizeof(params.output_dir));
         params.output_dir[sizeof(params.output_dir) - 1] = '\0';
-
-        // logging_freq can be provided as the last arg (argv[10]) when present
-        if (argc >= 11) {
-            endptr = NULL;
-            const long lf = strtol(argv[10], &endptr, 10);
-            if (endptr == argv[10] || lf <= 0) {
-                fprintf(stderr, "Error: invalid logging_freq '%s'\n", argv[10]);
-                MPI_Abort(MPI_COMM_WORLD, 1);
-            }
-            params.logging_freq = (int) lf;
-        }
-
-        if (params.lower_bound >= params.upper_bound) {
-            fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", params.lower_bound,
-                    params.upper_bound);
-            const double t = params.lower_bound;
-            params.lower_bound = params.upper_bound;
-            params.upper_bound = t;
-        }
-
-        if (params.global_population_size < size) {
-            fprintf(
-                stderr,
-                "Warning: global_population_size (%d) < number of ranks (%d). Increasing global_population_size to %d.\n",
-                params.global_population_size, size, size);
-            params.global_population_size = size;
-        }
     }
 
     // Provide a safe default for num_vars in case older code doesn't set it
@@ -176,7 +144,6 @@ int main(int argc, char **argv) {
     printf("  Lower Bound: %f\n", params.lower_bound);
     printf("  Upper Bound: %f\n", params.upper_bound);
     printf("  Migration Frequency: %d\n", params.migration_freq);
-    printf("  Logging Frequency: %d\n", params.logging_freq);
     printf("  Topology: %s\n", params.topology == HYPERCUBE ? "HyperCube" : "Ring");
     printf("  Output Directory: %s\n", params.output_dir);
 
@@ -197,9 +164,10 @@ int main(int argc, char **argv) {
         MPI_CHECKED(MPI_Finalize());
         return 1;
     }
-    printf("Allocating %d bytes for convergence curve on process %d\n", params.max_iter * (int) sizeof(double), rank);
-    double *convergence_curve = malloc(params.max_iter * sizeof(double));
-    if (!convergence_curve) {
+    const int conv_size = (params.max_iter + 99) / 100;
+    int *convergence_iterations = malloc(conv_size * sizeof(int));
+    double *convergence_values = malloc(conv_size * sizeof(double));
+    if (!convergence_iterations || !convergence_values) {
         free(local_silverback);
         fprintf(stderr, "Allocation failed\n");
         MPI_CHECKED(MPI_Finalize());
@@ -208,8 +176,9 @@ int main(int argc, char **argv) {
 
     // Start timer and run the heavy computation
     timer_start();
+    int num_stored;
     GTO(local_population_size, &params, variables_no,
-        &local_silverback_score, local_silverback, convergence_curve, size, rank);
+        &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank);
 
     // Find the global best silverback across all processes. To minimize communication,
     // MPI_Allreduce computes the minimum score and the rank of the process that has it.
@@ -236,7 +205,7 @@ int main(int argc, char **argv) {
     }
 
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
-    write_convergence_csv(rank, convergence_curve, params.max_iter, params.output_dir);
+    write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
     // Log total elapsed time using the MPI-aware timer (mirrors serial behaviour)
     tick("total runtime");
 
@@ -249,7 +218,8 @@ int main(int argc, char **argv) {
 
     // Cleanup
     free(local_silverback);
-    free(convergence_curve);
+    free(convergence_iterations);
+    free(convergence_values);
 
     MPI_CHECKED(MPI_Finalize());
     return 0;
@@ -341,7 +311,7 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
     const EvolutionParams tmp = {0};
 
     MPI_Aint base_addr;
-    MPI_Aint addrs[10];
+    MPI_Aint addrs[9];
 
     MPI_Get_address(&tmp, &base_addr);
     MPI_Get_address(&tmp.global_population_size, &addrs[0]);
@@ -350,22 +320,21 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
     MPI_Get_address(&tmp.lower_bound, &addrs[3]);
     MPI_Get_address(&tmp.upper_bound, &addrs[4]);
     MPI_Get_address(&tmp.migration_freq, &addrs[5]);
-    MPI_Get_address(&tmp.logging_freq, &addrs[6]);
-    MPI_Get_address(&tmp.topology, &addrs[7]);
-    MPI_Get_address(&tmp.dataset_path, &addrs[8]);
-    MPI_Get_address(&tmp.output_dir, &addrs[9]);
+    MPI_Get_address(&tmp.topology, &addrs[6]);
+    MPI_Get_address(&tmp.dataset_path, &addrs[7]);
+    MPI_Get_address(&tmp.output_dir, &addrs[8]);
 
     // Compute displacements relative to base address
-    MPI_Aint displs[10];
-    for (int i = 0; i < 10; ++i) {
+    MPI_Aint displs[9];
+    for (int i = 0; i < 9; ++i) {
         displs[i] = addrs[i] - base_addr;
     }
 
-    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 1, (int) sizeof(tmp.dataset_path), (int) sizeof(tmp.output_dir)};
+    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, (int) sizeof(tmp.dataset_path), (int) sizeof(tmp.output_dir)};
     const MPI_Datatype types[] = {
-        MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR
+        MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR
     };
 
-    MPI_Type_create_struct(10, block_lengths, displs, types, out);
+    MPI_Type_create_struct(9, block_lengths, displs, types, out);
     MPI_Type_commit(out);
 }

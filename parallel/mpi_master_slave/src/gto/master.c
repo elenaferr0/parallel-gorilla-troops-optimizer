@@ -10,7 +10,9 @@
 #include <mpi.h>
 #include <unistd.h>
 
-void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score, double *convergence_curve, const int variables_no) {
+#include "utils/mpi_checked.h"
+
+void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score, int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no) {
     // 0. Initialization
     *silverback_score = DBL_MAX;
 
@@ -87,6 +89,10 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         gather_total_size += gather_counts[rank];
     }
 
+    int conv_index = 0;
+    int step = params->max_iter / 100;
+    if (step == 0) step = 1;
+
     for (int it = 1; it <= params->max_iter; it++) {
         // 1. Distribution (Scatter): pack all subpopulations into one buffer
         int packed_size = 0;
@@ -138,11 +144,15 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
 
         printf("[0] iteration %d aggregated slaves: global silverback=%.4f\n",  it, *silverback_score);
 
-        convergence_curve[it - 1] = *silverback_score;
-        if (it % params->logging_freq == 0 || it == params->max_iter) {
+        if (it % step == 0 || it == params->max_iter) {
+            convergence_iterations[conv_index] = it;
+            convergence_values[conv_index] = *silverback_score;
+            conv_index++;
             printf("[0] iteration %d best estimation of the global optimum is %4.18f \n", it, *silverback_score);
         }
     }
+
+    *num_stored = conv_index;
 
     free(X);
     free(GX);
