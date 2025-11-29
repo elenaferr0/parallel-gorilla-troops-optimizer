@@ -19,6 +19,6 @@ typedef struct {
     char dataset_path[256];
     // Path to output directory (null-terminated)
     char output_dir[256];
-} __attribute__((packed)) EvolutionParams;
+} EvolutionParams;
 
 #endif // PARALLEL_MPI_ISLAND_EVOLUTION_PARAMS_H

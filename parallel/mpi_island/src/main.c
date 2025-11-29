@@ -341,23 +341,36 @@ void validate_args(const int argc, char **argv,
 }
 
 void create_evolution_params_datatype(MPI_Datatype *out) {
-    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 1, 256, 256};
-    const MPI_Aint offsets[] = {
-        offsetof(EvolutionParams, global_population_size),
-        offsetof(EvolutionParams, max_iter),
-        offsetof(EvolutionParams, num_vars),
-        offsetof(EvolutionParams, lower_bound),
-        offsetof(EvolutionParams, upper_bound),
-        offsetof(EvolutionParams, migration_freq),
-        offsetof(EvolutionParams, logging_freq),
-        offsetof(EvolutionParams, topology),
-        offsetof(EvolutionParams, dataset_path),
-        offsetof(EvolutionParams, output_dir)
-    };
+    // Build MPI struct type using addresses (displacements) computed from a temporary EvolutionParams instance.
+
+    const EvolutionParams tmp = {0};
+
+    MPI_Aint base_addr;
+    MPI_Aint addrs[10];
+
+    MPI_Get_address(&tmp, &base_addr);
+    MPI_Get_address(&tmp.global_population_size, &addrs[0]);
+    MPI_Get_address(&tmp.max_iter, &addrs[1]);
+    MPI_Get_address(&tmp.num_vars, &addrs[2]);
+    MPI_Get_address(&tmp.lower_bound, &addrs[3]);
+    MPI_Get_address(&tmp.upper_bound, &addrs[4]);
+    MPI_Get_address(&tmp.migration_freq, &addrs[5]);
+    MPI_Get_address(&tmp.logging_freq, &addrs[6]);
+    MPI_Get_address(&tmp.topology, &addrs[7]);
+    MPI_Get_address(&tmp.dataset_path, &addrs[8]);
+    MPI_Get_address(&tmp.output_dir, &addrs[9]);
+
+    // Compute displacements relative to base address
+    MPI_Aint displs[10];
+    for (int i = 0; i < 10; ++i) {
+        displs[i] = addrs[i] - base_addr;
+    }
+
+    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, 1, (int)sizeof(tmp.dataset_path), (int)sizeof(tmp.output_dir)};
     const MPI_Datatype types[] = {
         MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR
     };
 
-    MPI_Type_create_struct(10, block_lengths, offsets, types, out);
+    MPI_Type_create_struct(10, block_lengths, displs, types, out);
     MPI_Type_commit(out);
 }
