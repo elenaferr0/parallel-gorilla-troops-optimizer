@@ -97,7 +97,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         const double L = C * l;
 
         // Exploration Phase
-        snprintf(tick_label, sizeof(tick_label), "iteration %d compute start", it);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d exploration start", it);
         tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = rand() % pop_size;
@@ -128,20 +128,30 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                 }
             }
         }
-        snprintf(tick_label, sizeof(tick_label), "iteration %d compute done", it);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d exploration end", it);
         tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration %d first boundary_check start", it);
+        tick(tick_label);
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d first boundary_check end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration %d first group_formation start", it);
+        tick(tick_label);
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
-        snprintf(tick_label, sizeof(tick_label), "iteration %d group_formation done", it);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d first group_formation end", it);
         tick(tick_label);
 
         // Exploitation Phase
+        snprintf(tick_label, sizeof(tick_label), "iteration %d column_mean start", it);
+        tick(tick_label);
         column_mean(GX, pop_size, variables_no, mean_GX);
-        snprintf(tick_label, sizeof(tick_label), "iteration %d column_mean done", it);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d column_mean end", it);
         tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration %d exploitation start", it);
+        tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
@@ -179,10 +189,21 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                 }
             }
         }
+        snprintf(tick_label, sizeof(tick_label), "iteration %d exploitation end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration %d second boundary_check start", it);
+        tick(tick_label);
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d second boundary_check end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration %d second group_formation start", it);
+        tick(tick_label);
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d second group_formation end", it);
+        tick(tick_label);
+
         if (it % step == 0 || it == params->max_iter) {
             convergence_iterations[conv_index] = it;
             convergence_values[conv_index] = *silverback_score;
@@ -206,7 +227,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                                      recv_silverback);
             free(send_buffer);
             free(recv_silverback);
-            snprintf(tick_label, sizeof(tick_label), "iteration %d migration done", it);
+            snprintf(tick_label, sizeof(tick_label), "iteration %d migration end", it);
             tick(tick_label);
         }
 
