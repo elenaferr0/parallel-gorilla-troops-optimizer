@@ -134,6 +134,9 @@ int main(int argc, char **argv) {
     MPI_CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
     MPI_CHECKED(MPI_Type_free(&mpi_params_type));
 
+    // Start timer (passing the output_dir resolved by rank 0 and broadcast to all ranks)
+    timer_start(params.output_dir);
+
     // print all params:
     printf("Evolution Parameters:\n");
     printf("  Dataset Path: %s\n", params.dataset_path);
@@ -174,7 +177,6 @@ int main(int argc, char **argv) {
     }
 
     // Start timer and run the heavy computation
-    timer_start();
     int num_stored;
     GTO(local_population_size, &params, variables_no,
         &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank);

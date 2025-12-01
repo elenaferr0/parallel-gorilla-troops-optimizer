@@ -11,6 +11,7 @@
 #include "gto/master.h"
 #include "gto/slave.h"
 #include "utils/mpi_checked.h"
+#include "utils/timer.h"
 
 void validate_args(int argc, char **argv,
                    int *global_population_size,
@@ -97,6 +98,9 @@ int main(int argc, char **argv) {
     create_evolution_params_datatype(&mpi_params_type);
     CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
     CHECKED(MPI_Type_free(&mpi_params_type));
+
+    // Start timer using the resolved output_dir (broadcast above)
+    timer_start(params.output_dir);
 
     const int variables_no = params.num_vars;
 

@@ -11,8 +11,18 @@ int main(int argc, char **argv) {
     // Seed the random number generator
     srand((unsigned int) time(NULL));
 
-    // Start the global timer for tick() calls
-    timer_start();
+    // Optional output directory: argv[7] or env OUTPUT_DIR or default ./output
+    const char *output_dir = NULL;
+    if (argc >= 8 && argv[7] != NULL && argv[7][0] != '\0') {
+        output_dir = argv[7];
+    } else {
+        const char *env_out = getenv("OUTPUT_DIR");
+        if (env_out != NULL && env_out[0] != '\0') output_dir = env_out;
+        else output_dir = "./output";
+    }
+
+    // Start the global timer for tick() calls with the resolved output_dir
+    timer_start(output_dir);
 
     // No defaults here; main requires all args (dataset_path pop_size max_iter lower_bound upper_bound variables_no)
     if (argc < 7) {
@@ -64,16 +74,6 @@ int main(int argc, char **argv) {
         return 1;
     }
     const int variables_no = (int) variables_no_l;
-
-    // Optional output directory: argv[7] or env OUTPUT_DIR or default ./output
-    const char *output_dir = NULL;
-    if (argc >= 8 && argv[7] != NULL && argv[7][0] != '\0') {
-        output_dir = argv[7];
-    } else {
-        const char *env_out = getenv("OUTPUT_DIR");
-        if (env_out != NULL && env_out[0] != '\0') output_dir = env_out;
-        else output_dir = "./output";
-    }
 
     if (lower_bound >= upper_bound) {
         fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", lower_bound, upper_bound);
