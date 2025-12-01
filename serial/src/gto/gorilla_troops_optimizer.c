@@ -60,6 +60,9 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
         GX[i] = X[i];
     }
 
+    // Mark initialization complete for benchmarking
+    tick("serial initialized");
+
     // 3. Control Parameters
     const double p = 0.03;
     const double beta = 3.0;
@@ -69,14 +72,21 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     int step = max_iter / 100;
     if (step == 0) step = 1;
 
+    char tick_label[128];
+
     // 4. Main Loop
     for (int it = 1; it <= max_iter; it++) {
+        snprintf(tick_label, sizeof(tick_label), "iteration %d start", it);
+        tick(tick_label);
+
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double C = F * (1.0 - (double)it / max_iter);
         const double l = unif_in(-1.0, 1.0); // random value in [-1, 1]
         const double L = C * l;
 
         // Exploration Phase
+        snprintf(tick_label, sizeof(tick_label), "iteration %d compute start", it);
+        tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = rand() % pop_size;
 
@@ -103,18 +113,24 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
                 }
             }
         }
+        snprintf(tick_label, sizeof(tick_label), "iteration %d compute done", it);
+        tick(tick_label);
 
         boundary_check(GX, pop_size, variables_no, lower_bound, upper_bound);
 
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d group_formation done", it);
+        tick(tick_label);
 
         // Exploitation Phase
         column_mean(GX, pop_size, variables_no, mean_GX);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d column_mean done", it);
+        tick(tick_label);
 
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
-                // MATLAB: g=2^C; delta= (abs(mean(GX)).^g).^(1/g); GX(i,:)=C*delta.*(X(i,:)-Silverback)+X(i,:);
+                // MATLAB: g=2^C; delta= (abs(mean_GX).^g).^(1/g); GX(i,:)=C*delta.*(X(i,:)-Silverback)+X(i,:);
                 for (int j = 0; j < variables_no; j++) {
                     const double g = pow(2.0, L);
                     // delta_j = (abs(mean_GX[j])^g)^(1/g)
@@ -166,6 +182,9 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
             conv_index++;
             printf("In Iteration %d, best estimation of the global optimum is %4.18f \n", it, *silverback_score);
         }
+
+        snprintf(tick_label, sizeof(tick_label), "iteration %d end", it);
+        tick(tick_label);
     }
 
     *num_stored = conv_index;

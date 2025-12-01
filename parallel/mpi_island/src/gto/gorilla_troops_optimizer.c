@@ -68,6 +68,9 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         GX[i] = X[i];
     }
 
+    // Mark initialization complete for benchmarking
+    tick("island initialized");
+
     // 3. Control Parameters
     const double p = 0.03;
     const double beta = 3.0;
@@ -80,8 +83,13 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     MPI_Datatype silverback_type;
     build_silverback_type(variables_no, &silverback_type);
 
+    char tick_label[128];
+
     // 4. Main Loop
     for (int it = 1; it <= params->max_iter; it++) {
+        snprintf(tick_label, sizeof(tick_label), "iteration %d start", it);
+        tick(tick_label);
+
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double l = unif_in(-1.0, 1.0);
 
@@ -89,6 +97,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         const double L = C * l;
 
         // Exploration Phase
+        snprintf(tick_label, sizeof(tick_label), "iteration %d compute start", it);
+        tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = rand() % pop_size;
 
@@ -118,13 +128,19 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                 }
             }
         }
+        snprintf(tick_label, sizeof(tick_label), "iteration %d compute done", it);
+        tick(tick_label);
 
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
 
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d group_formation done", it);
+        tick(tick_label);
 
         // Exploitation Phase
         column_mean(GX, pop_size, variables_no, mean_GX);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d column_mean done", it);
+        tick(tick_label);
 
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
@@ -175,6 +191,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         }
 
         if (it % params->migration_freq == 0) {
+            snprintf(tick_label, sizeof(tick_label), "iteration %d migration start", it);
+            tick(tick_label);
             double* send_buffer = malloc((variables_no + 1) * sizeof(double));
             if (!send_buffer) {
                 fprintf(stderr, "Memory allocation failed for send_buffer.\n");
@@ -187,7 +205,12 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             apply_immigration_policy(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit, recv_silverback);
             free(send_buffer);
             free(recv_silverback);
+            snprintf(tick_label, sizeof(tick_label), "iteration %d migration done", it);
+            tick(tick_label);
         }
+
+        snprintf(tick_label, sizeof(tick_label), "iteration %d end", it);
+        tick(tick_label);
     }
 
     *num_stored = conv_index;

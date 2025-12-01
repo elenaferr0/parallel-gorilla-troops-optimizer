@@ -12,6 +12,7 @@
 #include <float.h>
 
 #include "utils/mpi_checked.h"
+#include "../../include/utils/timer.h"
 
 void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, int mpi_size,
                int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback, double *silverback_score) {
@@ -55,7 +56,15 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
     int step = params->max_iter / 100;
     if (step == 0) step = 1;
 
+    // Mark end of slave initialization
+    char tick_label[128];
+    snprintf(tick_label, sizeof(tick_label), "slave %d initialized", mpi_rank);
+    tick(tick_label);
+
     for (int it = 1; it <= params->max_iter; it++) {
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d start", mpi_rank, it);
+        tick(tick_label);
+
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double l = unif_in(-1.0, 1.0);
 
@@ -64,8 +73,12 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
 
         // 2. Receive a subset of gorillas from master and the global silverback
         // Using MPI_Scatterv each rank receives different amount of data
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d scatter wait", mpi_rank, it);
+        tick(tick_label);
         MPI_Scatterv(NULL, NULL, NULL, MPI_DOUBLE,
                      recv_buffer, recv_count, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d scatter done", mpi_rank, it);
+        tick(tick_label);
 
         // Unpack received data
         double *X = NULL;
@@ -74,6 +87,8 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
         double silverback_score = DBL_MAX;
 
         unpack_master_subpop(recv_buffer, subpop_size, variables_no, &X, &pop_fit, &silverback, &silverback_score);
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d unpack done", mpi_rank, it);
+        tick(tick_label);
         printf("[%d] iteration %d receiving subpop_size=%d, variables_no=%d, silverback_score=%.4f from master\n",
                mpi_rank,
                it, subpop_size, variables_no, silverback_score);
@@ -92,8 +107,11 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
             free(recv_buffer);
             return;
         }
+
         // 4. Compute GTO logic: exploration and exploitation using the received global silverback
         // Exploration Phase
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d compute start", mpi_rank, it);
+        tick(tick_label);
         for (int i = 0; i < subpop_size; i++) {
             const int i_rand = rand() % subpop_size;
 
@@ -194,6 +212,8 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
 
         // 6. Pack and send the final updated positions and fitnesses back to the master
         // Only send positions and fitness, no silverback data
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d pack start", mpi_rank, it);
+        tick(tick_label);
         double *send_back_buffer = pack_slave_subpop(X, pop_fit, subpop_size, variables_no);
 
         if (!send_back_buffer) {
@@ -206,7 +226,12 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
         // Gather using MPI_DOUBLE since buffer is contiguous doubles
         MPI_Gatherv(send_back_buffer, gather_count, MPI_DOUBLE,
                     NULL, NULL, NULL, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d gather done", mpi_rank, it);
+        tick(tick_label);
         free(send_back_buffer);
+
+        snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d end", mpi_rank, it);
+        tick(tick_label);
 
         free(GX);
         free(X);
@@ -225,6 +250,9 @@ void GTO_slave(const EvolutionParams* params, int variables_no, int mpi_rank, in
     }
 
     *num_stored = conv_index;
+
+    snprintf(tick_label, sizeof(tick_label), "slave %d finished", mpi_rank);
+    tick(tick_label);
 
     free(local_best_pos);
     free(mean_GX);
