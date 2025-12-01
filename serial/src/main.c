@@ -111,6 +111,9 @@ int main(int argc, char **argv) {
     tick("total runtime");
 
     write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
+
+    tick("wrote convergence curve");
+
     printf("Final Silverback Score: %lf\n", silverback_score);
     printf("\n");
 

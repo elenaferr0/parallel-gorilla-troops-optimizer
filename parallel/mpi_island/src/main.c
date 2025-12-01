@@ -207,10 +207,12 @@ int main(int argc, char **argv) {
         // Receive variables from the best process, override process 0's local_silverback
     }
 
+    tick("total runtime");
+
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
     write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
-    // Log total elapsed time using the MPI-aware timer (mirrors serial behaviour)
-    tick("total runtime");
+
+    tick("wrote convergence curve");
 
     printf("Final Silverback Score: %lf\n", global_data.score);
     printf("Best estimated Silverback position: ");

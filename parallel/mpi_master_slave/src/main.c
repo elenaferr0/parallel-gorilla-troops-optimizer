@@ -163,8 +163,12 @@ int main(int argc, char **argv) {
                   silverback, &silverback_score);
     }
 
+    tick("total runtime");
+
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
     write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
+
+    tick("wrote convergence curve");
 
     if (rank == 0) {
         printf("Final Silverback Score: %lf\n", silverback_score);
