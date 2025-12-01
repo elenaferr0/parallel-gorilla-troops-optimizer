@@ -22,7 +22,7 @@ DATASET="${DATASET:-"$PROJ_ROOT/dataset/random-50-50.csv"}"
 # Resolve script directory (so the script can be run from anywhere)
 BINARY="$PROJ_ROOT/bin/gto_serial"
 
-CONFIG_NAME="${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
+CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_island/output"}

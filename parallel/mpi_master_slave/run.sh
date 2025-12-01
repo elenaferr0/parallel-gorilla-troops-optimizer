@@ -16,13 +16,13 @@ PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
 NUM_VARS=${NUM_VARS:-50}
 POP_SIZE=${POP_SIZE:-50}
 MAX_ITERS=${MAX_ITERS:-10000}
-LB=${LB:- -100}
+LB=${LB:--100}
 UB=${UB:-100}
 DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-50.csv"}
 
 NPROCS=${NPROCS:-2}
 
-CONFIG_NAME="${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
+CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_master_slave/output"}
