@@ -6,40 +6,48 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <errno.h>
+#include <mpi.h>
 
 static struct timespec start_time;
-static int started = 0; // single-threaded: no atomic required
+static int started = 0; // single-threaded per-process
 static FILE *log_fp = NULL;
 static char output_dir_store[4096] = {0};
+
+static int mpi_rank = -1;
+static int mpi_rank_known = 0;
+
+static void ensure_mpi_rank(void) {
+    if (mpi_rank_known) return;
+    mpi_rank_known = 1;
+    int initialized = 0;
+    if (MPI_Initialized(&initialized) == MPI_SUCCESS && initialized) {
+        MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
+    } else {
+        mpi_rank = -1;
+    }
+}
 
 static void ensure_log_file_open(void) {
     if (log_fp) return;
     if (output_dir_store[0] == '\0') {
-        log_fp = NULL; // fallback to stderr
+        log_fp = NULL;
         return;
     }
     const char *outdir = output_dir_store;
-    // Try to create the output directory (ignore errors if it already exists)
     if (mkdir(outdir, 0755) != 0) {
         if (errno != EEXIST) {
-            // Could not create directory; fall back to stderr
             log_fp = NULL;
             return;
         }
     }
-    // Build filepath
     char path[4096];
     size_t n = snprintf(path, sizeof(path), "%s/timing.log", outdir);
     if (n >= sizeof(path)) {
-        // path too long; fallback
         log_fp = NULL;
         return;
     }
     log_fp = fopen(path, "a");
-    if (!log_fp) {
-        // fallback to stderr
-        log_fp = NULL;
-    }
+    if (!log_fp) log_fp = NULL;
 }
 
 void timer_start(const char *output_dir) {
@@ -49,10 +57,14 @@ void timer_start(const char *output_dir) {
             strncpy(output_dir_store, output_dir, sizeof(output_dir_store) - 1);
             output_dir_store[sizeof(output_dir_store) - 1] = '\0';
         }
+        ensure_mpi_rank();
         clock_gettime(CLOCK_MONOTONIC, &start_time);
         ensure_log_file_open();
         if (log_fp) {
-            fprintf(log_fp, "[tick] timer started\n");
+            if (mpi_rank >= 0)
+                fprintf(log_fp, "[rank %d] [tick] timer started\n", mpi_rank);
+            else
+                fprintf(log_fp, "[rank ?] [tick] timer started\n");
             fflush(log_fp);
         }
     }
@@ -65,14 +77,21 @@ void tick(const char *label) {
     if (!started) {
         timer_start(NULL);
     }
+    ensure_mpi_rank();
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     double seconds = (double) (now.tv_sec - start_time.tv_sec) + (double) (now.tv_nsec - start_time.tv_nsec) / 1e9;
     ensure_log_file_open();
     if (log_fp) {
-        fprintf(log_fp, "[tick] %s: %.6f s\n", label, seconds);
+        if (mpi_rank >= 0)
+            fprintf(log_fp, "[rank %d] [tick] %s: %.6f s\n", mpi_rank, label, seconds);
+        else
+            fprintf(log_fp, "[rank ?] [tick] %s: %.6f s\n", label, seconds);
         fflush(log_fp);
     } else {
-        fprintf(stderr, "[tick] %s: %.6f s\n", label, seconds);
+        if (mpi_rank >= 0)
+            fprintf(stderr, "[rank %d] [tick] %s: %.6f s\n", mpi_rank, label, seconds);
+        else
+            fprintf(stderr, "[rank ?] [tick] %s: %.6f s\n", label, seconds);
     }
 }
