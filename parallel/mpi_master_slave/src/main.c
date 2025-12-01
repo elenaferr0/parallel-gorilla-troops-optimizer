@@ -34,9 +34,9 @@ int main(int argc, char **argv) {
     EvolutionParams params;
 
     if (rank == 0) {
-        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound
+        // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound [output_dir]
         if (argc < 7) {
-            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound\n",
+            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound [output_dir]\n",
                     argv[0]);
             CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
@@ -90,8 +90,14 @@ int main(int argc, char **argv) {
         }
         params.upper_bound = ub;
 
-        strncpy(params.output_dir, "./", sizeof(params.output_dir));
-        params.output_dir[sizeof(params.output_dir) - 1] = '\0';
+        // Optional output directory argument (argv[7])
+        if (argc >= 8 && argv[7] != NULL && argv[7][0] != '\0') {
+            strncpy(params.output_dir, argv[7], sizeof(params.output_dir));
+            params.output_dir[sizeof(params.output_dir) - 1] = '\0';
+        } else {
+            strncpy(params.output_dir, "./", sizeof(params.output_dir));
+            params.output_dir[sizeof(params.output_dir) - 1] = '\0';
+        }
     }
 
     // Provide a default for other ranks before broadcast
@@ -105,6 +111,16 @@ int main(int argc, char **argv) {
 
     // Start timer using the resolved output_dir (broadcast above)
     timer_start(params.output_dir);
+
+    // print all params
+    printf("[%d] Evolution Parameters:\n", rank);
+    printf("  dataset_path: %s\n", params.dataset_path);
+    printf("  num_vars: %d\n", params.num_vars);
+    printf("  global_population_size: %d\n", params.global_population_size);
+    printf("  max_iter: %d\n", params.max_iter);
+    printf("  lower_bound: %f\n", params.lower_bound);
+    printf("  upper_bound: %f\n", params.upper_bound);
+    printf("  output_dir: %s\n", params.output_dir);
 
     const int variables_no = params.num_vars;
 
