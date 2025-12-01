@@ -84,24 +84,25 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
         // Unpack received data
         double *X = NULL;
         double *pop_fit = NULL;
-        double *silverback = NULL;
-        double silverback_score = DBL_MAX;
+        double *recv_silverback = NULL;
+        double recv_silverback_score = DBL_MAX;
 
-        unpack_master_subpop(recv_buffer, subpop_size, variables_no, &X, &pop_fit, &silverback, &silverback_score);
+        unpack_master_subpop(recv_buffer, subpop_size, variables_no, &X, &pop_fit, &recv_silverback,
+                             &recv_silverback_score);
         snprintf(tick_label, sizeof(tick_label), "slave %d iteration %d unpack done", mpi_rank, it);
         tick(tick_label);
         printf("[%d] iteration %d receiving subpop_size=%d, variables_no=%d, silverback_score=%.4f from master\n",
                mpi_rank,
-               it, subpop_size, variables_no, silverback_score);
+               it, subpop_size, variables_no, recv_silverback_score);
 
         // Allocate memory for temporary population
         double *GX = (X != NULL) ? (double *) malloc(subpop_size * variables_no * sizeof(double)) : NULL;
 
-        if (!X || !pop_fit || !silverback || !GX) {
+        if (!X || !pop_fit || !recv_silverback || !GX) {
             fprintf(stderr, "Memory allocation failed in slave iteration %d\n", it);
             free(X);
             free(pop_fit);
-            free(silverback);
+            free(recv_silverback);
             free(GX);
             free(local_best_pos);
             free(mean_GX);
@@ -142,14 +143,14 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
 
         boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound);
 
-        group_formation(subpop_size, variables_no, &silverback_score, silverback, X, GX, pop_fit);
+        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit);
 
         // Exploitation Phase
         column_mean(GX, subpop_size, variables_no, mean_GX);
 
         // If master did not provide a valid silverback (sent DBL_MAX), fall back to using mean_GX
-        const double *silverback_ptr = silverback;
-        if (silverback_score == DBL_MAX) {
+        const double *silverback_ptr = recv_silverback;
+        if (recv_silverback_score == DBL_MAX) {
             silverback_ptr = mean_GX;
         }
 
@@ -192,14 +193,14 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
 
         boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound);
 
-        group_formation(subpop_size, variables_no, &silverback_score, silverback, X, GX, pop_fit);
+        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit);
 
         // Update this rank's cumulative local best (best seen so far across iterations).
         // silverback_score is provided by the master in the received data; it may be finite.
-        if (silverback_score < local_best_score) {
-            local_best_score = silverback_score;
+        if (recv_silverback_score < local_best_score) {
+            local_best_score = recv_silverback_score;
             for (int j = 0; j < variables_no; j++) {
-                local_best_pos[j] = silverback[j];
+                local_best_pos[j] = recv_silverback[j];
             }
         }
 
@@ -237,7 +238,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
         free(GX);
         free(X);
         free(pop_fit);
-        free(silverback);
+        free(recv_silverback);
     }
 
     // Return this rank's best found solution and score to caller
@@ -251,11 +252,13 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
     }
 
     *num_stored = conv_index;
-
-    snprintf(tick_label, sizeof(tick_label), "slave %d finished", mpi_rank);
-    tick(tick_label);
+    printf("Slave finished execution 1.\n");
 
     free(local_best_pos);
     free(mean_GX);
     free(recv_buffer);
+
+    snprintf(tick_label, sizeof(tick_label), "slave %d finished", mpi_rank);
+    tick(tick_label);
+    printf("Slave finished execution 2.\n");
 }

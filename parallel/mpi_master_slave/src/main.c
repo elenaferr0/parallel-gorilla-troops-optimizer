@@ -136,7 +136,9 @@ int main(int argc, char **argv) {
     for (int i = 0; i < variables_no; i++) {
         silverback[i] = NAN;
     }
-    int conv_size = (params.max_iter + 99) / 100;
+    int step = params.max_iter / 100;
+    if (step == 0) step = 1;
+    int conv_size = (params.max_iter + step - 1) / step;
     int *convergence_iterations = malloc(conv_size * sizeof(int));
     double *convergence_values = malloc(conv_size * sizeof(double));
     if (!convergence_iterations || !convergence_values) {
