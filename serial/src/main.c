@@ -26,11 +26,12 @@ int main(int argc, char **argv) {
 
     // No defaults here; main requires all args (dataset_path pop_size max_iter lower_bound upper_bound variables_no)
     if (argc < 7) {
-        fprintf(stderr, "Usage: %s dataset_path pop_size max_iter lower_bound upper_bound variables_no [output_dir]\n", argv[0]);
+        fprintf(stderr, "Usage: %s dataset_path pop_size max_iter lower_bound upper_bound variables_no [output_dir]\n",
+                argv[0]);
         return 1;
     }
 
-    const char* dataset_path = argv[1];
+    const char *dataset_path = argv[1];
     if (dataset_path == NULL || dataset_path[0] == '\0') {
         fprintf(stderr, "Error: dataset_path is empty\n");
         return 1;
@@ -77,7 +78,9 @@ int main(int argc, char **argv) {
 
     if (lower_bound >= upper_bound) {
         fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", lower_bound, upper_bound);
-        const double t = lower_bound; lower_bound = upper_bound; upper_bound = t;
+        const double t = lower_bound;
+        lower_bound = upper_bound;
+        upper_bound = t;
     }
 
     // Results allocation

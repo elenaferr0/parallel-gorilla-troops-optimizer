@@ -3,7 +3,8 @@
 #include <mpi.h>
 #include "evolution_params.h"
 
-void migration(const double *send_buffer, double *recv_buffer, int mpi_size, int mpi_rank, const MPI_Datatype *type, MigrationTopology topology);
+void migration(const double *send_buffer, double *recv_buffer, int mpi_size, int mpi_rank, const MPI_Datatype *type,
+               MigrationTopology topology);
 
 void ring(const double *send_buffer, double *recv_buffer, int mpi_size, int mpi_rank, const MPI_Datatype *type);
 

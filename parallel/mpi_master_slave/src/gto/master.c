@@ -12,7 +12,8 @@
 #include "utils/mpi_checked.h"
 #include "../../include/utils/timer.h"
 
-void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score, int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no) {
+void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score,
+                int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no) {
     // 0. Initialization
     *silverback_score = DBL_MAX;
 
@@ -122,13 +123,13 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
             free(send_buffer);
             break;
         }
-          // scatter using MPI_DOUBLE since send_counts/displs are counts of doubles
-          // Root does not receive data (recvcount=0), slaves will receive their segments
-          MPI_Scatterv(send_buffer, send_counts, displs, MPI_DOUBLE,
-                       NULL, 0, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-           snprintf(tick_label, sizeof(tick_label), "iteration %d scatter done", it);
-           tick(tick_label);
-           free(send_buffer);
+        // scatter using MPI_DOUBLE since send_counts/displs are counts of doubles
+        // Root does not receive data (recvcount=0), slaves will receive their segments
+        MPI_Scatterv(send_buffer, send_counts, displs, MPI_DOUBLE,
+                     NULL, 0, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+        snprintf(tick_label, sizeof(tick_label), "iteration %d scatter done", it);
+        tick(tick_label);
+        free(send_buffer);
 
         // 5. Collection (Gather): receive updated positions and fitness from all slaves (no silverback)
         snprintf(tick_label, sizeof(tick_label), "iteration %d gather alloc", it);
@@ -165,7 +166,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         }
         snprintf(tick_label, sizeof(tick_label), "iteration %d silverback update done", it);
         tick(tick_label);
-         free(recv_buffer);
+        free(recv_buffer);
 
         // If the silverback reached (near) zero, tick once (same signaling as the island version)
         if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
@@ -278,7 +279,7 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
 
 // Unpack all subpopulations from gathered buffer (only positions and fitness) back into master's X and pop_fit arrays
 void unpack_all_subpopulations_from_gather(const double *recv_buffer, double *X, double *pop_fit,
-                        const int pop_size, const int variables_no, const int mpi_size) {
+                                           const int pop_size, const int variables_no, const int mpi_size) {
     int buffer_idx = 0;
 
     // Unpack each rank's data sequentially

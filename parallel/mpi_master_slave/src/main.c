@@ -36,7 +36,8 @@ int main(int argc, char **argv) {
     if (rank == 0) {
         // Require args: dataset_path num_vars global_population_size max_iter lower_bound upper_bound
         if (argc < 7) {
-            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound\n", argv[0]);
+            fprintf(stderr, "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound\n",
+                    argv[0]);
             CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
         }
 
@@ -52,7 +53,10 @@ int main(int argc, char **argv) {
 
         char *endptr = NULL;
         long nv = strtol(argv[2], &endptr, 10);
-        if (endptr == argv[2] || nv <= 0) { fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]); CHECKED(MPI_Abort(MPI_COMM_WORLD, 1)); }
+        if (endptr == argv[2] || nv <= 0) {
+            fprintf(stderr, "Error: invalid num_vars '%s'\n", argv[2]);
+            CHECKED(MPI_Abort(MPI_COMM_WORLD, 1));
+        }
         params.num_vars = (int) nv;
 
         long gp = strtol(argv[3], &endptr, 10);
@@ -87,7 +91,7 @@ int main(int argc, char **argv) {
         params.upper_bound = ub;
 
         strncpy(params.output_dir, "./", sizeof(params.output_dir));
-        params.output_dir[sizeof(params.output_dir)-1] = '\0';
+        params.output_dir[sizeof(params.output_dir) - 1] = '\0';
     }
 
     // Provide a default for other ranks before broadcast
@@ -134,9 +138,11 @@ int main(int argc, char **argv) {
     // Call the appropriate GTO entrypoint depending on the role (master/slave)
     int num_stored;
     if (rank == 0) {
-        GTO_master(&params, silverback, &silverback_score, convergence_iterations, convergence_values, &num_stored, variables_no);
+        GTO_master(&params, silverback, &silverback_score, convergence_iterations, convergence_values, &num_stored,
+                   variables_no);
     } else {
-        GTO_slave(&params, variables_no, rank, size, convergence_iterations, convergence_values, &num_stored, silverback, &silverback_score);
+        GTO_slave(&params, variables_no, rank, size, convergence_iterations, convergence_values, &num_stored,
+                  silverback, &silverback_score);
     }
 
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
@@ -171,7 +177,8 @@ void validate_args(int argc, char **argv,
         if (endptr != argv[1] && v > 0) {
             *global_population_size = (int) v;
         } else {
-            fprintf(stderr, "Warning: invalid global_population_size '%s', using default %d\n", argv[1], *global_population_size);
+            fprintf(stderr, "Warning: invalid global_population_size '%s', using default %d\n", argv[1],
+                    *global_population_size);
         }
     }
     if (argc >= 3) {

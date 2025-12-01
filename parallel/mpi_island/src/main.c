@@ -21,7 +21,7 @@ void validate_args(int argc, char **argv,
                    int *migration_freq,
                    MigrationTopology *topology);
 
-void create_evolution_params_datatype(MPI_Datatype *out);
+void create_evolution_params_datatype(MPI_Datatype * out);
 
 
 int main(int argc, char **argv) {
@@ -186,7 +186,9 @@ int main(int argc, char **argv) {
     typedef struct {
         double score;
         int rank;
-    } __attribute__((packed)) GlobalData;
+    } __attribute__((packed)
+    )
+    GlobalData;
 
     GlobalData local_data, global_data;
 

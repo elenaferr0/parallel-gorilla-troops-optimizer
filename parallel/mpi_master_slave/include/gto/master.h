@@ -3,13 +3,14 @@
 #include "data/evolution_params.h"
 #include <mpi.h>
 
-void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score, int *convergence_iterations, double *convergence_values, int *num_stored,
+void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score,
+                int *convergence_iterations, double *convergence_values, int *num_stored,
                 int variables_no);
 
 // Pack all subpopulations for scatter
 double *pack_all_subpops(const double *X, const double *pop_fit, const double *silverback,
-                                double silverback_score, int pop_size, int variables_no,
-                                int mpi_size, int *out_packed_size);
+                         double silverback_score, int pop_size, int variables_no,
+                         int mpi_size, int *out_packed_size);
 
 // Unpack gathered subpopulations back into master's arrays
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,

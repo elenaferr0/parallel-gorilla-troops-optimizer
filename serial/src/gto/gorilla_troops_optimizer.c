@@ -13,9 +13,10 @@
 #include "utils/timer.h"
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
-void GTO(const int pop_size, const int max_iter, const double lower_bound, const double upper_bound, const int variables_no,
-         double* silverback_score, double* silverback, int *convergence_iterations, double *convergence_values, int *num_stored, const char* dataset_path) {
-
+void GTO(const int pop_size, const int max_iter, const double lower_bound, const double upper_bound,
+         const int variables_no,
+         double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
+         int *num_stored, const char *dataset_path) {
     // 1. Initialization
     *silverback_score = DBL_MAX;
 
@@ -23,15 +24,18 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     int silverback_zero_logged = 0;
 
     // Allocate memory for population and temporary population
-    double* X = malloc(pop_size * variables_no * sizeof(double));
-    double* GX = malloc(pop_size * variables_no * sizeof(double));
-    double* pop_fit = malloc(pop_size * sizeof(double));
-    double* mean_GX = malloc(variables_no * sizeof(double)); // For R4 Mean calculation
+    double *X = malloc(pop_size * variables_no * sizeof(double));
+    double *GX = malloc(pop_size * variables_no * sizeof(double));
+    double *pop_fit = malloc(pop_size * sizeof(double));
+    double *mean_GX = malloc(variables_no * sizeof(double)); // For R4 Mean calculation
 
     if (!X || !GX || !pop_fit || !mean_GX) {
         fprintf(stderr, "Memory allocation failed.\n");
         // Clean up already allocated memory and exit gracefully
-        free(X); free(GX); free(pop_fit); free(mean_GX);
+        free(X);
+        free(GX);
+        free(pop_fit);
+        free(mean_GX);
         return;
     }
 
@@ -39,7 +43,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
 
     // 2. Initial Fitness Evaluation
     for (int i = 0; i < pop_size; i++) {
-        const double* current_solution = &X[i * variables_no];
+        const double *current_solution = &X[i * variables_no];
         pop_fit[i] = objective_function(current_solution, variables_no);
 
         if (pop_fit[i] < *silverback_score) {
@@ -80,7 +84,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
         tick(tick_label);
 
         const double F = cos(2.0 * unif_0_1()) + 1.0;
-        const double C = F * (1.0 - (double)it / max_iter);
+        const double C = F * (1.0 - (double) it / max_iter);
         const double l = unif_in(-1.0, 1.0); // random value in [-1, 1]
         const double L = C * l;
 
@@ -99,9 +103,9 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
                 if (unif_0_1() >= 0.5) {
                     // R2: Move to another gorilla
                     for (int j = 0; j < variables_no; j++) {
-                       const double Zj = unif_in(-C, C);
-                       const double Hj = Zj * X[i * variables_no + j];
-                       GX[i * variables_no + j] = unif_in(-C, 1.0 - C) * X[i_rand * variables_no + j] + L * Hj;
+                        const double Zj = unif_in(-C, C);
+                        const double Hj = Zj * X[i * variables_no + j];
+                        GX[i * variables_no + j] = unif_in(-C, 1.0 - C) * X[i_rand * variables_no + j] + L * Hj;
                     }
                 } else {
                     // R3: Move based on all other gorillas
@@ -135,10 +139,11 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
                     const double g = pow(2.0, L);
                     // delta_j = (abs(mean_GX[j])^g)^(1/g)
                     const double delta_j = pow(fabs(mean_GX[j]), g); // First part: abs(mean(GX)).^g
-                    const double delta = pow(delta_j, 1.0 / g);     // Second part: .^(1/g)
+                    const double delta = pow(delta_j, 1.0 / g); // Second part: .^(1/g)
 
                     // GX(i,j) = C * delta * (X(i,j) - Silverback[j]) + X(i,j)
-                    GX[i * variables_no + j] = L * delta * (X[i * variables_no + j] - silverback[j]) + X[i * variables_no + j];
+                    GX[i * variables_no + j] = L * delta * (X[i * variables_no + j] - silverback[j]) + X[
+                                                   i * variables_no + j];
                 }
             } else {
                 // R5: Co-existence
@@ -149,13 +154,13 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
                 double h_vector[variables_no];
                 if (unif_0_1() >= 0.5) {
                     // h is a vector of randn (size variables_no)
-                    for(int k = 0; k < variables_no; k++) {
+                    for (int k = 0; k < variables_no; k++) {
                         h_vector[k] = randn();
                     }
                 } else {
                     // h is a scalar randn applied to all dimensions
                     const double h_scalar = randn();
-                    for(int k = 0; k < variables_no; k++) {
+                    for (int k = 0; k < variables_no; k++) {
                         h_vector[k] = h_scalar;
                     }
                 }

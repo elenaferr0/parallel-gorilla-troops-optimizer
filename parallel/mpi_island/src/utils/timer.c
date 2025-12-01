@@ -14,24 +14,40 @@ static char output_dir_store[4096] = {0};
 
 static void ensure_log_file_open(void) {
     if (log_fp) return;
-    if (output_dir_store[0] == '\0') { log_fp = NULL; return; }
+    if (output_dir_store[0] == '\0') {
+        log_fp = NULL;
+        return;
+    }
     const char *outdir = output_dir_store;
-    if (mkdir(outdir, 0755) != 0) { if (errno != EEXIST) { log_fp = NULL; return; } }
-    char path[4096]; size_t n = snprintf(path, sizeof(path), "%s/timing.log", outdir);
-    if (n >= sizeof(path)) { log_fp = NULL; return; }
-    log_fp = fopen(path, "a"); if (!log_fp) log_fp = NULL;
+    if (mkdir(outdir, 0755) != 0) {
+        if (errno != EEXIST) {
+            log_fp = NULL;
+            return;
+        }
+    }
+    char path[4096];
+    size_t n = snprintf(path, sizeof(path), "%s/timing.log", outdir);
+    if (n >= sizeof(path)) {
+        log_fp = NULL;
+        return;
+    }
+    log_fp = fopen(path, "a");
+    if (!log_fp) log_fp = NULL;
 }
 
 void timer_start(const char *output_dir) {
     if (!started) {
         started = 1;
         if (output_dir && output_dir[0] != '\0') {
-            strncpy(output_dir_store, output_dir, sizeof(output_dir_store)-1);
-            output_dir_store[sizeof(output_dir_store)-1] = '\0';
+            strncpy(output_dir_store, output_dir, sizeof(output_dir_store) - 1);
+            output_dir_store[sizeof(output_dir_store) - 1] = '\0';
         }
         clock_gettime(CLOCK_MONOTONIC, &start_time);
         ensure_log_file_open();
-        if (log_fp) { fprintf(log_fp, "[tick] timer started\n"); fflush(log_fp); }
+        if (log_fp) {
+            fprintf(log_fp, "[tick] timer started\n");
+            fflush(log_fp);
+        }
     }
 }
 

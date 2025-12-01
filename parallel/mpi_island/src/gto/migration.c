@@ -7,7 +7,8 @@
 #include <float.h>
 #include <math.h>
 
-void ring(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank, const MPI_Datatype *type) {
+void ring(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank,
+          const MPI_Datatype *type) {
     // Ring topology: send to next, receive from previous
     const int send_to = (mpi_rank + 1) % mpi_size;
     const int recv_from = (mpi_rank - 1 + mpi_size) % mpi_size;
@@ -18,7 +19,8 @@ void ring(const double *send_buffer, double *recv_buffer, const int mpi_size, co
                  MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 }
 
-void hypercube(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank, const MPI_Datatype *type) {
+void hypercube(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank,
+               const MPI_Datatype *type) {
     // Hypercube topology: each process exchanges data with partners obtained by flipping each bit of the rank (i.e., xor with 1<<dim)
 
     if (mpi_size <= 1) return;
@@ -26,7 +28,7 @@ void hypercube(const double *send_buffer, double *recv_buffer, const int mpi_siz
     // Determine how many doubles compose the MPI type
     int type_size_bytes = 0;
     MPI_Type_size(*type, &type_size_bytes);
-    const int doubles_in_type = (int) ((type_size_bytes + (int)sizeof(double) - 1) / (int)sizeof(double));
+    const int doubles_in_type = (int) ((type_size_bytes + (int) sizeof(double) - 1) / (int) sizeof(double));
     if (doubles_in_type < 1) return;
 
     // number of dimensions

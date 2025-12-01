@@ -18,9 +18,9 @@
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
 void GTO(const int pop_size, const EvolutionParams *params, const int variables_no,
-         double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values, int *num_stored,
+         double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
+         int *num_stored,
          const int mpi_size, const int mpi_rank) {
-
     // 1. Initialization
     *silverback_score = DBL_MAX;
 
@@ -193,16 +193,17 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         if (it % params->migration_freq == 0) {
             snprintf(tick_label, sizeof(tick_label), "iteration %d migration start", it);
             tick(tick_label);
-            double* send_buffer = malloc((variables_no + 1) * sizeof(double));
+            double *send_buffer = malloc((variables_no + 1) * sizeof(double));
             if (!send_buffer) {
                 fprintf(stderr, "Memory allocation failed for send_buffer.\n");
                 continue;
             }
             memcpy(send_buffer, silverback, variables_no * sizeof(double));
             send_buffer[variables_no] = *silverback_score;
-            double* recv_silverback = malloc((variables_no + 1) * sizeof(double));
+            double *recv_silverback = malloc((variables_no + 1) * sizeof(double));
             migration(send_buffer, recv_silverback, mpi_size, mpi_rank, &silverback_type, params->topology);
-            apply_immigration_policy(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit, recv_silverback);
+            apply_immigration_policy(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit,
+                                     recv_silverback);
             free(send_buffer);
             free(recv_silverback);
             snprintf(tick_label, sizeof(tick_label), "iteration %d migration done", it);
@@ -223,7 +224,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     free(mean_GX);
 }
 
-void build_silverback_type(const int variables_no, MPI_Datatype* out) {
+void build_silverback_type(const int variables_no, MPI_Datatype *out) {
     const int blocklengths[2] = {variables_no, 1};
     const MPI_Aint displs[2] = {0, variables_no * sizeof(double)};
     const MPI_Datatype types[2] = {MPI_DOUBLE, MPI_DOUBLE};
@@ -231,7 +232,8 @@ void build_silverback_type(const int variables_no, MPI_Datatype* out) {
     MPI_Type_commit(out);
 }
 
-void apply_immigration_policy(const int pop_size, const int variables_no, double *silverback_score, double *silverback, double *X, double *GX, double *pop_fit, const double *recv_silverback) {
+void apply_immigration_policy(const int pop_size, const int variables_no, double *silverback_score, double *silverback,
+                              double *X, double *GX, double *pop_fit, const double *recv_silverback) {
     int to_be_replaced = -1;
     double worst_fitness = -DBL_MAX;
     // Identify the worst gorilla in the population

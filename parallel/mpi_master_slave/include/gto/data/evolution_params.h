@@ -19,6 +19,6 @@ typedef struct {
     char output_dir[256];
 } EvolutionParams;
 
-void create_evolution_params_datatype(MPI_Datatype *out);
+void create_evolution_params_datatype(MPI_Datatype * out);
 
 #endif // PARALLEL_MPI_MASTER_SLAVE_EVOLUTION_PARAMS_H
