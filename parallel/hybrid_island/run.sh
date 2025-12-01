@@ -14,7 +14,7 @@ module load mpich-3.2
 PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
 
 NUM_VARS=${NUM_VARS:-50}
-GLOBAL_POP_SIZE=${GLOBAL_POP_SIZE:-2}
+POP_SIZE=${POP_SIZE:-2}
 MAX_ITERS=${MAX_ITERS:-100}
 LB=${LB:- -100}
 UB=${UB:-100}
@@ -27,9 +27,12 @@ export OMP_NUM_THREADS=${OMP_NUM_THREADS:-2}
 export OMP_PROC_BIND=${OMP_PROC_BIND:-spread}
 export OMP_PLACES=${OMP_PLACES:-cores}
 
-# Directory where per-rank stdout/stderr will be written
-OUTPUT_DIR=${OUTPUT_DIR:-"$PWD/output"}
-mkdir -p "$OUTPUT_DIR"
+CONFIG_NAME="${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
+
+# directory for all outputs of this run
+OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_island/output"}
+CONFIG_DIR="$OUTPUT_DIR/$CONFIG_NAME"
+mkdir -p "$CONFIG_DIR"
 
 # DATASET is required (no fallback)
 if [ -z "$DATASET" ]; then
@@ -37,4 +40,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n $NUM_MPI_PROCS "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $GLOBAL_POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$OUTPUT_DIR"
+mpirun.actual -n $NUM_MPI_PROCS "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"
