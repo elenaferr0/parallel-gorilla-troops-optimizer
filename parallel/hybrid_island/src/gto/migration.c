@@ -7,19 +7,19 @@
 #include <float.h>
 #include <math.h>
 
-void ring(const double *send_silverback, double *recv_buffer, const int mpi_size, const int mpi_rank,
+void ring(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank,
           const MPI_Datatype *type) {
     // Ring topology: send to next, receive from previous
     const int send_to = (mpi_rank + 1) % mpi_size;
     const int recv_from = (mpi_rank - 1 + mpi_size) % mpi_size;
 
     // MPI_Sendrecv to avoid deadlocks
-    MPI_Sendrecv((void *) send_silverback, 1, *type, send_to, 0,
+    MPI_Sendrecv((void *) send_buffer, 1, *type, send_to, 0,
                  recv_buffer, 1, *type, recv_from, 0,
                  MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 }
 
-void hypercube(const double *send_silverback, double *recv_buffer, const int mpi_size, const int mpi_rank,
+void hypercube(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank,
                const MPI_Datatype *type) {
     // Hypercube topology: each process exchanges data with partners obtained by flipping each bit of the rank (i.e., xor with 1<<dim)
 
@@ -57,7 +57,7 @@ void hypercube(const double *send_silverback, double *recv_buffer, const int mpi
         // Use distinct tags per dimension to avoid message confusion
         const int tag = dim;
 
-        MPI_Sendrecv((void *) send_silverback, 1, *type, partner, tag,
+        MPI_Sendrecv((void *) send_buffer, 1, *type, partner, tag,
                      tmp_recv, 1, *type, partner, tag,
                      MPI_COMM_WORLD, MPI_STATUS_IGNORE);
 
@@ -75,14 +75,14 @@ void hypercube(const double *send_silverback, double *recv_buffer, const int mpi
     free(tmp_recv);
 }
 
-void migration(const double *send_silverback, double *recv_buffer, const int mpi_size, const int mpi_rank,
+void migration(const double *send_buffer, double *recv_buffer, const int mpi_size, const int mpi_rank,
                const MPI_Datatype *type, const MigrationTopology topology) {
     // If there's only one process, nothing to exchange
     if (mpi_size <= 1) return;
 
     if (topology == RING) {
-        ring(send_silverback, recv_buffer, mpi_size, mpi_rank, type);
+        ring(send_buffer, recv_buffer, mpi_size, mpi_rank, type);
     } else if (topology == HYPERCUBE) {
-        hypercube(send_silverback, recv_buffer, mpi_size, mpi_rank, type);
+        hypercube(send_buffer, recv_buffer, mpi_size, mpi_rank, type);
     }
 }

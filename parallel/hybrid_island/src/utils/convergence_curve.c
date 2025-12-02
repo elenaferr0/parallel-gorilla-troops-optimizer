@@ -18,8 +18,7 @@ void write_convergence_csv(const int rank, const int *iterations, const double *
         fprintf(stderr, "Rank %d: output_dir is NULL or empty\n", rank);
         return;
     }
-
-    snprintf(filename, sizeof(filename), "%s/convergence_rank%d.csv", outdir, rank);
+    snprintf(filename, sizeof(filename), "%s/convergence_curve_rank%d.csv", outdir, rank);
 
     FILE *f = fopen(filename, "w");
     if (f == NULL) {

@@ -1,5 +1,5 @@
-#ifndef PARALLEL_HYBRID_ISLAND_EVOLUTION_PARAMS_H
-#define PARALLEL_HYBRID_ISLAND_EVOLUTION_PARAMS_H
+#ifndef HYBRID_ISLAND_EVOLUTION_PARAMS_H
+#define HYBRID_ISLAND_EVOLUTION_PARAMS_H
 
 typedef enum {
     RING = 0,
@@ -14,10 +14,10 @@ typedef struct {
     double upper_bound;
     int migration_freq;
     MigrationTopology topology;
-    // Path to dataset CSV (null-terminated). Fixed-size so the struct can be used in MPI datatypes.
+    // Path to dataset CSV (null-terminated)
     char dataset_path[256];
-    // Path to output directory
+    // Path to output directory (null-terminated)
     char output_dir[256];
 } EvolutionParams;
 
-#endif // PARALLEL_HYBRID_ISLAND_EVOLUTION_PARAMS_H
+#endif // HYBRID_ISLAND_EVOLUTION_PARAMS_H

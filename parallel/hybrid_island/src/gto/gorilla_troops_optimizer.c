@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <string.h>
 
 #include "gto/gorilla_troops_optimizer.h"
 
@@ -12,6 +13,7 @@
 #include "gto/column_mean.h"
 #include "gto/group_formation.h"
 #include "gto/migration.h"
+#include "utils/timer.h"
 
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
@@ -21,6 +23,9 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
          const int mpi_size, const int mpi_rank) {
     // 1. Initialization
     *silverback_score = DBL_MAX;
+
+    // Track whether we've already logged the event of silverback reaching (near) zero
+    int silverback_zero_logged = 0;
 
     // Allocate memory for population and temporary population
     double *X = malloc(pop_size * variables_no * sizeof(double));
@@ -38,8 +43,11 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         return;
     }
 
-    initialization(X, pop_size, variables_no, params->upper_bound, params->lower_bound, params->dataset_path);
+    tick("island/initialization/start");
+    initialization(X, pop_size, variables_no, params->dataset_path);
+    tick("island/initialization/end");
 
+    tick("island/initial-fitness-evaluation/start");
     // 2. Initial Fitness Evaluation
     for (int i = 0; i < pop_size; i++) {
         const double *current_solution = &X[i * variables_no];
@@ -51,6 +59,12 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                 silverback[j] = X[i * variables_no + j];
             }
         }
+    }
+    tick("island/initial-fitness-evaluation/end");
+
+    if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
+        tick("silverback/reached/zero");
+        silverback_zero_logged = 1;
     }
 
     // Copy initial X to GX
@@ -68,10 +82,15 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     if (step == 0) step = 1;
 
     MPI_Datatype silverback_type;
-    build_silverback_type(silverback, silverback_score, variables_no, &silverback_type);
+    build_silverback_type(variables_no, &silverback_type);
+
+    char tick_label[128];
 
     // 4. Main Loop
     for (int it = 1; it <= params->max_iter; it++) {
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/start", it);
+        tick(tick_label);
+
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double l = unif_in(-1.0, 1.0);
 
@@ -79,55 +98,90 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         const double L = C * l;
 
         // Exploration Phase
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/start", it);
+        tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = rand() % pop_size;
 
             if (unif_0_1() < p) {
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/R1/start", it);
+                tick(tick_label);
                 // R1: Randomly migrate
                 for (int j = 0; j < variables_no; j++) {
-                    GX[i * variables_no + j] = unif_in(params->lower_bound, params->upper_bound);
+                    const int ij = i * variables_no + j;
+                    GX[ij] = unif_in(params->lower_bound, params->upper_bound);
                 }
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/R1/end", it);
+                tick(tick_label);
             } else {
                 if (unif_0_1() >= 0.5) {
+                    snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/R2/start", it);
+                    tick(tick_label);
                     // R2: Move to another gorilla
                     for (int j = 0; j < variables_no; j++) {
+                        const int ij = i * variables_no + j;
                         const double Zj = unif_in(-C, C);
-                        const double Hj = Zj * X[i * variables_no + j];
-                        GX[i * variables_no + j] = unif_in(-C, 1.0 - C) * X[i_rand * variables_no + j] + L * Hj;
+                        const double Hj = Zj * X[ij];
+                        GX[ij] = unif_in(-C, 1.0 - C) * X[i_rand * variables_no + j] + L * Hj;
                     }
+                    snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/R2/end", it);
+                    tick(tick_label);
                 } else {
                     // R3: Move based on all other gorillas
+                    snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/R3/start", it);
+                    tick(tick_label);
                     for (int j = 0; j < variables_no; j++) {
+                        const int ij = i * variables_no + j;
                         const double diff1 = X[i * variables_no + j] - GX[i_rand * variables_no + j];
                         const double term = L * diff1 + unif_in(0.0, diff1);
-                        GX[i * variables_no + j] = X[i * variables_no + j] - L * term;
+                        GX[ij] = X[ij] - L * term;
                     }
+                    snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/R3/end", it);
+                    tick(tick_label);
                 }
             }
         }
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-boundary-check/start", it);
+        tick(tick_label);
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-boundary-check/end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-group-formation/start", it);
+        tick(tick_label);
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-group_formation/end", it);
+        tick(tick_label);
 
         // Exploitation Phase
-        column_mean(GX, pop_size, variables_no, mean_GX);
-
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/start", it);
+        tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
-            int ij;
             if (C >= w) {
                 // R4: Following the Silverback
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R4/start", it);
+                tick(tick_label);
                 for (int j = 0; j < variables_no; j++) {
-                    ij = i * variables_no + j;
+                    const int ij = i * variables_no + j;
                     const double g = pow(2.0, L);
                     const double delta_j = pow(fabs(mean_GX[j]), g);
                     const double delta = pow(delta_j, 1.0 / g);
 
                     GX[ij] = L * delta * (X[ij] - silverback[j]) + X[ij];
                 }
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R4/end", it);
+                tick(tick_label);
             } else {
                 // R5: Co-existence
                 // Generate h: a vector or scalar of normally distributed random numbers
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R5/start", it);
+                tick(tick_label);
+
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R5/generate-h/start", it);
+                tick(tick_label);
                 double h_vector[variables_no];
                 if (unif_0_1() >= 0.5) {
                     // h is a vector of randn (size variables_no)
@@ -141,20 +195,39 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                         h_vector[k] = h_scalar;
                     }
                 }
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R5/generate-h/end", it);
+                tick(tick_label);
 
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R5/update-GX/start", it);
+                tick(tick_label);
                 for (int j = 0; j < variables_no; j++) {
-                    ij = i * variables_no + j;
+                    const int ij = i * variables_no + j;
                     const double r1 = unif_0_1();
                     const double term = (2.0 * r1 - 1.0) * (silverback[j] - X[ij]);
 
                     GX[ij] = silverback[j] - term * (beta * h_vector[j]);
                 }
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R5/update-GX/end", it);
+                tick(tick_label);
+
+                snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/R5/end", it);
+                tick(tick_label);
             }
         }
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-boundary-check/start", it);
+        tick(tick_label);
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-boundary-check/end", it);
+        tick(tick_label);
 
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-group-formation/start", it);
+        tick(tick_label);
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-group-formation/end", it);
+        tick(tick_label);
 
         if (it % step == 0 || it == params->max_iter) {
             convergence_iterations[conv_index] = it;
@@ -164,31 +237,53 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         }
 
         if (it % params->migration_freq == 0) {
+            snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/start", it);
+            tick(tick_label);
+            double *send_buffer = malloc((variables_no + 1) * sizeof(double));
+            if (!send_buffer) {
+                fprintf(stderr, "Memory allocation failed for send_buffer.\n");
+                continue;
+            }
+            memcpy(send_buffer, silverback, variables_no * sizeof(double));
+            send_buffer[variables_no] = *silverback_score;
             double *recv_silverback = malloc((variables_no + 1) * sizeof(double));
-            migration(silverback, recv_silverback, mpi_size, mpi_rank, &silverback_type, params->topology);
+
+            snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/migration-call/start", it);
+            tick(tick_label);
+            migration(send_buffer, recv_silverback, mpi_size, mpi_rank, &silverback_type, params->topology);
+            snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/migration-call/end", it);
+            tick(tick_label);
+
+            snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/apply-policy/start", it);
+            tick(tick_label);
             apply_immigration_policy(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit,
                                      recv_silverback);
+            snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/apply-policy/end", it);
+            tick(tick_label);
+
+            free(send_buffer);
             free(recv_silverback);
+            snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/end", it);
+            tick(tick_label);
         }
+
+        snprintf(tick_label, sizeof(tick_label), "iteration/%d/end", it);
+        tick(tick_label);
     }
 
     *num_stored = conv_index;
 
     // 5. Cleanup
+    MPI_Type_free(&silverback_type);
     free(X);
     free(GX);
     free(pop_fit);
     free(mean_GX);
 }
 
-void build_silverback_type(const double *silverback, const double *silverback_score, const int variables_no,
-                           MPI_Datatype *out) {
+void build_silverback_type(const int variables_no, MPI_Datatype *out) {
     const int blocklengths[2] = {variables_no, 1};
-
-    MPI_Aint silverback_addr, silverback_score_addr;
-    MPI_Get_address(silverback, &silverback_addr);
-    MPI_Get_address(silverback_score, &silverback_score_addr);
-    const MPI_Aint displs[2] = {0, silverback_score_addr - silverback_addr};
+    const MPI_Aint displs[2] = {0, variables_no * sizeof(double)};
     const MPI_Datatype types[2] = {MPI_DOUBLE, MPI_DOUBLE};
     MPI_Type_create_struct(2, blocklengths, displs, types, out);
     MPI_Type_commit(out);
@@ -206,7 +301,7 @@ void apply_immigration_policy(const int pop_size, const int variables_no, double
         }
     }
 
-    double recv_fitness = recv_silverback[variables_no];
+    const double recv_fitness = recv_silverback[variables_no];
 
     if (recv_fitness < pop_fit[to_be_replaced]) {
         // Replace the worst gorilla with the received silverback
