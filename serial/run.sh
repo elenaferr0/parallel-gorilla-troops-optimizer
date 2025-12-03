@@ -25,7 +25,7 @@ BINARY="$PROJ_ROOT/bin/gto_serial"
 CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
 
 # directory for all outputs of this run
-OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_island/output"}
+OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/serial/output"}
 CONFIG_DIR="$OUTPUT_DIR/$CONFIG_NAME"
 mkdir -p "$CONFIG_DIR"
 rm -rf "$CONFIG_DIR/*"
