@@ -40,10 +40,10 @@ int main(int argc, char **argv) {
     int omp_num_threads = 8;  // default value, will be set by rank 0
 
     if (rank == 0) {
-        if (argc < 10) {
+        if (argc < 9) {
             fprintf(
                 stderr,
-                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology output_dir [omp_num_threads]\n",
+                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology output_dir\n",
                 argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
@@ -121,17 +121,6 @@ int main(int argc, char **argv) {
         }
         strncpy(params.output_dir, outdir, sizeof(params.output_dir));
         params.output_dir[sizeof(params.output_dir) - 1] = '\0';
-
-        // Parse OMP_NUM_THREADS from argv[10] if provided
-        if (argc >= 11) {
-            char *endptr = NULL;
-            long threads = strtol(argv[10], &endptr, 10);
-            if (endptr != argv[10] && threads > 0) {
-                omp_num_threads = (int) threads;
-            } else {
-                fprintf(stderr, "Warning: omp_num_threads='%s' is invalid, using default\n", argv[10]);
-            }
-        }
     }
 
     // Provide a safe default for num_vars in case older code doesn't set it
