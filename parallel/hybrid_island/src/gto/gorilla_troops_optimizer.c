@@ -3,6 +3,7 @@
 #include <math.h>
 #include <float.h>
 #include <string.h>
+#include <omp.h>
 
 #include "gto/gorilla_troops_optimizer.h"
 
@@ -49,10 +50,12 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
     tick("initial-fitness-evaluation/start");
     // 2. Initial Fitness Evaluation
+    #pragma omp parallel for
     for (int i = 0; i < pop_size; i++) {
         const double *current_solution = &X[i * variables_no];
         pop_fit[i] = objective_function(current_solution, variables_no);
 
+        #pragma omp critical
         if (pop_fit[i] < *silverback_score) {
             *silverback_score = pop_fit[i];
             for (int j = 0; j < variables_no; j++) {
@@ -68,6 +71,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     }
 
     // Copy initial X to GX
+    #pragma omp parallel for
     for (int i = 0; i < pop_size * variables_no; i++) {
         GX[i] = X[i];
     }
@@ -101,6 +105,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         // Exploration Phase
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/start", it);
         tick(tick_label);
+
+        #pragma omp parallel for
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = (int) floor(unif_in(0, pop_size));
 
@@ -154,6 +160,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/start", it);
         tick(tick_label);
+
+        #pragma omp parallel for
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
