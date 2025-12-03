@@ -1,0 +1,32 @@
+#import "@preview/charged-ieee:0.1.4": ieee
+
+
+#show: ieee.with(
+  title: [
+    Parallel Gorilla Troops Optimizer #linebreak()
+    #text(link("https://github.com/HFR1994/hpc_unitn"), size: 12pt)
+  ],
+  abstract: [
+    Abstract
+  ],
+  authors: (
+    (
+      name: "Elena Ferro",
+      organization: [Student ID 266140],
+      email: "elena.ferro@studenti.unitn.it"
+    ),
+    (
+      name: "Héctor Carlos Flores Reynoso",
+      organization: [Student ID #text("TODO", red)],
+      email: "hector.floresreynoso@studenti.unitn.it"
+    ),
+  ),
+  bibliography: bibliography("refs.bib"),
+  figure-supplement: [Fig.],
+)
+
+#include "sections/introduction.typ"
+#include "sections/parallel_design.typ"
+#include "sections/implementation.typ"
+#include "sections/performance_and_scalability_analysis.typ"
+#include "sections/conclusions.typ"
