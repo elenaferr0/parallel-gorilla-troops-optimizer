@@ -102,7 +102,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/start", it);
         tick(tick_label);
         for (int i = 0; i < pop_size; i++) {
-            const int i_rand = rand() % pop_size;
+            const int i_rand = (int) floor(unif_in(0, pop_size));
 
             if (unif_0_1() < p) {
                 // R1: Randomly migrate
