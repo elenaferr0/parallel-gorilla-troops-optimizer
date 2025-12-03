@@ -10,10 +10,10 @@
 #include "gto/objective_function.h"
 #include "gto/boundary_check.h"
 #include "utils/probability_utils.h"
-#include "gto/column_mean.h"
 #include "gto/group_formation.h"
 #include "gto/migration.h"
 #include "utils/timer.h"
+#include <omp.h>
 
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
@@ -51,9 +51,11 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     double local_min_score = *silverback_score;
     int best_index = -1;
 
+    int omp_num_threads = omp_get_max_threads();
+    printf("Using %d OpenMP threads for fitness evaluation.\n", omp_num_threads);
+
     #pragma omp parallel \
-        default(none) \
-        shared(X, pop_fit, pop_size, variables_no, silverback_score) \
+        shared(X, pop_fit, silverback_score) \
         private(best_index, local_min_score)
     {
         // Private variable for each thread to find the best solution in its assigned chunk
