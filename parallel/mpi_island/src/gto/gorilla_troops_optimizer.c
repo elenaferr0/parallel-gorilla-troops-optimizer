@@ -43,8 +43,11 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         return;
     }
 
+    tick("initialization/start");
     initialization(X, pop_size, variables_no, params->dataset_path);
+    tick("initialization/end");
 
+    tick("initial-fitness-evaluation/start");
     // 2. Initial Fitness Evaluation
     for (int i = 0; i < pop_size; i++) {
         const double *current_solution = &X[i * variables_no];
@@ -57,6 +60,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             }
         }
     }
+    tick("initial-fitness-evaluation/end");
 
     if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
         tick("silverback/reached/zero");
@@ -83,6 +87,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     char tick_label[128];
 
     // 4. Main Loop
+    tick("main-loop/start");
     for (int it = 1; it <= params->max_iter; it++) {
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/start", it);
         tick(tick_label);
@@ -231,6 +236,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/end", it);
         tick(tick_label);
     }
+    tick("main-loop/end");
 
     *num_stored = conv_index;
 
