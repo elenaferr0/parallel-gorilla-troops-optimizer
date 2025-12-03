@@ -28,6 +28,7 @@ CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FR
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_master_slave/output"}
 CONFIG_DIR="$OUTPUT_DIR/$CONFIG_NAME"
 mkdir -p "$CONFIG_DIR"
+rm -rf "$CONFIG_DIR/*"
 
 # Require DATASET env var — no fallback
 if [ -z "$DATASET" ]; then
