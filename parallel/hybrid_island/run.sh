@@ -39,4 +39,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"
+mpirun.actual -n 2 "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"

@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
         if (argc < 9) {
             fprintf(
                 stderr,
-                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology output_dir\n",
+                "Usage: %s dataset_path num_vars global_population_size lower_bound upper_bound max_iter migration_freq topology output_dir\n",
                 argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
@@ -70,28 +70,35 @@ int main(int argc, char **argv) {
         params.global_population_size = (int) gp;
 
         endptr = NULL;
-        const long mi = strtol(argv[4], &endptr, 10);
-        if (endptr == argv[4] || mi <= 0) {
-            fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[4]);
-            MPI_Abort(MPI_COMM_WORLD, 1);
-        }
-        params.max_iter = (int) mi;
-
-        endptr = NULL;
-        const double lb = strtod(argv[5], &endptr);
-        if (endptr == argv[5]) {
-            fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[5]);
+        const double lb = strtod(argv[4], &endptr);
+        if (endptr == argv[4]) {
+            fprintf(stderr, "Error: invalid lower_bound '%s'\n", argv[4]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
         params.lower_bound = lb;
 
         endptr = NULL;
-        const double ub = strtod(argv[6], &endptr);
-        if (endptr == argv[6]) {
-            fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[6]);
+        const double ub = strtod(argv[5], &endptr);
+        if (endptr == argv[5]) {
+            fprintf(stderr, "Error: invalid upper_bound '%s'\n", argv[5]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
         params.upper_bound = ub;
+
+        if (params.lower_bound >= params.upper_bound) {
+            fprintf(stderr, "Warning: lower_bound >= upper_bound (%f >= %f). Swapping values.\n", params.lower_bound, params.upper_bound);
+            const double t = params.lower_bound;
+            params.lower_bound = params.upper_bound;
+            params.upper_bound = t;
+        }
+
+        endptr = NULL;
+        const long mi = strtol(argv[6], &endptr, 10);
+        if (endptr == argv[6] || mi <= 0) {
+            fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[6]);
+            MPI_Abort(MPI_COMM_WORLD, 1);
+        }
+        params.max_iter = (int) mi;
 
         endptr = NULL;
         const long mf = strtol(argv[7], &endptr, 10);
