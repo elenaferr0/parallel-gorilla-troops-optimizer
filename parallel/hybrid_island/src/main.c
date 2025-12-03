@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <time.h>
 #include <string.h>
+#include <omp.h>
 
 #include "gto/gorilla_troops_optimizer.h"
 #include "gto/evolution_params.h"
@@ -36,12 +37,13 @@ int main(int argc, char **argv) {
 
     // Initialize parameters struct without relying on defaults; rank 0 will populate from args
     EvolutionParams params = {0};
+    int omp_num_threads = 8;  // default value, will be set by rank 0
 
     if (rank == 0) {
-        if (argc < 9) {
+        if (argc < 10) {
             fprintf(
                 stderr,
-                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology [output_dir]\n",
+                "Usage: %s dataset_path num_vars global_population_size max_iter lower_bound upper_bound migration_freq topology output_dir [omp_num_threads]\n",
                 argv[0]);
             MPI_Abort(MPI_COMM_WORLD, 1);
         }
@@ -111,16 +113,25 @@ int main(int argc, char **argv) {
         strncpy(params.dataset_path, dataset_path, sizeof(params.dataset_path));
         params.dataset_path[sizeof(params.dataset_path) - 1] = '\0';
 
-        // Optional output_dir is argv[9] (index 9) when provided
-        const char *outdir = NULL;
-        if (argc >= 10) {
-            outdir = argv[9];
-        } else {
-            outdir = getenv("OUTPUT_DIR");
+        // output_dir is argv[9] (required)
+        const char *outdir = argv[9];
+        if (outdir == NULL || outdir[0] == '\0') {
+            fprintf(stderr, "Error: output_dir is empty\n");
+            MPI_Abort(MPI_COMM_WORLD, 1);
         }
-        if (outdir == NULL || outdir[0] == '\0') outdir = "./output";
         strncpy(params.output_dir, outdir, sizeof(params.output_dir));
         params.output_dir[sizeof(params.output_dir) - 1] = '\0';
+
+        // Parse OMP_NUM_THREADS from argv[10] if provided
+        if (argc >= 11) {
+            char *endptr = NULL;
+            long threads = strtol(argv[10], &endptr, 10);
+            if (endptr != argv[10] && threads > 0) {
+                omp_num_threads = (int) threads;
+            } else {
+                fprintf(stderr, "Warning: omp_num_threads='%s' is invalid, using default\n", argv[10]);
+            }
+        }
     }
 
     // Provide a safe default for num_vars in case older code doesn't set it
@@ -133,6 +144,12 @@ int main(int argc, char **argv) {
     create_evolution_params_datatype(&mpi_params_type);
     MPI_CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
     MPI_CHECKED(MPI_Type_free(&mpi_params_type));
+
+    // Broadcast OMP_NUM_THREADS to all ranks
+    MPI_CHECKED(MPI_Bcast(&omp_num_threads, 1, MPI_INT, 0, MPI_COMM_WORLD));
+
+    // Set OpenMP threads on all ranks
+    omp_set_num_threads(omp_num_threads);
 
     // Start timer (passing the output_dir resolved by rank 0 and broadcast to all ranks)
     timer_start(params.output_dir);
@@ -148,6 +165,16 @@ int main(int argc, char **argv) {
     printf("  Migration Frequency: %d\n", params.migration_freq);
     printf("  Topology: %s\n", params.topology == HYPERCUBE ? "HyperCube" : "Ring");
     printf("  Output Directory: %s\n", params.output_dir);
+
+    // Print OpenMP configuration
+    #pragma omp parallel default(none)
+    {
+        if (omp_get_thread_num() == 0) {
+            printf("OpenMP Configuration:\n");
+            printf("  Max threads available: %d\n", omp_get_max_threads());
+            printf("  Threads in parallel region: %d\n", omp_get_num_threads());
+        }
+    }
 
     const int variables_no = params.num_vars;
 
