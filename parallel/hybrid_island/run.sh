@@ -13,13 +13,13 @@ module load mpich-3.2
 # Defaults for parameters (override with env)
 PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
 
-NUM_VARS=${NUM_VARS:-50}
+NUM_VARS=${NUM_VARS:-100}
 POP_SIZE=${POP_SIZE:-50}
 MAX_ITERS=${MAX_ITERS:-50000}
 LB=${LB:--100}
 UB=${UB:-100}
 MIGRATION_FREQ=${MIGRATION_FREQ:-100}
-DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-50.csv"}
+DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 TOPOLOGY=${TOPOLOGY:-0}
 
 # Hybrid runtime settings: set threads per rank
