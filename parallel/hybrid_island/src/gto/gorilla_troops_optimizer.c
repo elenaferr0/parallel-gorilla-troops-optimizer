@@ -47,20 +47,50 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     initialization(X, pop_size, variables_no, params->dataset_path);
     tick("island/initialization/end");
 
-    tick("island/initial-fitness-evaluation/start");
     // 2. Initial Fitness Evaluation
-    for (int i = 0; i < pop_size; i++) {
-        const double *current_solution = &X[i * variables_no];
-        pop_fit[i] = objective_function(current_solution, variables_no);
+    double local_min_score = *silverback_score;
+    int best_index = -1;
 
-        if (pop_fit[i] < *silverback_score) {
-            *silverback_score = pop_fit[i];
-            for (int j = 0; j < variables_no; j++) {
-                silverback[j] = X[i * variables_no + j];
+    #pragma omp parallel \
+        default(none) \
+        shared(X, pop_fit, pop_size, variables_no, silverback_score) \
+        private(best_index, local_min_score)
+    {
+        // Private variable for each thread to find the best solution in its assigned chunk
+        double thread_best_score = *silverback_score;
+        int thread_best_index = -1;
+
+        #pragma omp for nowait
+        for (int i = 0; i < pop_size; i++) {
+            const double *current_solution = &X[i * variables_no];
+            pop_fit[i] = objective_function(current_solution, variables_no);
+
+            if (pop_fit[i] < thread_best_score) {
+                thread_best_score = pop_fit[i];
+                thread_best_index = i;
+            }
+        }
+
+        // Step 2: Global update of the best score and index
+        // Use a critical section only once per thread to check its best result against the global best
+        #pragma omp critical (update_local_min)
+        {
+            if (thread_best_score < local_min_score) {
+                local_min_score = thread_best_score;
+                best_index = thread_best_index;
             }
         }
     }
-    tick("island/initial-fitness-evaluation/end");
+
+    // Step 3: Sequential final update of the silverback (outside the parallel region)
+    if (best_index != -1) {
+        // A better solution was found in the parallel phase
+        *silverback_score = local_min_score;
+        const double *best_solution = &X[best_index * variables_no];
+        for (int j = 0; j < variables_no; j++) {
+            silverback[j] = best_solution[j];
+        }
+    }
 
     if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
         tick("silverback/reached/zero");

@@ -22,10 +22,7 @@ MIGRATION_FREQ=${MIGRATION_FREQ:-10}
 TOPOLOGY=${TOPOLOGY:-0}
 
 # Hybrid runtime settings: set MPI ranks and threads per rank
-NUM_MPI_PROCS=${NUM_MPI_PROCS:-2}
-export OMP_NUM_THREADS=${OMP_NUM_THREADS:-2}
-export OMP_PROC_BIND=${OMP_PROC_BIND:-spread}
-export OMP_PLACES=${OMP_PLACES:-cores}
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
 
 CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
 
@@ -40,4 +37,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n $NUM_MPI_PROCS "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"
+mpirun.actual -n 2 "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"
