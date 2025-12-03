@@ -7,6 +7,7 @@
 #include <sys/types.h>
 #include <errno.h>
 #include <mpi.h>
+#include <omp.h>
 
 static struct timespec start_time;
 static int started = 0; // single-threaded per-process
@@ -16,8 +17,15 @@ static char output_dir_store[4096] = {0};
 static int mpi_rank = -1;
 static int mpi_rank_known = 0;
 
+static omp_lock_t timer_lock;
+static int lock_initialized = 0;
+
 static void ensure_mpi_rank(void) {
-    if (mpi_rank_known) return;
+    omp_set_lock(&timer_lock);
+    if (mpi_rank_known) {
+        omp_unset_lock(&timer_lock);
+        return;
+    }
     mpi_rank_known = 1;
     int initialized = 0;
     if (MPI_Initialized(&initialized) == MPI_SUCCESS && initialized) {
@@ -25,18 +33,25 @@ static void ensure_mpi_rank(void) {
     } else {
         mpi_rank = -1;
     }
+    omp_unset_lock(&timer_lock);
 }
 
 static void ensure_log_file_open(void) {
-    if (log_fp) return;
+    omp_set_lock(&timer_lock);
+    if (log_fp) {
+        omp_unset_lock(&timer_lock);
+        return;
+    }
     if (output_dir_store[0] == '\0') {
         log_fp = NULL;
+        omp_unset_lock(&timer_lock);
         return;
     }
     const char *outdir = output_dir_store;
     if (mkdir(outdir, 0755) != 0) {
         if (errno != EEXIST) {
             log_fp = NULL;
+            omp_unset_lock(&timer_lock);
             return;
         }
     }
@@ -49,14 +64,21 @@ static void ensure_log_file_open(void) {
     }
     if (n >= sizeof(path)) {
         log_fp = NULL;
+        omp_unset_lock(&timer_lock);
         return;
     }
 
     log_fp = fopen(path, "a");
     if (!log_fp) log_fp = NULL;
+    omp_unset_lock(&timer_lock);
 }
 
 void timer_start(const char *output_dir) {
+    if (!lock_initialized) {
+        omp_init_lock(&timer_lock);
+        lock_initialized = 1;
+    }
+    omp_set_lock(&timer_lock);
     if (!started) {
         started = 1;
         if (output_dir && output_dir[0] != '\0') {
@@ -74,6 +96,7 @@ void timer_start(const char *output_dir) {
             fflush(log_fp);
         }
     }
+    omp_unset_lock(&timer_lock);
 }
 
 void tick(const char *label) {
@@ -88,6 +111,7 @@ void tick(const char *label) {
     clock_gettime(CLOCK_MONOTONIC, &now);
     double seconds = (double) (now.tv_sec - start_time.tv_sec) + (double) (now.tv_nsec - start_time.tv_nsec) / 1e9;
     ensure_log_file_open();
+    omp_set_lock(&timer_lock);
     if (log_fp) {
         if (mpi_rank >= 0)
             fprintf(log_fp, "[rank %d] [tick] %s: %.6f s\n", mpi_rank, label, seconds);
@@ -100,4 +124,5 @@ void tick(const char *label) {
         else
             fprintf(stderr, "[rank ?] [tick] %s: %.6f s\n", label, seconds);
     }
+    omp_unset_lock(&timer_lock);
 }
