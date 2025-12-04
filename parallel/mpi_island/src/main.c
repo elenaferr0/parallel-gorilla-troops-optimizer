@@ -207,6 +207,10 @@ int main(int argc, char **argv) {
         }
     } else if (rank == 0) {
         // Receive variables from the best process, override process 0's local_silverback
+        if (global_data.rank != 0) {
+            MPI_CHECKED(MPI_Recv(local_silverback, variables_no, MPI_DOUBLE, global_data.rank, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE));
+            local_silverback_score = global_data.score;
+        }
     }
 
     tick("total runtime");
