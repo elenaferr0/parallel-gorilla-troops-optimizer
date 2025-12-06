@@ -55,7 +55,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     }
 
     if (*silverback_score == 0 && !silverback_zero_logged) {
-        tick("silverback reached 0");
+        log_stage_time("silverback reached 0");
         silverback_zero_logged = 1;
     }
 
@@ -65,7 +65,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     }
 
     // Mark initialization complete for benchmarking
-    tick("serial initialized");
+    log_stage_time("serial initialized");
 
     // 3. Control Parameters
     const double p = 0.03;
@@ -81,7 +81,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     // 4. Main Loop
     for (int it = 1; it <= max_iter; it++) {
         snprintf(tick_label, sizeof(tick_label), "iteration %d start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double C = F * (1.0 - (double) it / max_iter);
@@ -90,7 +90,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
 
         // Exploration Phase
         snprintf(tick_label, sizeof(tick_label), "iteration %d compute start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = rand() % pop_size;
 
@@ -118,18 +118,18 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
             }
         }
         snprintf(tick_label, sizeof(tick_label), "iteration %d compute done", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         boundary_check(GX, pop_size, variables_no, lower_bound, upper_bound);
 
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
         snprintf(tick_label, sizeof(tick_label), "iteration %d group_formation done", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         // Exploitation Phase
         column_mean(GX, pop_size, variables_no, mean_GX);
         snprintf(tick_label, sizeof(tick_label), "iteration %d column_mean done", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
@@ -189,7 +189,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
         }
 
         snprintf(tick_label, sizeof(tick_label), "iteration %d end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
     }
 
     *num_stored = conv_index;

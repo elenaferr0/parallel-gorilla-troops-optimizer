@@ -97,17 +97,17 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     int silverback_zero_logged = 0;
 
     // Mark the end of initialization
-    tick("master initialized");
+    log_stage_time("master initialized");
 
     char tick_label[128];
     for (int it = 1; it <= params->max_iter; it++) {
         snprintf(tick_label, sizeof(tick_label), "iteration %d start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         // 1. Distribution (Scatter): pack all subpopulations into one buffer
         int packed_size = 0;
         snprintf(tick_label, sizeof(tick_label), "iteration %d pack start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         double *send_buffer = pack_all_subpops(X, pop_fit, silverback, *silverback_score,
                                                pop_size, variables_no, mpi_size, &packed_size);
         if (!send_buffer) {
@@ -128,12 +128,12 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         MPI_Scatterv(send_buffer, send_counts, displs, MPI_DOUBLE,
                      NULL, 0, MPI_DOUBLE, 0, MPI_COMM_WORLD);
         snprintf(tick_label, sizeof(tick_label), "iteration %d scatter done", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         free(send_buffer);
 
         // 5. Collection (Gather): receive updated positions and fitness from all slaves (no silverback)
         snprintf(tick_label, sizeof(tick_label), "iteration %d gather alloc", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         double *recv_buffer = (double *) malloc(gather_total_size * sizeof(double));
         if (!recv_buffer) {
             fprintf(stderr, "Memory allocation failed for gather recv_buffer\n");
@@ -142,20 +142,20 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
 
         // gather using MPI_DOUBLE since gather_counts/gather_displs are counts of doubles
         snprintf(tick_label, sizeof(tick_label), "iteration %d gather start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         MPI_Gatherv(NULL, 0, MPI_DOUBLE,
                     recv_buffer, gather_counts, gather_displs, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
         // Unpack received data from slaves back into X and pop_fit (gather only contains positions+fitness)
         snprintf(tick_label, sizeof(tick_label), "iteration %d unpack start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         unpack_all_subpopulations_from_gather(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
         snprintf(tick_label, sizeof(tick_label), "iteration %d unpack done", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         // Use fitness values computed by slaves (already present in pop_fit) and update global silverback
         snprintf(tick_label, sizeof(tick_label), "iteration %d silverback update start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         for (int i = 0; i < pop_size; i++) {
             if (pop_fit[i] < *silverback_score) {
                 *silverback_score = pop_fit[i];
@@ -165,12 +165,12 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
             }
         }
         snprintf(tick_label, sizeof(tick_label), "iteration %d silverback update done", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         free(recv_buffer);
 
         // If the silverback reached (near) zero, tick once (same signaling as the island version)
         if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
-            tick("silverback reached 0");
+            log_stage_time("silverback reached 0");
             silverback_zero_logged = 1;
         }
 

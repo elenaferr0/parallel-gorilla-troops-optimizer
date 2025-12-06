@@ -44,11 +44,11 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         return;
     }
 
-    tick("initialization/start");
+    log_stage_time("initialization/start");
     initialization(X, pop_size, variables_no, params->dataset_path);
-    tick("initialization/end");
+    log_stage_time("initialization/end");
 
-    tick("initial-fitness-evaluation/start");
+    log_stage_time("initial-fitness-evaluation/start");
     // 2. Initial Fitness Evaluation
     #pragma omp parallel for
     for (int i = 0; i < pop_size; i++) {
@@ -63,10 +63,10 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             }
         }
     }
-    tick("initial-fitness-evaluation/end");
+    log_stage_time("initial-fitness-evaluation/end");
 
     if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
-        tick("silverback/reached/zero");
+        log_stage_time("silverback/reached/zero");
         silverback_zero_logged = 1;
     }
 
@@ -91,10 +91,10 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     char tick_label[128];
 
     // 4. Main Loop
-    tick("main-loop/start");
+    log_stage_time("main-loop/start");
     for (int it = 1; it <= params->max_iter; it++) {
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double l = unif_in(-1.0, 1.0);
@@ -104,7 +104,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
         // Exploration Phase
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         #pragma omp parallel for
         for (int i = 0; i < pop_size; i++) {
@@ -137,29 +137,29 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             }
         }
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploration/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-boundary-check/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-boundary-check/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-group-formation/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/first-group_formation/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         // Exploitation Phase
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/column-mean/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         column_mean(GX, pop_size, variables_no, mean_GX);
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/column-mean/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         #pragma omp parallel for
         for (int i = 0; i < pop_size; i++) {
@@ -200,19 +200,19 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             }
         }
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/exploitation/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-boundary-check/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-boundary-check/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-group-formation/start", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
         group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/second-group-formation/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
 
         if (it % step == 0 || it == params->max_iter) {
             convergence_iterations[conv_index] = it;
@@ -223,7 +223,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
         if (it % params->migration_freq == 0) {
             snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/start", it);
-            tick(tick_label);
+            log_stage_time(tick_label);
             double *send_buffer = malloc((variables_no + 1) * sizeof(double));
             if (!send_buffer) {
                 fprintf(stderr, "Memory allocation failed for send_buffer.\n");
@@ -238,13 +238,13 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             free(send_buffer);
             free(recv_silverback);
             snprintf(tick_label, sizeof(tick_label), "iteration/%d/migration/end", it);
-            tick(tick_label);
+            log_stage_time(tick_label);
         }
 
         snprintf(tick_label, sizeof(tick_label), "iteration/%d/end", it);
-        tick(tick_label);
+        log_stage_time(tick_label);
     }
-    tick("main-loop/end");
+    log_stage_time("main-loop/end");
 
     *num_stored = conv_index;
 

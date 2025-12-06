@@ -76,7 +76,7 @@ void timer_start(const char *output_dir) {
     }
 }
 
-void tick(const char *label) {
+void log_stage_time(const char *label) {
     if (label == NULL) {
         return;
     }

@@ -21,7 +21,7 @@ int main(int argc, char **argv) {
         else output_dir = "./output";
     }
 
-    // Start the global timer for tick() calls with the resolved output_dir
+    // Start the global timer for log_stage_time() calls with the resolved output_dir
     timer_start(output_dir);
 
     // No defaults here; main requires all args (dataset_path pop_size max_iter lower_bound upper_bound variables_no)
@@ -108,11 +108,11 @@ int main(int argc, char **argv) {
         &silverback_score, silverback, convergence_iterations, convergence_values, &num_stored, dataset_path);
 
     // Log total elapsed
-    tick("total runtime");
+    log_stage_time("total runtime");
 
     write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
 
-    tick("wrote convergence curve");
+    log_stage_time("wrote convergence curve");
 
     printf("Final Silverback Score: %lf\n", silverback_score);
     printf("\n");

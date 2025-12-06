@@ -18,9 +18,9 @@ void initialization(double *X, const int pop_size, const int variables_no, const
         exit(EXIT_FAILURE);
     }
 
-    tick("before dataset read");
+    log_stage_time("before dataset read");
     const int rows_read = read_dataset_csv(dataset_path, X, pop_size, variables_no);
-    tick("after dataset read");
+    log_stage_time("after dataset read");
 
     if (rows_read < 0) {
         fprintf(stderr, "Error: could not open or read dataset CSV '%s': %s\n", dataset_path, strerror(errno));

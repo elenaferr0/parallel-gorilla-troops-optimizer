@@ -6,6 +6,6 @@ void timer_start(const char *output_dir);
 
 // Log elapsed time since timer_start (or program start if timer_start wasn't called).
 // If label is non-NULL it will be printed with the elapsed time.
-void tick(const char *label);
+void log_stage_time(const char *label);
 
 #endif // MPI_ISLAND_UTILS_TIMER_H
