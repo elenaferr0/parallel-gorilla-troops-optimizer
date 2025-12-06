@@ -5,7 +5,7 @@
 #include <unistd.h>
 #include <string.h>
 
-void write_convergence_csv(const int *iterations, const double *values, const int num_points, const char *output_dir) {
+void // write_convergence_csv(const int *iterations, const double *values, const int num_points, const char *output_dir) {
     if (values == NULL || iterations == NULL) {
         fprintf(stderr, "convergence data is NULL, not writing CSV\n");
         return;

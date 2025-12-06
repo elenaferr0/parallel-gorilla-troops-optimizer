@@ -216,9 +216,8 @@ int main(int argc, char **argv) {
     log_stage_time("total runtime");
 
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
-    write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
-
-    log_stage_time("wrote convergence curve");
+    // write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
+    // log_stage_time("wrote convergence curve");
 
     printf("Final Silverback Score: %lf\n", global_data.score);
     printf("Best estimated Silverback position: ");

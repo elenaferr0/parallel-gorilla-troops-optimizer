@@ -58,9 +58,9 @@ static void ensure_log_file_open(void) {
     char path[4096];
     size_t n;
     if (mpi_rank >= 0) {
-        n = snprintf(path, sizeof(path), "%s/timing_rank_%d.log", outdir, mpi_rank);
+        n = snprintf(path, sizeof(path), "%s/stages_timing_rank_%d.log", outdir, mpi_rank);
     } else {
-        n = snprintf(path, sizeof(path), "%s/timing_rank_unknown.log", outdir);
+        n = snprintf(path, sizeof(path), "%s/stages_timing_rank_unknown.log", outdir);
     }
     if (n >= sizeof(path)) {
         log_fp = NULL;

@@ -137,7 +137,7 @@ def plot_from_stats(stats, out_dir=None):
         plt.ylabel('Average duration (s)')
         plt.title('Average durations by main stage (all ranks & iterations)')
         plt.tight_layout()
-        out_path = os.path.join(out_dir, 'timing_main_levels.png')
+        out_path = os.path.join(out_dir, 'stages_timing_main_levels.png')
         plt.savefig(out_path)
         plt.close()
         print(f"Saved `{out_path}`")
@@ -156,7 +156,7 @@ def plot_from_stats(stats, out_dir=None):
         plt.title(f'Average durations for {main} sub-levels (all ranks & iterations)')
         plt.tight_layout()
         safe_name = main.replace(' ', '_').replace('/', '_')
-        out_path = os.path.join(out_dir, f'timing_{safe_name}_sublevels.png')
+        out_path = os.path.join(out_dir, f'stages_timing_{safe_name}_sublevels.png')
         plt.savefig(out_path)
         plt.close()
         print(f"Saved `{out_path}`")
@@ -206,7 +206,7 @@ def main():
         out_path = args.export
         # if out path is a directory, write default filename inside it
         if os.path.isdir(out_path):
-            out_path = os.path.join(out_path, 'timing_stats.json')
+            out_path = os.path.join(out_path, 'stages_timing_stats.json')
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
         save_stats(stats, out_path)
         print(f"Exported stats to {out_path}")

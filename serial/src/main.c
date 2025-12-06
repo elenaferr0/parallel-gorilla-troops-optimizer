@@ -110,7 +110,7 @@ int main(int argc, char **argv) {
     // Log total elapsed
     log_stage_time("total runtime");
 
-    write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
+    // write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
 
     log_stage_time("wrote convergence curve");
 
