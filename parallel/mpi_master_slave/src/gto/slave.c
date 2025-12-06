@@ -16,7 +16,7 @@
 
 void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, int mpi_size,
                int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback,
-               double *silverback_score) {
+               double *silverback_score, double *exec_timings) {
     const int subpop_size = compute_subpop_size(params->global_population_size, mpi_rank, mpi_size);
     const int recv_count = compute_recv_count_for_rank(params->global_population_size, mpi_rank, mpi_size,
                                                        variables_no);

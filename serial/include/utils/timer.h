@@ -8,4 +8,4 @@ void timer_start(const char *output_dir);
 // If label is non-NULL it will be printed with the elapsed time.
 void log_stage_time(const char *label);
 
-#endif // SERIAL_UTILS_TIMER_H
+double get_elapsed_time();

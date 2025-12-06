@@ -26,6 +26,8 @@ int main(int argc, char **argv) {
     CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
     CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
+    double exec_timings[3];
+
     // Seed with a constant
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
 
@@ -112,6 +114,9 @@ int main(int argc, char **argv) {
     // Start timer using the resolved output_dir (broadcast above)
     timer_start(params.output_dir);
 
+    CHECKED(MPI_Barrier(MPI_COMM_WORLD));
+    exec_timings[0] = MPI_Wtime();
+
     // print all params
     printf("[%d] Evolution Parameters:\n", rank);
     printf("  dataset_path: %s\n", params.dataset_path);
@@ -157,16 +162,34 @@ int main(int argc, char **argv) {
     int num_stored;
     if (rank == 0) {
         GTO_master(&params, silverback, &silverback_score, convergence_iterations, convergence_values, &num_stored,
-                   variables_no);
+                   variables_no, exec_timings);
     } else {
         GTO_slave(&params, variables_no, rank, size, convergence_iterations, convergence_values, &num_stored,
-                  silverback, &silverback_score);
+                  silverback, &silverback_score, exec_timings);
     }
 
     log_stage_time("total runtime");
 
+    CHECKED(MPI_Barrier(MPI_COMM_WORLD));
+    exec_timings[2] = MPI_Wtime();
+
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
     // write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
+
+    // Write exec_timings to a log file
+    {
+        char filename[1024];
+        snprintf(filename, sizeof(filename), "%s/exec_timings_rank_%d.log", params.output_dir, rank);
+        FILE *fp = fopen(filename, "w");
+        if (fp) {
+            fprintf(fp, "Start time: %.6f\n", exec_timings[0]);
+            fprintf(fp, "Time after dataset loaded: %.6f\n", exec_timings[1]);
+            fprintf(fp, "Final time: %.6f\n", exec_timings[2]);
+            fclose(fp);
+        } else {
+            fprintf(stderr, "Failed to open %s for writing\n", filename);
+        }
+    }
 
     log_stage_time("wrote convergence curve");
 

@@ -5,7 +5,7 @@
 
 void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score,
                 int *convergence_iterations, double *convergence_values, int *num_stored,
-                int variables_no);
+                int variables_no, double *exec_timings);
 
 // Pack all subpopulations for scatter
 double *pack_all_subpops(const double *X, const double *pop_fit, const double *silverback,

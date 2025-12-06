@@ -1,6 +1,3 @@
-# Simple Makefile for the serial GTO program
-# Builds bin/gto_serial from sources under src/ and lib/libcsv/
-
 CC ?= gcc
 SRCDIR := src
 BINDIR := $(abspath $(CURDIR)/../bin)

@@ -16,7 +16,7 @@
 void GTO(const int pop_size, const int max_iter, const double lower_bound, const double upper_bound,
          const int variables_no,
          double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
-         int *num_stored, const char *dataset_path) {
+         int *num_stored, const char *dataset_path, double *exec_timings) {
     // 1. Initialization
     *silverback_score = DBL_MAX;
 
@@ -40,6 +40,8 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     }
 
     initialization(X, pop_size, variables_no, upper_bound, lower_bound, dataset_path);
+
+    exec_timings[1] = get_elapsed_time();
 
     // 2. Initial Fitness Evaluation
     for (int i = 0; i < pop_size; i++) {

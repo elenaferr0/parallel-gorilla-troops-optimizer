@@ -68,3 +68,13 @@ void log_stage_time(const char *label) {
         fprintf(stderr, "[tick] %s: %.6f s\n", label, seconds);
     }
 }
+
+double get_elapsed_time(void) {
+    if (!started) {
+        timer_start(NULL);
+    }
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    double seconds = (double) (now.tv_sec - start_time.tv_sec) + (double) (now.tv_nsec - start_time.tv_nsec) / 1e9;
+    return seconds;
+}

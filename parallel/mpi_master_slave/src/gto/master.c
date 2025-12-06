@@ -13,7 +13,7 @@
 #include "../../include/utils/timer.h"
 
 void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score,
-                int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no) {
+                int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no, double *exec_timings) {
     // 0. Initialization
     *silverback_score = DBL_MAX;
 
@@ -39,6 +39,8 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     }
 
     initialization(X, pop_size, variables_no, params->upper_bound, params->lower_bound, params->dataset_path);
+
+    exec_timings[1] = MPI_Wtime();
 
     // Do not compute fitness on the master: initialize fitness to DBL_MAX so slaves will evaluate them locally
     for (int i = 0; i < pop_size; i++) {
@@ -149,7 +151,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         // Unpack received data from slaves back into X and pop_fit (gather only contains positions+fitness)
         snprintf(tick_label, sizeof(tick_label), "iteration %d unpack start", it);
         log_stage_time(tick_label);
-        unpack_all_subpopulations_from_gather(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
+        unpack_all_subpopulation_from_gather(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
         snprintf(tick_label, sizeof(tick_label), "iteration %d unpack done", it);
         log_stage_time(tick_label);
 

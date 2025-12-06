@@ -6,7 +6,7 @@
 void GTO(int pop_size, const EvolutionParams *params, int variables_no,
          double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
          int *num_stored,
-         int mpi_size, int mpi_rank);
+         int mpi_size, int mpi_rank, double *exec_timings);
 
 void build_silverback_type(int variables_no, MPI_Datatype *out);
 

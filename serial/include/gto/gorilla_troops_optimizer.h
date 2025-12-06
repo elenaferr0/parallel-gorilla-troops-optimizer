@@ -6,6 +6,6 @@
 void GTO(int pop_size, int max_iter, double lower_bound, double upper_bound, int variables_no,
          double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
          int *num_stored,
-         const char *dataset_path);
+         const char *dataset_path, double *exec_timings);
 
 #endif // SERIAL_GORILLA_TROOPS_OPTIMIZER_H

@@ -31,6 +31,8 @@ int main(int argc, char **argv) {
     MPI_CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
     MPI_CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
+    double exec_timings[3];
+
     // Seed the random number generator (include rank to diversify seeds across processes)
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
 
@@ -137,6 +139,9 @@ int main(int argc, char **argv) {
     // Start timer (passing the output_dir resolved by rank 0 and broadcast to all ranks)
     timer_start(params.output_dir);
 
+    MPI_CHECKED(MPI_Barrier(MPI_COMM_WORLD));
+    exec_timings[0] = MPI_Wtime();
+
     // print all params:
     printf("Evolution Parameters:\n");
     printf("  Dataset Path: %s\n", params.dataset_path);
@@ -181,7 +186,7 @@ int main(int argc, char **argv) {
     // Start timer and run the heavy computation
     int num_stored;
     GTO(local_population_size, &params, variables_no,
-        &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank);
+        &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank, exec_timings);
 
     // Find the global best silverback across all processes. To minimize communication,
     // MPI_Allreduce computes the minimum score and the rank of the process that has it.
@@ -215,8 +220,27 @@ int main(int argc, char **argv) {
 
     log_stage_time("total runtime");
 
+    MPI_CHECKED(MPI_Barrier(MPI_COMM_WORLD));
+    exec_timings[2] = MPI_Wtime();
+
     // Each process writes its own convergence curve to a CSV file: convergence_rank<rank>.csv
     // write_convergence_csv(rank, convergence_iterations, convergence_values, num_stored, params.output_dir);
+
+    // Write exec_timings to a log file
+    {
+        char filename[1024];
+        snprintf(filename, sizeof(filename), "%s/exec_timings_rank_%d.log", params.output_dir, rank);
+        FILE *fp = fopen(filename, "w");
+        if (fp) {
+            fprintf(fp, "Start time: %.6f\n", exec_timings[0]);
+            fprintf(fp, "Time after dataset loaded: %.6f\n", exec_timings[1]);
+            fprintf(fp, "Final time: %.6f\n", exec_timings[2]);
+            fclose(fp);
+        } else {
+            fprintf(stderr, "Failed to open %s for writing\n", filename);
+        }
+    }
+
     // log_stage_time("wrote convergence curve");
 
     printf("Final Silverback Score: %lf\n", global_data.score);

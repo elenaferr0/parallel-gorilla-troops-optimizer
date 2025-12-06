@@ -3,13 +3,14 @@
 #include <time.h>
 #include <string.h>
 
-#include "utils/convergence_curve.h"
 #include "gto/gorilla_troops_optimizer.h"
 #include "utils/timer.h"
 
 int main(int argc, char **argv) {
     // Seed the random number generator
     srand((unsigned int) time(NULL));
+
+    double exec_timings[3];
 
     // Optional output directory: argv[7] or env OUTPUT_DIR or default ./output
     const char *output_dir = NULL;
@@ -23,6 +24,8 @@ int main(int argc, char **argv) {
 
     // Start the global timer for log_stage_time() calls with the resolved output_dir
     timer_start(output_dir);
+
+    exec_timings[0] = get_elapsed_time();
 
     // No defaults here; main requires all args (dataset_path pop_size max_iter lower_bound upper_bound variables_no)
     if (argc < 7) {
@@ -105,12 +108,29 @@ int main(int argc, char **argv) {
     // Call the GTO function and time the whole run
     int num_stored;
     GTO(pop_size, max_iter, lower_bound, upper_bound, variables_no,
-        &silverback_score, silverback, convergence_iterations, convergence_values, &num_stored, dataset_path);
+        &silverback_score, silverback, convergence_iterations, convergence_values, &num_stored, dataset_path, exec_timings);
+
+    exec_timings[2] = get_elapsed_time();
 
     // Log total elapsed
     log_stage_time("total runtime");
 
     // write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
+
+    // Write exec_timings to a log file
+    {
+        char filename[1024];
+        snprintf(filename, sizeof(filename), "%s/exec_timings.log", output_dir);
+        FILE *fp = fopen(filename, "w");
+        if (fp) {
+            fprintf(fp, "Start time: %.6f\n", exec_timings[0]);
+            fprintf(fp, "Time after dataset loaded: %.6f\n", exec_timings[1]);
+            fprintf(fp, "Final time: %.6f\n", exec_timings[2]);
+            fclose(fp);
+        } else {
+            fprintf(stderr, "Failed to open %s for writing\n", filename);
+        }
+    }
 
     log_stage_time("wrote convergence curve");
 

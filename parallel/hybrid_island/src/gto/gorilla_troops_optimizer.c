@@ -21,7 +21,7 @@
 void GTO(const int pop_size, const EvolutionParams *params, const int variables_no,
          double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
          int *num_stored,
-         const int mpi_size, const int mpi_rank) {
+         const int mpi_size, const int mpi_rank, double *exec_timings) {
     // 1. Initialization
     *silverback_score = DBL_MAX;
 
@@ -46,6 +46,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
     log_stage_time("initialization/start");
     initialization(X, pop_size, variables_no, params->dataset_path);
+    exec_timings[1] = MPI_Wtime();
     log_stage_time("initialization/end");
 
     log_stage_time("initial-fitness-evaluation/start");
