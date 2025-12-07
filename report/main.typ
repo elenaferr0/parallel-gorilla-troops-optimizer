@@ -25,6 +25,8 @@
   figure-supplement: [Fig.],
 )
 
+#include "glossary.typ"
+
 #include "sections/introduction.typ"
 #include "sections/parallel_design.typ"
 #include "sections/implementation.typ"
