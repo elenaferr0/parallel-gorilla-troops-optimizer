@@ -10,7 +10,6 @@
 #include <unistd.h>
 
 #include "utils/mpi_checked.h"
-#include "../../include/utils/timer.h"
 
 void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score,
                 int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no, double *exec_timings) {
@@ -99,17 +98,12 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     int silverback_zero_logged = 0;
 
     // Mark the end of initialization
-    log_stage_time("master initialized");
 
     char tick_label[128];
     for (int it = 1; it <= params->max_iter; it++) {
-        snprintf(tick_label, sizeof(tick_label), "iteration %d start", it);
-        log_stage_time(tick_label);
 
         // 1. Distribution (Scatter): pack all subpopulations into one buffer
         int packed_size = 0;
-        snprintf(tick_label, sizeof(tick_label), "iteration %d pack start", it);
-        log_stage_time(tick_label);
         double *send_buffer = pack_all_subpops(X, pop_fit, silverback, *silverback_score,
                                                pop_size, variables_no, mpi_size, &packed_size);
         if (!send_buffer) {
@@ -129,13 +123,9 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         // Root does not receive data (recvcount=0), slaves will receive their segments
         MPI_Scatterv(send_buffer, send_counts, displs, MPI_DOUBLE,
                      NULL, 0, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-        snprintf(tick_label, sizeof(tick_label), "iteration %d scatter done", it);
-        log_stage_time(tick_label);
         free(send_buffer);
 
         // 5. Collection (Gather): receive updated positions and fitness from all slaves (no silverback)
-        snprintf(tick_label, sizeof(tick_label), "iteration %d gather alloc", it);
-        log_stage_time(tick_label);
         double *recv_buffer = (double *) malloc(gather_total_size * sizeof(double));
         if (!recv_buffer) {
             fprintf(stderr, "Memory allocation failed for gather recv_buffer\n");
@@ -143,21 +133,13 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         }
 
         // gather using MPI_DOUBLE since gather_counts/gather_displs are counts of doubles
-        snprintf(tick_label, sizeof(tick_label), "iteration %d gather start", it);
-        log_stage_time(tick_label);
         MPI_Gatherv(NULL, 0, MPI_DOUBLE,
                     recv_buffer, gather_counts, gather_displs, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
         // Unpack received data from slaves back into X and pop_fit (gather only contains positions+fitness)
-        snprintf(tick_label, sizeof(tick_label), "iteration %d unpack start", it);
-        log_stage_time(tick_label);
-        unpack_all_subpopulation_from_gather(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
-        snprintf(tick_label, sizeof(tick_label), "iteration %d unpack done", it);
-        log_stage_time(tick_label);
+        unpack_all_subpops(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
 
         // Use fitness values computed by slaves (already present in pop_fit) and update global silverback
-        snprintf(tick_label, sizeof(tick_label), "iteration %d silverback update start", it);
-        log_stage_time(tick_label);
         for (int i = 0; i < pop_size; i++) {
             if (pop_fit[i] < *silverback_score) {
                 *silverback_score = pop_fit[i];
@@ -166,15 +148,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
                 }
             }
         }
-        snprintf(tick_label, sizeof(tick_label), "iteration %d silverback update done", it);
-        log_stage_time(tick_label);
         free(recv_buffer);
-
-        // If the silverback reached (near) zero, tick once (same signaling as the island version)
-        if (fabs(*silverback_score) < 1e-12 && !silverback_zero_logged) {
-            log_stage_time("silverback reached 0");
-            silverback_zero_logged = 1;
-        }
 
         // Align logging with the island implementation: store convergence at coarse steps and print full-precision message
         if (it % step == 0 || it == params->max_iter) {
@@ -248,39 +222,8 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
     return send_buffer;
 }
 
-// Unpack all subpopulations from gathered buffer back into master's X and pop_fit arrays
-void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
-                        const int pop_size, const int variables_no, const int mpi_size) {
-    int buffer_idx = 0;
-
-    // Unpack each rank's data sequentially
-    for (int rank = 0; rank < mpi_size; rank++) {
-        const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
-
-        // Calculate where to place this rank's data in X and pop_fit
-        int start_idx = 0;
-        for (int r = 0; r < rank; r++) {
-            start_idx += compute_subpop_size(pop_size, r, mpi_size);
-        }
-
-        // Copy gorilla positions
-        memcpy(&X[start_idx * variables_no], &recv_buffer[buffer_idx], subpop_size * variables_no * sizeof(double));
-        buffer_idx += subpop_size * variables_no;
-
-        // Copy gorilla fitness
-        memcpy(&pop_fit[start_idx], &recv_buffer[buffer_idx], subpop_size * sizeof(double));
-        buffer_idx += subpop_size;
-
-        // Skip silverback score (not needed on master side for gather)
-        buffer_idx++;
-
-        // Skip silverback position (not needed on master side for gather)
-        buffer_idx += variables_no;
-    }
-}
-
 // Unpack all subpopulations from gathered buffer (only positions and fitness) back into master's X and pop_fit arrays
-void unpack_all_subpopulations_from_gather(const double *recv_buffer, double *X, double *pop_fit,
+void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
                                            const int pop_size, const int variables_no, const int mpi_size) {
     int buffer_idx = 0;
 

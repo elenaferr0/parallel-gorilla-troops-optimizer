@@ -6,12 +6,10 @@
 #include <string.h>
 
 #include "../include/gto/data/evolution_params.h"
-#include "utils/convergence_curve.h"
 #include "mpi.h"
 #include "gto/master.h"
 #include "gto/slave.h"
 #include "utils/mpi_checked.h"
-#include "utils/timer.h"
 
 void validate_args(int argc, char **argv,
                    int *global_population_size,
@@ -27,6 +25,9 @@ int main(int argc, char **argv) {
     CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
     double exec_timings[3];
+
+    CHECKED(MPI_Barrier(MPI_COMM_WORLD));
+    exec_timings[0] = MPI_Wtime();
 
     // Seed with a constant
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
@@ -111,12 +112,6 @@ int main(int argc, char **argv) {
     CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
     CHECKED(MPI_Type_free(&mpi_params_type));
 
-    // Start timer using the resolved output_dir (broadcast above)
-    timer_start(params.output_dir);
-
-    CHECKED(MPI_Barrier(MPI_COMM_WORLD));
-    exec_timings[0] = MPI_Wtime();
-
     // print all params
     printf("[%d] Evolution Parameters:\n", rank);
     printf("  dataset_path: %s\n", params.dataset_path);
@@ -168,8 +163,6 @@ int main(int argc, char **argv) {
                   silverback, &silverback_score, exec_timings);
     }
 
-    log_stage_time("total runtime");
-
     CHECKED(MPI_Barrier(MPI_COMM_WORLD));
     exec_timings[2] = MPI_Wtime();
 
@@ -190,8 +183,6 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Failed to open %s for writing\n", filename);
         }
     }
-
-    log_stage_time("wrote convergence curve");
 
     if (rank == 0) {
         printf("Final Silverback Score: %lf\n", silverback_score);

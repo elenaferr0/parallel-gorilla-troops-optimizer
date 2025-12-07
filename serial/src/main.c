@@ -11,6 +11,7 @@ int main(int argc, char **argv) {
     srand((unsigned int) time(NULL));
 
     double exec_timings[3];
+    exec_timings[0] = get_elapsed_time();
 
     // Optional output directory: argv[7] or env OUTPUT_DIR or default ./output
     const char *output_dir = NULL;
@@ -22,10 +23,6 @@ int main(int argc, char **argv) {
         else output_dir = "./output";
     }
 
-    // Start the global timer for log_stage_time() calls with the resolved output_dir
-    timer_start(output_dir);
-
-    exec_timings[0] = get_elapsed_time();
 
     // No defaults here; main requires all args (dataset_path pop_size max_iter lower_bound upper_bound variables_no)
     if (argc < 7) {
@@ -113,7 +110,6 @@ int main(int argc, char **argv) {
     exec_timings[2] = get_elapsed_time();
 
     // Log total elapsed
-    log_stage_time("total runtime");
 
     // write_convergence_csv(convergence_iterations, convergence_values, num_stored, output_dir);
 
@@ -131,8 +127,6 @@ int main(int argc, char **argv) {
             fprintf(stderr, "Failed to open %s for writing\n", filename);
         }
     }
-
-    log_stage_time("wrote convergence curve");
 
     printf("Final Silverback Score: %lf\n", silverback_score);
     printf("\n");

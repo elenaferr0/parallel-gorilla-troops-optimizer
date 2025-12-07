@@ -7,10 +7,7 @@
 
 #include "gto/gorilla_troops_optimizer.h"
 #include "gto/evolution_params.h"
-#include "utils/convergence_curve.h"
 #include "mpi.h"
-// Timer API (mirrors serial API) for MPI build
-#include "utils/timer.h"
 #include "utils/mpi_checked.h"
 
 void validate_args(int argc, char **argv,
@@ -33,6 +30,9 @@ int main(int argc, char **argv) {
     MPI_CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
     double exec_timings[3];
+
+    MPI_CHECKED(MPI_Barrier(MPI_COMM_WORLD));
+    exec_timings[0] = MPI_Wtime();
 
     // Seed the random number generator (include rank to diversify seeds across processes)
     srand((unsigned int) time(NULL) ^ (unsigned int) rank);
@@ -149,12 +149,6 @@ int main(int argc, char **argv) {
     // Set OpenMP threads on all ranks
     omp_set_num_threads(omp_num_threads);
 
-    // Start timer (passing the output_dir resolved by rank 0 and broadcast to all ranks)
-    timer_start(params.output_dir);
-
-    MPI_CHECKED(MPI_Barrier(MPI_COMM_WORLD));
-    exec_timings[0] = MPI_Wtime();
-
     // print all params:
     printf("Evolution Parameters:\n");
     printf("  Dataset Path: %s\n", params.dataset_path);
@@ -240,8 +234,6 @@ int main(int argc, char **argv) {
             local_silverback_score = global_data.score;
         }
     }
-
-    log_stage_time("total runtime");
 
     MPI_CHECKED(MPI_Barrier(MPI_COMM_WORLD));
     exec_timings[2] = MPI_Wtime();
