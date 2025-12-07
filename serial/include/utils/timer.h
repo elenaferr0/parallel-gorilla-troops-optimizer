@@ -8,3 +8,5 @@ void start_timer();
 void log_stage_time(const char *label);
 
 double get_elapsed_time();
+
+#endif // SERIAL_UTILS_TIMER_H
