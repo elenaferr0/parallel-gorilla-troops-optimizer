@@ -1,4 +1,4 @@
-.PHONY: all clean clean-all
+.PHONY: all clean clean-all clean-outputs
 
 clean-all:
 	make -C parallel/hybrid_island clean
@@ -7,7 +7,7 @@ clean-all:
 	make -C serial clean
 
 clean-outputs:
-	rm -f parallel/hybrid_island/outputs/*
-	rm -f parallel/mpi_island/outputs/*
-	rm -f parallel/mpi_master_slave/outputs/*
-	rm -f serial/outputs/*
+	rm -rf parallel/hybrid_island/output/*
+	rm -rf parallel/mpi_island/output/*
+	rm -rf parallel/mpi_master_slave/output/*
+	rm -rf serial/output/*
