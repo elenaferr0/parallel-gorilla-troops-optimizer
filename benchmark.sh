@@ -29,14 +29,14 @@ OMP_NUM_THREADS_COUNT=(8 16)
 # mpi_island, mpi_master_slave, hybrid_island:
 N_PROCESSORS=(1 2 4 8 16 32 64)
 
-# clean previous builds and outputs
-make clean-all
-make clean-outputs
+# clean previous builds and outputs (silently)
+make clean-all > /dev/null
+make clean-outputs > /dev/null
 
 # build projects
 for PROJECT in "${PROJECTS[@]}"; do
-  make -C "$PROJECT" clean
-  make -C "$PROJECT"
+  make -C "$PROJECT" clean > /dev/null
+  make -C "$PROJECT" > /dev/null || { echo "Build failed for $PROJECT"; exit 1; }
 done
 
 # Submit jobs for serial project
