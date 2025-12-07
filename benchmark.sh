@@ -14,8 +14,7 @@ LB=-100
 UB=100
 NUM_VARS=100
 
-POP_SIZES=(128 256)
-#POP_SIZES=(128 256 512)
+POP_SIZES=(128 256 512)
 
 # Iterate over each project and each population size
 for PROJECT in "${PROJECTS[@]}"; do
