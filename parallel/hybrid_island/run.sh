@@ -2,7 +2,6 @@
 #PBS -N gto_hybrid_island
 #PBS -o ./out
 #PBS -e ./err
-#PBS -l select=2:ncpus=64:mem=64gb
 # set max execution time
 #PBS -l walltime=0:05:00
 # set the queue
@@ -26,7 +25,9 @@ TOPOLOGY=${TOPOLOGY:-0}
 OMP_NESTED=${OMP_NESTED:-TRUE}
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
 
-CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${TOPOLOGY}"
+N_PROCESSORS=${N_PROCESSORS:-2}
+
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}_top${N_PROCESSORS}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_island/output"}
@@ -40,4 +41,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"
+mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"

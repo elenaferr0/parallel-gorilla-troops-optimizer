@@ -2,12 +2,10 @@
 #PBS -N gto_serial
 #PBS -o ./out
 #PBS -e ./err
-#PBS -l select=1:ncpus=1:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00
 # set the queue
 #PBS -q short_cpuQ
-
 
 # Defaults for variables
 PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
@@ -22,7 +20,7 @@ DATASET="${DATASET:-"$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"}"
 # Resolve script directory (so the script can be run from anywhere)
 BINARY="$PROJ_ROOT/bin/gto_serial"
 
-CONFIG_NAME="run_${POP_SIZE}"
+CONFIG_NAME="run_pop${POP_SIZE}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/serial/output"}

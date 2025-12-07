@@ -2,7 +2,6 @@
 #PBS -N gto_mpi_master_slave
 #PBS -o ./out
 #PBS -e ./err
-#PBS -l select=2:ncpus=1:mem=2gb
 # set max execution time
 #PBS -l walltime=0:05:00
 # set the queue
@@ -20,9 +19,9 @@ LB=${LB:--100}
 UB=${UB:-100}
 DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 
-NPROCS=${NPROCS:-2}
+N_PROCESSORS=${N_PROCESSORS:-2}
 
-CONFIG_NAME="run_${POP_SIZE}_${TOPOLOGY}"
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_master_slave/output"}
@@ -36,4 +35,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n 2 "$PROJ_ROOT/bin/gto_mpi_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"
+mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_mpi_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"

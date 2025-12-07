@@ -39,7 +39,10 @@ int main(int argc, char **argv) {
 
     // Initialize parameters struct without relying on defaults; rank 0 will populate from args
     EvolutionParams params = {0};
-    int omp_num_threads = 8;  // default value, will be set by rank 0
+
+    // read and print no of omp threads
+    int num_omp_threads = omp_get_max_threads();
+    printf("MPI Process %d of %d: OpenMP max threads = %d\n", rank, size, num_omp_threads);
 
     if (rank == 0) {
         if (argc < 9) {
@@ -142,12 +145,6 @@ int main(int argc, char **argv) {
     create_evolution_params_datatype(&mpi_params_type);
     MPI_CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
     MPI_CHECKED(MPI_Type_free(&mpi_params_type));
-
-    // Broadcast OMP_NUM_THREADS to all ranks
-    MPI_CHECKED(MPI_Bcast(&omp_num_threads, 1, MPI_INT, 0, MPI_COMM_WORLD));
-
-    // Set OpenMP threads on all ranks
-    omp_set_num_threads(omp_num_threads);
 
     // print all params:
     printf("Evolution Parameters:\n");
