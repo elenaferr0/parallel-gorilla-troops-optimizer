@@ -15,6 +15,7 @@ void compute_scatter_info(const int pop_size, const int variables_no, const int 
     displs[0] = 0;
 
     int total = 0; // cumulative offset in send buffer (only counts slave segments)
+    #pragma omp parallel for reduction(+:total)
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         send_counts[rank] = compute_buffer_size(subpop_size, variables_no);

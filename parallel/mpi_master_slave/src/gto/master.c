@@ -95,11 +95,6 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     int step = params->max_iter / 100;
     if (step == 0) step = 1;
 
-    int silverback_zero_logged = 0;
-
-    // Mark the end of initialization
-
-    char tick_label[128];
     for (int it = 1; it <= params->max_iter; it++) {
 
         // 1. Distribution (Scatter): pack all subpopulations into one buffer

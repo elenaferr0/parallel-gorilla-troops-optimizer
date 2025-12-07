@@ -48,7 +48,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         const double *current_solution = &X[i * variables_no];
         pop_fit[i] = objective_function(current_solution, variables_no);
 
-        #pragma omp critical
+    #pragma omp critical
         if (pop_fit[i] < *silverback_score) {
             *silverback_score = pop_fit[i];
             for (int j = 0; j < variables_no; j++) {
@@ -75,11 +75,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     MPI_Datatype silverback_type;
     build_silverback_type(variables_no, &silverback_type);
 
-    char tick_label[128];
-
     // 4. Main Loop
     for (int it = 1; it <= params->max_iter; it++) {
-
         const double F = cos(2.0 * unif_0_1()) + 1.0;
         const double l = unif_in(-1.0, 1.0);
 
@@ -87,8 +84,21 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         const double L = C * l;
 
         // Exploration Phase
+        double *GX_old = malloc(pop_size * variables_no * sizeof(double));
+        if (!GX_old) {
+            fprintf(stderr, "Memory allocation failed for GX_old.\n");
+            free(X);
+            free(GX);
+            free(pop_fit);
+            free(mean_GX);
+            free(silverback);
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+            return;
+        }
 
-        #pragma omp parallel for
+        memcpy(GX_old, GX, pop_size * variables_no * sizeof(double));
+
+        #pragma omp parallel for default(none) shared(GX, GX_old, X, params, p, C, L, pop_size, variables_no)
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = (int) floor(unif_in(0, pop_size));
 
@@ -111,12 +121,16 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
                     // R3: Move based on all other gorillas
                     for (int j = 0; j < variables_no; j++) {
                         const int ij = i * variables_no + j;
-                        const double diff1 = X[i * variables_no + j] - GX[i_rand * variables_no + j];
+                        const double diff1 = X[i * variables_no + j] - GX_old[i_rand * variables_no + j];
                         const double term = L * diff1 + unif_in(0.0, diff1);
                         GX[ij] = X[ij] - L * term;
                     }
                 }
             }
+        }
+
+        if (GX_old) {
+            free(GX_old);
         }
 
         boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
@@ -125,7 +139,6 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
         // Exploitation Phase
         column_mean(GX, pop_size, variables_no, mean_GX);
-
 
         #pragma omp parallel for
         for (int i = 0; i < pop_size; i++) {

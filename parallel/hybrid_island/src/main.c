@@ -197,7 +197,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // Start timer and run the heavy computation
     int num_stored;
     GTO(local_population_size, &params, variables_no,
         &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank, exec_timings);
