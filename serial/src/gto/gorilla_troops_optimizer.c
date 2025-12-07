@@ -68,8 +68,6 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
     int step = max_iter / 100;
     if (step == 0) step = 1;
 
-    char tick_label[128];
-
     // 4. Main Loop
     for (int it = 1; it <= max_iter; it++) {
 
