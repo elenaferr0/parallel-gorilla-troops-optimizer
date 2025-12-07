@@ -26,7 +26,7 @@ TOPOLOGY=${TOPOLOGY:-0}
 OMP_NESTED=${OMP_NESTED:-TRUE}
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
 
-CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
+CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${TOPOLOGY}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_island/output"}

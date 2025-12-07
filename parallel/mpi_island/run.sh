@@ -22,7 +22,7 @@ MIGRATION_FREQ=${MIGRATION_FREQ:-100}
 DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 TOPOLOGY=${TOPOLOGY:-0}
 
-CONFIG_NAME="run_${NUM_VARS}_${POP_SIZE}_${MAX_ITERS}_${LB}_${UB}_${MIGRATION_FREQ}_${TOPOLOGY}"
+CONFIG_NAME="run_${POP_SIZE}_${TOPOLOGY}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_island/output"}
