@@ -240,13 +240,16 @@ int main(int argc, char **argv) {
 
     // Write exec_timings to a log file
     {
+        const double total_time = exec_timings[2] - exec_timings[0];
+        const double computation_time = exec_timings[2] - exec_timings[1];
+
         char filename[1024];
         snprintf(filename, sizeof(filename), "%s/exec_timings_rank_%d.log", params.output_dir, rank);
         FILE *fp = fopen(filename, "w");
         if (fp) {
-            fprintf(fp, "Start time: %.6f\n", exec_timings[0]);
-            fprintf(fp, "Time after dataset loaded: %.6f\n", exec_timings[1]);
-            fprintf(fp, "Final time: %.6f\n", exec_timings[2]);
+            fprintf(fp, "total_time: %.10f\n", total_time);
+            fprintf(fp, "computation_time: %.10f\n", computation_time);
+
             fclose(fp);
         } else {
             fprintf(stderr, "Failed to open %s for writing\n", filename);
