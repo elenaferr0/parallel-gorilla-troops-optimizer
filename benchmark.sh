@@ -29,6 +29,16 @@ OMP_NUM_THREADS_COUNT=(8 16)
 # mpi_island, mpi_master_slave, hybrid_island:
 N_PROCESSORS=(1 2 4 8 16 32 64)
 
+# clean previous builds and outputs
+make clean-all
+make clean-outputs
+
+# build projects
+for PROJECT in "${PROJECTS[@]}"; do
+  make -C "$PROJECT" clean
+  make -C "$PROJECT"
+done
+
 # Submit jobs for serial project
 for POP_SIZE in "${POP_SIZES[@]}"; do
   DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
