@@ -27,7 +27,7 @@ OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
 
 N_PROCESSORS=${N_PROCESSORS:-2}
 
-CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}_top${N_PROCESSORS}"
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_island/output"}
