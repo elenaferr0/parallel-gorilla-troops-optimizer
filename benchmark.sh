@@ -2,10 +2,12 @@
 
 # Parse command-line options
 PROJECT_FILTER=""
-while getopts "p:" opt; do
+SKIP_EXISTING=false
+while getopts "p:s" opt; do
   case $opt in
     p) PROJECT_FILTER="$OPTARG" ;;
-    \?) echo "Usage: $0 [-p project]" >&2; exit 1 ;;
+    s) SKIP_EXISTING=true ;;
+    \?) echo "Usage: $0 [-p project] [-s]" >&2; exit 1 ;;
   esac
 done
 shift $((OPTIND-1))
@@ -50,26 +52,28 @@ MIGRATION_FREQ=100
 TOPOLOGIES=(0 1)
 
 # hybrid_island:
-#OMP_NUM_THREADS_COUNT=(8 16 32 64)
-OMP_NUM_THREADS_COUNT=(8 16)
+OMP_NUM_THREADS_COUNT=(16 32)
 
-# mpi_island, mpi_master_slave, hybrid_island:
-N_PROCESSORS=(1 2 4 8 16 32 64)
+# mpi_island, hybrid_island:
+N_PROCESSORS_I=(1 2 4 8 16 32 64)
+
+# mpi_master_slave, hybrid_master_slave:
+N_PROCESSORS_MS=(2 4 8 16 32 64)
 
 # Function to set walltime and queue based on POP_SIZE
 set_walltime_and_queue() {
     local pop_size=$1
     if [ "$pop_size" -eq 512 ]; then
-        walltime="10:00:00"
+        walltime="00:10:00"
     else
-        walltime="05:00:00"
+        walltime="00:05:00"
     fi
-    queue="short_cpuQ"
+    queue="short_HPC4DS"
 }
 
 # clean previous builds and outputs (silently)
 make clean-all > /dev/null
-make clean-outputs > /dev/null
+#make clean-outputs > /dev/null
 
 # build projects
 for PROJECT in "${PROJECTS[@]}"; do
@@ -81,8 +85,15 @@ done
 for POP_SIZE in "${POP_SIZES[@]}"; do
   DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
   set_walltime_and_queue "$POP_SIZE"
+  if [ "$SKIP_EXISTING" = true ]; then
+    run_dir="run_pop${POP_SIZE}"
+    if [ -d "$PROJ_ROOT/serial/output/$run_dir" ]; then
+      echo "Skipping existing job for project: serial with population size: $POP_SIZE"
+      continue
+    fi
+  fi
   cd "$PROJ_ROOT/serial" && qsub \
-    -l select=1:ncpus=1:mem=4gb \
+    -l select=1:ncpus=1:mem=2gb \
     -l walltime=${walltime} -q ${queue} \
     -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET" \
     ./run.sh
@@ -93,10 +104,17 @@ done
 for POP_SIZE in "${POP_SIZES[@]}"; do
   set_walltime_and_queue "$POP_SIZE"
   for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-    for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+    for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+      if [ "$SKIP_EXISTING" = true ]; then
+        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}"
+        if [ -d "$PROJ_ROOT/parallel/mpi_island/output/$run_dir" ]; then
+          echo "Skipping existing job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR"
+          continue
+        fi
+      fi
       cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
-        -l select=$N_PROCESSOR:ncpus=1:mem=8gb \
+        -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
         -l walltime=${walltime} -q ${queue} \
         -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR \
         ./run.sh
@@ -108,10 +126,17 @@ done
 # Submit jobs for mpi_master_slave project
 for POP_SIZE in "${POP_SIZES[@]}"; do
   set_walltime_and_queue "$POP_SIZE"
-  for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+  for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
     DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+    if [ "$SKIP_EXISTING" = true ]; then
+      run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}"
+      if [ -d "$PROJ_ROOT/parallel/mpi_master_slave/output/$run_dir" ]; then
+        echo "Skipping existing job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR"
+        continue
+      fi
+    fi
     cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
-      -l select=$N_PROCESSOR:ncpus=1:mem=8gb \
+      -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
       -l walltime=${walltime} -q ${queue} \
       -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",N_PROCESSORS=$N_PROCESSOR \
       ./run.sh
@@ -124,10 +149,17 @@ for POP_SIZE in "${POP_SIZES[@]}"; do
   set_walltime_and_queue "$POP_SIZE"
   for TOPOLOGY in "${TOPOLOGIES[@]}"; do
     for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
-      for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+      for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+        if [ "$SKIP_EXISTING" = true ]; then
+          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}"
+          if [ -d "$PROJ_ROOT/parallel/hybrid_island/output/$run_dir" ]; then
+            echo "Skipping existing job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
+            continue
+          fi
+        fi
         cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
-          -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=16gb \
+          -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
           -l walltime=${walltime} -q ${queue} \
           -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
           ./run.sh
@@ -141,10 +173,17 @@ done
 for POP_SIZE in "${POP_SIZES[@]}"; do
   set_walltime_and_queue "$POP_SIZE"
   for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
-    for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+    for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+      if [ "$SKIP_EXISTING" = true ]; then
+        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}"
+        if [ -d "$PROJ_ROOT/parallel/hybrid_master_slave/output/$run_dir" ]; then
+          echo "Skipping existing job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
+          continue
+        fi
+      fi
       cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
-        -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=16gb \
+        -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
         -l walltime=${walltime} -q ${queue} \
         -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
         ./run.sh
