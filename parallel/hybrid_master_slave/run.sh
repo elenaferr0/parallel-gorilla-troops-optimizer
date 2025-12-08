@@ -39,4 +39,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS "$CONFIG_DIR"
+mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"
