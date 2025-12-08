@@ -98,7 +98,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
         memcpy(GX_old, GX, pop_size * variables_no * sizeof(double));
 
-        #pragma omp parallel for default(none) shared(GX, GX_old, X, params, p, C, L, pop_size, variables_no)
+        #pragma omp parallel
         for (int i = 0; i < pop_size; i++) {
             const int i_rand = (int) floor(unif_in(0, pop_size));
 

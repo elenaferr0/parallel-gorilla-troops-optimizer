@@ -12,10 +12,11 @@
 #include <float.h>
 
 #include "utils/mpi_checked.h"
+#include <omp.h>
 
 void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, int mpi_size,
                int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback,
-               double *silverback_score, double *exec_timings) {
+               double *silverback_score) {
     const int subpop_size = compute_subpop_size(params->global_population_size, mpi_rank, mpi_size);
     const int recv_count = compute_recv_count_for_rank(params->global_population_size, mpi_rank, mpi_size,
                                                        variables_no);
@@ -154,7 +155,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             silverback_ptr = mean_GX;
         }
 
-        #pragma omp parallel for default(none) shared(GX, X, C, w, mean_GX, silverback_ptr, beta, variables_no)
+        #pragma omp parallel for
         for (int i = 0; i < subpop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback

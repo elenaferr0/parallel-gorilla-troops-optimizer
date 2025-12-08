@@ -160,7 +160,7 @@ int main(int argc, char **argv) {
                    variables_no, exec_timings);
     } else {
         GTO_slave(&params, variables_no, rank, size, convergence_iterations, convergence_values, &num_stored,
-                  silverback, &silverback_score, exec_timings);
+                  silverback, &silverback_score);
     }
 
     CHECKED(MPI_Barrier(MPI_COMM_WORLD));
