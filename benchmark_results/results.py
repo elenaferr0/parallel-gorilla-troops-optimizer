@@ -83,16 +83,18 @@ for variant in variants:
     variant_data = [d for d in data if d['variant'] == variant]
     pop_sizes = set(d['pop_size'] for d in variant_data)
     for pop in pop_sizes:
-        runs = [d for d in variant_data if d['pop_size'] == pop and 'speedup' in d]
-        if len(runs) < 2:
-            continue
-        runs.sort(key=lambda x: x['cpus'])
-        csv_path = os.path.join(strong_dir, f'{variant}_pop{pop}_strong.csv')
-        with open(csv_path, 'w', newline='') as f:
-            writer = csv.writer(f)
-            writer.writerow(['cpus', 'speedup', 'efficiency', 'total_time'])
-            for r in runs:
-                writer.writerow([r['cpus'], r['speedup'], r['efficiency'], r['total_time']])
+        topologies = set(d['topology'] for d in variant_data if d['pop_size'] == pop)
+        for top in topologies:
+            runs = [d for d in variant_data if d['pop_size'] == pop and d['topology'] == top and 'speedup' in d]
+            if len(runs) < 2:
+                continue
+            runs.sort(key=lambda x: x['cpus'])
+            csv_path = os.path.join(strong_dir, f'{variant}_pop{pop}_top{top}_strong.csv')
+            with open(csv_path, 'w', newline='') as f:
+                writer = csv.writer(f)
+                writer.writerow(['cpus', 'speedup', 'efficiency', 'total_time'])
+                for r in runs:
+                    writer.writerow([r['cpus'], r['speedup'], r['efficiency'], r['total_time']])
 
 # export CSVs for weak scalability (assuming pop_size varies with cpus)
 for variant in variants:
@@ -101,13 +103,18 @@ for variant in variants:
     variant_data = [d for d in data if d['variant'] == variant and 'speedup' in d]
     if not variant_data:
         continue
-    variant_data.sort(key=lambda x: x['cpus'])
-    csv_path = os.path.join(weak_dir, f'{variant}_weak.csv')
-    with open(csv_path, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(['cpus', 'pop_size', 'total_time', 'speedup', 'efficiency'])
-        for r in variant_data:
-            writer.writerow([r['cpus'], r['pop_size'], r['total_time'], r['speedup'], r['efficiency']])
+    topologies = set(d['topology'] for d in variant_data)
+    for top in topologies:
+        runs = [d for d in variant_data if d['topology'] == top]
+        if not runs:
+            continue
+        runs.sort(key=lambda x: x['cpus'])
+        csv_path = os.path.join(weak_dir, f'{variant}_top{top}_weak.csv')
+        with open(csv_path, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(['cpus', 'pop_size', 'total_time', 'speedup', 'efficiency'])
+            for r in runs:
+                writer.writerow([r['cpus'], r['pop_size'], r['total_time'], r['speedup'], r['efficiency']])
 
 # generate report
 report = []
@@ -122,7 +129,7 @@ for variant in variants:
         report.append(f"\n{variant}:")
         for d in data:
             if d['variant'] == variant:
-                s = f"  pop_size: {d['pop_size']}, cpus: {d['cpus']}, total_time: {d['total_time']:.4f}, comp_time: {d['comp_time']:.4f}"
+                s = f"  pop_size: {d['pop_size']}, cpus: {d['cpus']}, topology: {d['topology']}, total_time: {d['total_time']:.4f}, comp_time: {d['comp_time']:.4f}"
                 if 'speedup' in d:
                     s += f", speedup: {d['speedup']:.4f}, efficiency: {d['efficiency']:.4f}"
                 report.append(s)
