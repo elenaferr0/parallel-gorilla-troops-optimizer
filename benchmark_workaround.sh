@@ -69,7 +69,7 @@ set_walltime_and_queue() {
     else
         walltime="05:00:00"
     fi
-    queue="short_cpuQ"
+    queue="short_HPC4DS"
 }
 
 # clean previous builds and outputs (silently)
