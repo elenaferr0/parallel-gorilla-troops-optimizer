@@ -88,7 +88,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
     set_walltime_and_queue "$POP_SIZE"
-    SUBMISSIONS+=("cd '$PROJ_ROOT/serial' && qsub -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\" ./run.sh && echo \"Submitted job for project: serial with population size: $POP_SIZE\"")
+    SUBMISSIONS+=("cd '$PROJ_ROOT/serial' && qsub -l select=1:ncpus=1:mem=4gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\" ./run.sh && echo \"Submitted job for project: serial with population size: $POP_SIZE\"")
   done
 fi
 
@@ -99,9 +99,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-        total_cpus=$N_PROCESSOR
-        mem=$((2 * total_cpus))gb
-        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_island' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR\"")
+        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_island' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=8gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR\"")
       done
     done
   done
@@ -113,9 +111,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
     set_walltime_and_queue "$POP_SIZE"
     for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-      total_cpus=$N_PROCESSOR
-      mem=$((2 * total_cpus))gb
-      SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR\"")
+      SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=8gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR\"")
     done
   done
 fi
@@ -128,9 +124,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
       for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
         for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
           DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-          total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
-          mem=$((2 * N_PROCESSOR * OMP_NUM_THREADS))gb
-          SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_island' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
+          SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_island' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=16gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
         done
       done
     done
@@ -144,9 +138,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
     for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
       for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-        total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
-        mem=$((2 * total_cpus))gb
-        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
+        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=16gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
       done
     done
   done
