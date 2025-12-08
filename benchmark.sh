@@ -81,8 +81,9 @@ for POP_SIZE in "${POP_SIZES[@]}"; do
   for TOPOLOGY in "${TOPOLOGIES[@]}"; do
     for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+      mem=$((2 * N_PROCESSOR))gb
       cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
-        -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
+        -l select=$N_PROCESSOR:ncpus=1:mem=$mem \
         -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR \
         ./run.sh
       echo "Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR"
@@ -94,8 +95,9 @@ done
 for POP_SIZE in "${POP_SIZES[@]}"; do
   for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
     DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+    mem=$((2 * N_PROCESSOR))gb
     cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
-      -l select=$N_PROCESSOR:ncpus=1:mem=2gb
+      -l select=$N_PROCESSOR:ncpus=1:mem=$mem \
       -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",N_PROCESSORS=$N_PROCESSOR \
       ./run.sh
     echo "Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR"
@@ -108,8 +110,10 @@ for POP_SIZE in "${POP_SIZES[@]}"; do
     for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
       for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+        total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
+        mem=$((2 * total_cpus))gb
         cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
-          -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=8gb \
+          -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=$mem \
           -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
           ./run.sh
         echo "Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
@@ -124,8 +128,9 @@ for POP_SIZE in "${POP_SIZES[@]}"; do
     for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
       total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
+      mem=$((2 * total_cpus))gb
       cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
-        -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=8gb \
+        -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=$mem \
         -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
         ./run.sh
       echo "Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
