@@ -53,8 +53,11 @@ TOPOLOGIES=(0 1)
 #OMP_NUM_THREADS_COUNT=(8 16 32 64)
 OMP_NUM_THREADS_COUNT=(16 32)
 
-# mpi_island, mpi_master_slave, hybrid_island, hybrid_master_slave:
-N_PROCESSORS=(1 2 4 8 16 32 64)
+# mpi_island, hybrid_island
+N_PROCESSORS_I=(1 2 4 8 16 32 64)
+
+# mpi_master_slave, hybrid_master_slave
+N_PROCESSORS_MS=(2 4 8 16 32 64)
 
 # clean previous builds and outputs (silently)
 make clean-all > /dev/null
@@ -80,7 +83,7 @@ fi
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-      for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+      for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
         SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_island' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=2gb -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR\"")
       done
@@ -91,7 +94,7 @@ fi
 # Submit jobs for mpi_master_slave project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
-    for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+    for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
       SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=2gb -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR\"")
     done
@@ -103,7 +106,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
-        for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+        for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
           DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
           total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
           SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_island' && qsub -l select=1:ncpus=$total_cpus:mem=16gb -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
@@ -131,7 +134,7 @@ done
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
-      for N_PROCESSOR in "${N_PROCESSORS[@]}"; do
+      for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
         total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
         cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
