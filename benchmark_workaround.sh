@@ -59,6 +59,18 @@ N_PROCESSORS_I=(1 2 4 8 16 32 64)
 # mpi_master_slave, hybrid_master_slave
 N_PROCESSORS_MS=(2 4 8 16 32 64)
 
+# Function to set walltime and queue based on POP_SIZE
+set_walltime_and_queue() {
+    local pop_size=$1
+    if [ "$pop_size" -eq 512 ]; then
+        walltime="10:00:00"
+        queue="long_cpuQ"
+    else
+        walltime="05:00:00"
+        queue="short_cpuQ"
+    fi
+}
+
 # clean previous builds and outputs (silently)
 make clean-all > /dev/null
 #make clean-outputs > /dev/null
@@ -75,19 +87,21 @@ SUBMISSIONS=()
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-    SUBMISSIONS+=("cd '$PROJ_ROOT/serial' && qsub -l select=1:ncpus=1:mem=2gb -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\" ./run.sh && echo \"Submitted job for project: serial with population size: $POP_SIZE\"")
+    set_walltime_and_queue "$POP_SIZE"
+    SUBMISSIONS+=("cd '$PROJ_ROOT/serial' && qsub -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\" ./run.sh && echo \"Submitted job for project: serial with population size: $POP_SIZE\"")
   done
 fi
 
 # Submit jobs for mpi_island project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
+    set_walltime_and_queue "$POP_SIZE"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
         total_cpus=$N_PROCESSOR
         mem=$((2 * total_cpus))gb
-        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_island' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=${mem} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR\"")
+        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_island' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR\"")
       done
     done
   done
@@ -96,11 +110,12 @@ fi
 # Submit jobs for mpi_master_slave project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
+    set_walltime_and_queue "$POP_SIZE"
     for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
       total_cpus=$N_PROCESSOR
       mem=$((2 * total_cpus))gb
-      SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=${mem} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR\"")
+      SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/mpi_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=1:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR\"")
     done
   done
 fi
@@ -108,13 +123,14 @@ fi
 # Submit jobs for hybrid_island project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
+    set_walltime_and_queue "$POP_SIZE"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
         for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
           DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
           total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
           mem=$((2 * N_PROCESSOR * OMP_NUM_THREADS))gb
-          SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_island' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=${mem} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
+          SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_island' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
         done
       done
     done
@@ -124,12 +140,13 @@ fi
 # Submit jobs for hybrid_master_slave project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
+    set_walltime_and_queue "$POP_SIZE"
     for OMP_NUM_THREADS in "${OMP_NUM_THREADS_COUNT[@]}"; do
       for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
         total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
         mem=$((2 * total_cpus))gb
-        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=${mem} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
+        SUBMISSIONS+=("cd '$PROJ_ROOT/parallel/hybrid_master_slave' && qsub -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=${mem} -l walltime=${walltime} -q ${queue} -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh && echo \"Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR\"")
       done
     done
   done
