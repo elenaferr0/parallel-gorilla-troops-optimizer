@@ -142,11 +142,9 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         unpack_all_subpops(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
 
         // Use fitness values computed by slaves (already present in pop_fit) and update global silverback
-        // Parallelize only the inner loop given that the whole outer loop's content would be a critical region
         for (int i = 0; i < pop_size; i++) {
             if (pop_fit[i] < *silverback_score) {
                 *silverback_score = pop_fit[i];
-                #pragma omp parallel for
                 for (int j = 0; j < variables_no; j++) {
                     silverback[j] = X[i * variables_no + j];
                 }
@@ -194,18 +192,32 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
         return NULL;
     }
 
-    int buffer_idx = 0;
+    int *offsets = (int *) malloc(mpi_size * sizeof(int));
+    if (!offsets) {
+        fprintf(stderr, "Memory allocation failed for offsets\n");
+        free(send_buffer);
+        return NULL;
+    }
 
-    // Pack each rank's data sequentially
+    int *start_indices = (int *) malloc(mpi_size * sizeof(int));
+    if (!start_indices) {
+        fprintf(stderr, "Memory allocation failed for start_indices\n");
+        free(send_buffer);
+        free(offsets);
+        return NULL;
+    }
+    offsets[0] = 0;
+    start_indices[0] = 0;
+    for (int rank = 1; rank < mpi_size; rank++) {
+        offsets[rank] = offsets[rank-1] + compute_buffer_size(compute_subpop_size(pop_size, rank-1, mpi_size), variables_no);
+        start_indices[rank] = start_indices[rank-1] + compute_subpop_size(pop_size, rank-1, mpi_size);
+    }
+
+    #pragma omp parallel for
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
-
-        // Calculate which portion of X and pop_fit to send to this rank
-        int start_idx = 0;
-        #pragma omp parallel for reduction(+:start_idx)
-        for (int r = 0; r < rank; r++) {
-            start_idx += compute_subpop_size(pop_size, r, mpi_size);
-        }
+        int buffer_idx = offsets[rank];
+        const int start_idx = start_indices[rank];
 
         // Copy gorilla positions for this rank
         memcpy(&send_buffer[buffer_idx], &X[start_idx * variables_no], subpop_size * variables_no * sizeof(double));
@@ -220,10 +232,12 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 
         // Copy silverback position (same for all)
         memcpy(&send_buffer[buffer_idx], silverback, variables_no * sizeof(double));
-        buffer_idx += variables_no;
     }
 
-    *out_packed_size = buffer_idx; // Return the packed size via out parameter
+    free(offsets);
+    free(start_indices);
+
+    *out_packed_size = total_size; // Return the packed size via out parameter
 
     return send_buffer;
 }
@@ -231,18 +245,32 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 // Unpack all subpopulations from gathered buffer (only positions and fitness) back into master's X and pop_fit arrays
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
                                            const int pop_size, const int variables_no, const int mpi_size) {
-    int buffer_idx = 0;
+    int *buffer_offsets = (int *) malloc(mpi_size * sizeof(int));
+    if (!buffer_offsets) {
+        fprintf(stderr, "Memory allocation failed for buffer_offsets\n");
+        return;
+    }
 
-    // Unpack each rank's data sequentially
+    int *start_indices = (int *) malloc(mpi_size * sizeof(int));
+    if (!start_indices) {
+        fprintf(stderr, "Memory allocation failed for start_indices\n");
+        free(buffer_offsets);
+        return;
+    }
+
+    buffer_offsets[0] = 0;
+    start_indices[0] = 0;
+    for (int rank = 1; rank < mpi_size; rank++) {
+        const int prev_subpop_size = compute_subpop_size(pop_size, rank-1, mpi_size);
+        buffer_offsets[rank] = buffer_offsets[rank-1] + compute_gather_buffer_size(prev_subpop_size, variables_no);
+        start_indices[rank] = start_indices[rank-1] + prev_subpop_size;
+    }
+
+    #pragma omp parallel for
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
-
-        // Calculate where to place this rank's data in X and pop_fit
-        int start_idx = 0;
-        #pragma omp parallel for reduction(+:start_idx)
-        for (int r = 0; r < rank; r++) {
-            start_idx += compute_subpop_size(pop_size, r, mpi_size);
-        }
+        int buffer_idx = buffer_offsets[rank];
+        const int start_idx = start_indices[rank];
 
         // Copy gorilla positions
         memcpy(&X[start_idx * variables_no], &recv_buffer[buffer_idx], subpop_size * variables_no * sizeof(double));
@@ -250,6 +278,8 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
 
         // Copy gorilla fitness
         memcpy(&pop_fit[start_idx], &recv_buffer[buffer_idx], subpop_size * sizeof(double));
-        buffer_idx += subpop_size;
     }
+
+    free(buffer_offsets);
+    free(start_indices);
 }
