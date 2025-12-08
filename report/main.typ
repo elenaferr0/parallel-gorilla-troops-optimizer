@@ -4,7 +4,7 @@
 #show: ieee.with(
   title: [
     Parallel Gorilla Troops Optimizer #linebreak()
-    #text(link("https://github.com/HFR1994/hpc_unitn"), size: 12pt)
+    #text([TO BE MADE PUBLIC: #link("https://github.com/HFR1994/hpc_unitn")], red, size: 12pt)
   ],
   abstract: [
     Abstract
