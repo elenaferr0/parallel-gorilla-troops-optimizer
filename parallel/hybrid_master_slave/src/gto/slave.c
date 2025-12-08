@@ -111,7 +111,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
         }
         memcpy(GX_old, GX, subpop_size * variables_no * sizeof(double));
 
-        #pragma omp parallel for default(none) shared(GX, GX_old, X, params, p, C, L, subpop_size, variables_no)
+        #pragma omp parallel for
         for (int i = 0; i < subpop_size; i++) {
             const int i_rand = floor(unif_in(0, subpop_size));
 
@@ -201,7 +201,6 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
         // silverback_score is provided by the master in the received data; it may be finite.
         if (recv_silverback_score < local_best_score) {
             local_best_score = recv_silverback_score;
-            #pragma omp parallel for default(none) shared(local_best_pos, recv_silverback, variables_no)
             for (int j = 0; j < variables_no; j++) {
                 local_best_pos[j] = recv_silverback[j];
             }
