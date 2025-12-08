@@ -61,11 +61,10 @@ set_walltime_and_queue() {
     local pop_size=$1
     if [ "$pop_size" -eq 512 ]; then
         walltime="10:00:00"
-        queue="long_cpuQ"
     else
         walltime="05:00:00"
-        queue="short_cpuQ"
     fi
+    queue="short_cpuQ"
 }
 
 # clean previous builds and outputs (silently)
