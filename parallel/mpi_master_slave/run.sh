@@ -4,6 +4,7 @@
 #PBS -e ./err
 # set max execution time
 #PBS -l walltime=0:05:00
+#PBS -l place=pack:excl
 # set the queue
 #PBS -q short_cpuQ
 
