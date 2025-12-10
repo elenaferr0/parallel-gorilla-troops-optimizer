@@ -3,10 +3,8 @@
 #include <string.h>
 #include <errno.h>
 #include "gto/init.h"
-#include "utils/probability_utils.h"
 
 #include <time.h>
-#include "utils/timer.h"
 
 // Function to initialize the population
 // X: pre-allocated population matrix (pop_size x variables_no)
@@ -24,12 +22,11 @@ void initialization(double *X, const int pop_size, const int variables_no, const
         exit(EXIT_FAILURE);
     }
 
-    // If file had fewer rows than pop_size, fill the rest randomly
-    for (int i = rows_read; i < pop_size; i++) {
-        for (int j = 0; j < variables_no; j++) {
-            const int index = i * variables_no + j;
-            X[index] = unif_0_1() * (ub - lb) + lb;
-        }
+    if (rows_read < pop_size) {
+        fprintf(stderr, "Dataset CSV '%s' contains only %d rows, but population size is %d. "
+                        "Remaining individuals will be initialized randomly within bounds.\n",
+                dataset_path, rows_read, pop_size);
+        exit(1);
     }
 }
 
