@@ -44,7 +44,7 @@ UB=100
 NUM_VARS=100
 
 # varying parameters for all runs
-POP_SIZES=(128 256 512)
+POP_SIZES=(512 1024 2048)
 
 # project-specific parameters
 # mpi_island, hybrid_island:
@@ -66,7 +66,7 @@ set_walltime_and_queue() {
     if [ "$pop_size" -eq 512 ]; then
         walltime="00:10:00"
     else
-        walltime="00:05:00"
+        walltime="00:20:00"
     fi
     queue="short_HPC4DS"
 }
