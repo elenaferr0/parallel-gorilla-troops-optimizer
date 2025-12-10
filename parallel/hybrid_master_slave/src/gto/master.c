@@ -38,7 +38,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     }
 
     initialization(X, pop_size, variables_no, params->upper_bound, params->lower_bound, params->dataset_path);
-
+    // initialization is only called by the master process so there's no need for MPI_Barrier here
     exec_timings[1] = MPI_Wtime();
 
     // Do not compute fitness on the master: initialize fitness to DBL_MAX so slaves will evaluate them locally
