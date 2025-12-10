@@ -146,6 +146,20 @@ int main(int argc, char **argv) {
     MPI_CHECKED(MPI_Bcast(&params, 1, mpi_params_type, 0, MPI_COMM_WORLD));
     MPI_CHECKED(MPI_Type_free(&mpi_params_type));
 
+
+    // Distribute the global population across ranks fairly: some ranks get one extra individual when not divisible
+    const int base = params.global_population_size / size;
+    const int rem = params.global_population_size % size;
+    const int local_population_size = base + (rank < rem ? 1 : 0);
+
+    // Compute start_row for this rank's subpopulation
+    int start_row = 0;
+    for (int i = 0; i < rank; i++) {
+        const int local_for_i = base + (i < rem ? 1 : 0);
+        start_row += local_for_i;
+    }
+    params.start_row = start_row;
+
     // print all params:
     printf("Evolution Parameters:\n");
     printf("  Dataset Path: %s\n", params.dataset_path);
@@ -169,11 +183,6 @@ int main(int argc, char **argv) {
     }
 
     const int variables_no = params.num_vars;
-
-    // Distribute the global population across ranks fairly: some ranks get one extra individual when not divisible
-    const int base = params.global_population_size / size;
-    const int rem = params.global_population_size % size;
-    const int local_population_size = base + (rank < rem ? 1 : 0);
 
     printf("Process %d of %d: Local population size = %d\n", rank, size, local_population_size);
 
@@ -357,7 +366,7 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
     const EvolutionParams tmp = {0};
 
     MPI_Aint base_addr;
-    MPI_Aint addrs[9];
+    MPI_Aint addrs[10];
 
     MPI_Get_address(&tmp, &base_addr);
     MPI_Get_address(&tmp.global_population_size, &addrs[0]);
@@ -369,18 +378,19 @@ void create_evolution_params_datatype(MPI_Datatype *out) {
     MPI_Get_address(&tmp.topology, &addrs[6]);
     MPI_Get_address(&tmp.dataset_path, &addrs[7]);
     MPI_Get_address(&tmp.output_dir, &addrs[8]);
+    MPI_Get_address(&tmp.start_row, &addrs[9]);
 
     // Compute displacements relative to base address
-    MPI_Aint displs[9];
-    for (int i = 0; i < 9; ++i) {
+    MPI_Aint displs[10];
+    for (int i = 0; i < 10; ++i) {
         displs[i] = addrs[i] - base_addr;
     }
 
-    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, (int) sizeof(tmp.dataset_path), (int) sizeof(tmp.output_dir)};
+    const int block_lengths[] = {1, 1, 1, 1, 1, 1, 1, (int) sizeof(tmp.dataset_path), (int) sizeof(tmp.output_dir), 1};
     const MPI_Datatype types[] = {
-        MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR
+        MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE, MPI_DOUBLE, MPI_INT, MPI_INT, MPI_CHAR, MPI_CHAR, MPI_INT
     };
 
-    MPI_Type_create_struct(9, block_lengths, displs, types, out);
+    MPI_Type_create_struct(10, block_lengths, displs, types, out);
     MPI_Type_commit(out);
 }

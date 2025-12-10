@@ -39,7 +39,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         return;
     }
 
-    initialization(X, pop_size, variables_no, params->dataset_path);
+    initialization(X, pop_size, variables_no, params->dataset_path, params->start_row);
     exec_timings[1] = MPI_Wtime();
 
     // 2. Initial Fitness Evaluation
