@@ -1,5 +1,4 @@
 #!/bin/bash
-#PBS -N gto_serial
 #PBS -o ./out
 #PBS -e ./err
 # set max execution time

@@ -1,5 +1,4 @@
 #!/bin/bash
-#PBS -N gto_hybrid_master_slave
 #PBS -o ./out
 #PBS -e ./err
 # set max execution time

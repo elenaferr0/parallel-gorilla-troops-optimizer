@@ -94,6 +94,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
       fi
     fi
     cd "$PROJ_ROOT/serial" && qsub \
+      -N "serial_pop${POP_SIZE}" \
       -l select=1:ncpus=1:mem=2gb \
       -l walltime=${walltime} -q ${queue} \
       -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET" \
@@ -117,6 +118,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
           fi
         fi
         cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
+          -N "mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}" \
           -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
           -l walltime=${walltime} -q ${queue} \
           -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR \
@@ -141,6 +143,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
         fi
       fi
       cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
+        -N "mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}" \
         -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
         -l walltime=${walltime} -q ${queue} \
         -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",N_PROCESSORS=$N_PROCESSOR \
@@ -166,6 +169,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
             fi
           fi
           cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
+            -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}" \
             -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
             -l walltime=${walltime} -q ${queue} \
             -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
@@ -192,6 +196,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
           fi
         fi
         cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
+          -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}" \
           -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
           -l walltime=${walltime} -q ${queue} \
           -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
