@@ -25,9 +25,12 @@
   figure-supplement: [Fig.],
 )
 
+#show math.equation.where(block: true): set block(spacing: 1.25em)
+#set math.equation(supplement: [Eq.])
 #include "glossary.typ"
 
 #include "sections/introduction.typ"
+#include "sections/background.typ"
 #include "sections/parallel_design.typ"
 #include "sections/implementation.typ"
 #include "sections/performance_and_scalability_analysis.typ"
