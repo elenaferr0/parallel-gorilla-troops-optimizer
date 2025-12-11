@@ -13,6 +13,7 @@
 #include "gto/column_mean.h"
 #include "gto/group_formation.h"
 #include "gto/migration.h"
+#include "utils/mpi_checked.h"
 
 
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
@@ -39,7 +40,8 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         return;
     }
 
-    initialization(X, pop_size, variables_no, params->dataset_path);
+    initialization(X, pop_size, variables_no, params->dataset_path, params->start_row);
+    MPI_CHECKED(MPI_Barrier(MPI_COMM_WORLD));
     exec_timings[1] = MPI_Wtime();
 
     // 2. Initial Fitness Evaluation

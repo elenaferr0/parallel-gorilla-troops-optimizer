@@ -1,10 +1,10 @@
 #!/bin/bash
-#PBS -N gto_hybrid_master_slave
 #PBS -o ./out
 #PBS -e ./err
 # set max execution time
 #PBS -l walltime=0:05:00
 # set the queue
+#PBS -l place=scatter:excl
 #PBS -q short_cpuQ
 
 module load mpich-3.2
@@ -39,4 +39,4 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS "$CONFIG_DIR"
+mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"

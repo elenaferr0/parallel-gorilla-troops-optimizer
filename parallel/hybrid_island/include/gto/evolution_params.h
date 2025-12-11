@@ -18,6 +18,7 @@ typedef struct {
     char dataset_path[256];
     // Path to output directory (null-terminated)
     char output_dir[256];
+    int start_row; // starting row index for subpopulation
 } EvolutionParams;
 
 #endif // HYBRID_ISLAND_EVOLUTION_PARAMS_H

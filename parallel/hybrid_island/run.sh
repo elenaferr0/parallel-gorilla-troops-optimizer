@@ -1,10 +1,10 @@
 #!/bin/bash
-#PBS -N gto_hybrid_island
 #PBS -o ./out
 #PBS -e ./err
 # set max execution time
 #PBS -l walltime=0:05:00
 # set the queue
+#PBS -l place=scatter:excl
 #PBS -q short_cpuQ
 
 module load mpich-3.2
