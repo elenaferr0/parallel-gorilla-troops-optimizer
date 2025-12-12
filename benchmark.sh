@@ -97,6 +97,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
       -N "serial_pop${POP_SIZE}" \
       -l select=1:ncpus=1:mem=2gb \
       -l walltime=${walltime} -q ${queue} \
+      -o "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/out" \
+      -e "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/err" \
       -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET" \
       ./run.sh
     echo "Submitted job for project: serial with population size: $POP_SIZE"
@@ -121,6 +123,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
           -N "mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}" \
           -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
           -l walltime=${walltime} -q ${queue} \
+          -o "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/out" \
+          -e "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/err" \
           -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR \
           ./run.sh
         echo "Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR"
@@ -146,6 +150,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
         -N "mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}" \
         -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
         -l walltime=${walltime} -q ${queue} \
+        -o "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/out" \
+        -e "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/err" \
         -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",N_PROCESSORS=$N_PROCESSOR \
         ./run.sh
       echo "Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR"
@@ -172,6 +178,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
             -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}" \
             -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
             -l walltime=${walltime} -q ${queue} \
+            -o "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/out" \
+            -e "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/err" \
             -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
             ./run.sh
           echo "Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
@@ -199,6 +207,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
           -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}" \
           -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
           -l walltime=${walltime} -q ${queue} \
+          -o "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/out" \
+          -e "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/err" \
           -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
           ./run.sh
         echo "Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
