@@ -170,7 +170,12 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             } else {
                 // R5: Co-existence
                 // Generate h: a vector or scalar of normally distributed random numbers
-                double h_vector[variables_no];
+                double *h_vector = malloc(variables_no * sizeof(double));
+                if (!h_vector) {
+                    fprintf(stderr, "Memory allocation failed for h_vector\n");
+                    // Handle error, perhaps continue or abort
+                    continue;
+                }
                 if (unif_0_1() >= 0.5) {
                     // h is a vector of randn (size variables_no)
                     for (int k = 0; k < variables_no; k++) {
@@ -190,6 +195,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
 
                     GX[i * variables_no + j] = silverback_ptr[j] - term * (beta * h_vector[j]);
                 }
+                free(h_vector);
             }
         }
 
