@@ -99,7 +99,7 @@ Three of these operators are utilized in the exploration phase: migrate to unkno
 - _Migrate to unknown places_: applied when _rand < p_
 $ G X (t + 1) = (U B - L B) times r_1 + L B $ <eq:explr-migrate-unknown>
 - _Migrate around known places_: applied when _rand >= 0.5_
-$ G X (t + 1) = (r_2 - C) times X_r(t) + L times H $ <eq:explr-migrate-known>
+$ G X (t + 1) = (r_2 - C) times X_r (t) + L times H $ <eq:explr-migrate-known>
 - _Move to other gorillas_: applied when _rand < 0.5_
 $
   G X (t + 1) = X(t) - L times (L times (X(t) - G X_r (t))) \
@@ -183,10 +183,10 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
         blob((0, 5.8), [Update silverback], tint: yellow, shape: rect),
         edge((0, 5.8), (1.5, 5.8), "u", (1.5, 2.5), "l", "-|>"),
         edge("-|>"),
-        blob((0, 6.7), [Return best gorilla], tint: green, shape: rect),
+        blob((0, 6.6), [Return best gorilla], tint: green, shape: rect),
         edge("-|>"),
         edge((0, 2.5), (-1.5, 2.5), "d", (-1.5, 6.7), "r", "-|>", label: "Yes"),
-        blob((0, 7.5), [Stop], tint: white, shape: pill),
+        blob((0, 7.4), [Stop], tint: white, shape: pill),
       )),
       caption: [@gto flow chart.],
     ) <fig:gto-flow-chart>

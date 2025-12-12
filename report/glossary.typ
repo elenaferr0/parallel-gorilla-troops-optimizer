@@ -15,6 +15,22 @@
     omp: (
       short: "OpenMP",
       description: "An application programming interface that supports multi-platform shared memory multiprocessing programming in C, C++, and Fortran",
+    ),
+    im: (
+      short: "Island Model",
+    ),
+    ms: (
+      short: "Master-Slave Model",
+    ),
+    ea: (
+      short: "EA",
+      long: "Evolutionary Algorithm",
+      short-plural: "EAs",
+      long-plural: "Evolutionary Algorithms"
+    ),
+    subpop: (
+      short: "sub-population",
+      plural: "sub-populations"
     )
 )
 

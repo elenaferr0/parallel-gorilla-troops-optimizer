@@ -1,6 +1,5 @@
 #import "@preview/glossy:0.9.0": *
 #import "../glossary.typ": defs
-#import "@preview/glossy:0.9.0": *
 
 #show: init-glossary.with(defs)
 

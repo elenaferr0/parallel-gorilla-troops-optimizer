@@ -4,3 +4,6 @@ some code snippets related to the most critical and interesting parts.
 
 - A link to the repo must be provided too
 - Hybrid parallelization is recommended though not mandatory
+
+// talk about random dataset
+// describe objective function
