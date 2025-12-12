@@ -36,7 +36,7 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
         return;
     }
 
-    initialization(X, pop_size, variables_no, upper_bound, lower_bound, dataset_path);
+    initialization(X, pop_size, variables_no, dataset_path);
     exec_timings[1] = get_elapsed_time();
 
     // 2. Initial Fitness Evaluation

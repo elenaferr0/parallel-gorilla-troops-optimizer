@@ -9,7 +9,7 @@
 
 // Function to initialize the population
 // X: pre-allocated population matrix (pop_size x variables_no)
-void initialization(double *X, const int pop_size, const int variables_no, const double ub, const double lb,
+void initialization(double *X, const int pop_size, const int variables_no,
                     const char *dataset_path) {
     if (dataset_path == NULL || dataset_path[0] == '\0') {
         fprintf(stderr, "Error: dataset CSV path not provided to initialization.\n");
