@@ -34,7 +34,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         free(GX);
         free(pop_fit);
         free(mean_GX);
-        return;
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     initialization(X, pop_size, variables_no, params->upper_bound, params->lower_bound, params->dataset_path);
@@ -64,7 +64,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         free(mean_GX);
         free(send_counts);
         free(displs);
-        return;
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     compute_scatter_info(pop_size, variables_no, mpi_size, send_counts, displs);
@@ -82,7 +82,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         free(displs);
         free(gather_counts);
         free(gather_displs);
-        return;
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     int gather_total_size = 0;
@@ -106,7 +106,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
                                                pop_size, variables_no, mpi_size, &packed_size);
         if (!send_buffer) {
             fprintf(stderr, "pack_all_subpops failed: cannot allocate send buffer\n");
-            break;
+            CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
         }
         // Validate send_counts/displs vs packed buffer size to avoid MPI truncation
         int sum_send_counts = 0;
@@ -119,7 +119,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
             fprintf(stderr, "Mismatch: sum(send_counts)=%d but packed_size=%d. Aborting to avoid MPI truncation.\n",
                     sum_send_counts, packed_size);
             free(send_buffer);
-            break;
+            CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
         }
         // scatter using MPI_DOUBLE since send_counts/displs are counts of doubles
         // Root does not receive data (recvcount=0), slaves will receive their segments
@@ -131,7 +131,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         double *recv_buffer = (double *) malloc(gather_total_size * sizeof(double));
         if (!recv_buffer) {
             fprintf(stderr, "Memory allocation failed for gather recv_buffer\n");
-            break;
+            CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
         }
 
         // gather using MPI_DOUBLE since gather_counts/gather_displs are counts of doubles
