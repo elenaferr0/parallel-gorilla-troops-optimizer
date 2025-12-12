@@ -21,12 +21,14 @@ In the literature, population-based algorithms are frequently parallelized throu
 // hybrid approaches between the two exist
 
 === @im
-The @im is also known as a _coarse-grained_ parallelization approach that runs independent @ea:pl on different computing nodes, each dubbed _island_, that utilizes a distinct @subpop @Cao2020ParallelGA. These processors regularly cooperate by exchanging one or more selected individuals, the so-called migrants, according to a pre-determined topology.
+The @im is referred to as a _coarse-grained_ parallelization approach that runs independent @ea:pl on different computing nodes, dubbed _islands_, each utilizing a distinct @subpop @Cao2020ParallelGA. These processors regularly cooperate by exchanging one or more selected individuals, the so-called migrants, according to a pre-determined topology.
 
+// say why this is beneficial for optimization
 // Describe the adopted migration policy
 // Include graphs of the topology, talk about pros and cons of different topologies
 //  The fundamental idea is that restricting recombination within subpopulations (demes) improves the overall algorithmic performance, notably by **enhancing the balance between exploitation and exploration** of the solution space. 
 // The model scales very well, as communication between nodes is typically **infrequent and limited**, making it highly suitable for computer clusters.
+// say pros and cons 
 
 
 // ### Master-Slave Model (M-S)
