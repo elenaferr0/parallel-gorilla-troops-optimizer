@@ -42,13 +42,11 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     exec_timings[1] = MPI_Wtime();
 
     // Do not compute fitness on the master: initialize fitness to DBL_MAX so slaves will evaluate them locally
-    #pragma omp parallel for
     for (int i = 0; i < pop_size; i++) {
         pop_fit[i] = DBL_MAX;
     }
 
     // Copy initial X to GX
-    #pragma omp parallel for
     for (int i = 0; i < pop_size * variables_no; i++) {
         GX[i] = X[i];
     }
@@ -208,8 +206,10 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
     }
     offsets[0] = 0;
     start_indices[0] = 0;
+    int offset = 0;
     for (int rank = 1; rank < mpi_size; rank++) {
-        offsets[rank] = offsets[rank-1] + compute_buffer_size(compute_subpop_size(pop_size, rank-1, mpi_size), variables_no);
+        offsets[rank] = offset;
+        offset += compute_buffer_size(compute_subpop_size(pop_size, rank, mpi_size), variables_no);
         start_indices[rank] = start_indices[rank-1] + compute_subpop_size(pop_size, rank-1, mpi_size);
     }
 
