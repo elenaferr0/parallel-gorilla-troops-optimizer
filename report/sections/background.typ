@@ -149,7 +149,7 @@ This section briefly discusses the serial implementation of the @gto algorithm; 
 
 In the initialization phase, gorillas are randomly placed in the search space. Then, the quality of these solutions is determined by computing the objective function for each individual; such value is referred to as _fitness_ or _score_ and is utilized to determine the silverback, i.e. the best solution in the population.
 
-Once the fittest individual has been determined, the iterations loop begins; it applies the exploration and exploitation operators previously discussed in @sec:explr-phase and @sec:explt-phase, each followed by the update of the silverback solution. The pseudo-code of these two phases is provided in @alg:explr-phase and @alg:explt-phase.
+Once the fittest individual has been determined, the iterations loop begins; it applies the aforementioned exploration and exploitation operators discussed in @sec:explr-phase and @sec:explt-phase, each followed by the update of the silverback solution. The pseudo-code of these two phases is provided in @alg:explr-phase and @alg:explt-phase; the code references to the previously introduced equations.
 
 Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best gorilla and its position in the search space.
 
@@ -210,12 +210,21 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
             {
               IfElseChain(
                 $"rand" < p$,
-                Assign[$G X[i]$][@eq:explr-migrate-unknown],
+                LineComment(
+                  Assign[$G X[i]$][@eq:explr-migrate-unknown],
+                  "Migrate to unknown places"
+                ),
                 {
                   IfElseChain(
                     $"rand" >= 0.5$,
-                    Assign[$G X[i]$][@eq:explr-migrate-known],
-                    Assign[$G X[i]$][@eq:explr-move-to-others],
+                    LineComment(
+                      Assign[$G X[i]$][@eq:explr-migrate-known],
+                      "Migrate to known places"
+                    ),
+                    LineComment(
+                      Assign[$G X[i]$][@eq:explr-move-to-others],
+                      "Move to other gorillas"
+                    )
                   )
                 },
               )
@@ -243,8 +252,14 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
             {
               IfElseChain(
                 $C >= w$,
-                Assign[$G X[i]$][@eq:explt-follow-silverback],
-                Assign[$G X[i]$][@eq:explt-competition-females]
+                LineComment(
+                  Assign[$G X[i]$][@eq:explt-follow-silverback],
+                  "Follow the silverback"
+                ),
+                LineComment(
+                  Assign[$G X[i]$][@eq:explt-competition-females],
+                  "Compete for adult females"
+                )
               )
             },
           ),

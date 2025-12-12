@@ -28,6 +28,12 @@ For this reason, heuristic techniques have emerged as an alternative: these meth
 
 Differently from exact algorithms, where mathematical techniques are employed to guarantee convergence to the optimal solution, meta-heuristics need to balance between exploration, that is the ability to investigate different areas of the search space, and exploitation, namely the ability to refine solutions in promising areas.
 
-The @gto is a nature-inspired meta-heuristic algorithm proposed by Abdollahzadeh et al. that mimics the social behavior and movement patterns of gorillas in the wild @Abdollahzadeh2021GTO. 
+The @gto is a nature-inspired meta-heuristic algorithm proposed by Abdollahzadeh et al. that mimics the social behavior and movement patterns of gorillas in the wild @Abdollahzadeh2021GTO. Given that this algorithm evolves a population of candidate solutions over several iterations, it is well-suited for parallelization. For this reason, in this paper different parallelization strategies of the @gto are investigated and evaluated in terms of scalability and efficiency.
 
-This work is based on the serial implementation of the @gto provided by Abdollahzadeh et. al @Abdollahzadeh2021SerialCode and aims to implement and compare different parallelization strategies of this algorithm.
+The main contributions of this work can be summarized as follows:
+- An @mpi\-based implementation that utilizes the master-slave communication paradigm;
+- An @mpi and @omp based implementation that extends the master-slave model with hybrid parallelization;
+- An @mpi\-based implementation that leverages the island model communication scheme, with two different topologies: ring and hypercube;
+- An @mpi and @omp based implementation that combines the island model with hybrid parallelization.
+
+This work is based on the serial implementation of the @gto proposed by the original paper's authors @Abdollahzadeh2021SerialCode.
