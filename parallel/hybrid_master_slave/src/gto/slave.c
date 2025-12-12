@@ -26,14 +26,14 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
 
     if (!recv_buffer) {
         fprintf(stderr, "Memory allocation failed for recv_buffer\n");
-        return;
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     double *mean_GX = (double *) malloc(variables_no * sizeof(double));
     if (!mean_GX) {
         fprintf(stderr, "Memory allocation failed for mean_GX\n");
         free(recv_buffer);
-        return;
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     // We use MPI_DOUBLE for scatter/gather since counts are expressed in number of doubles
@@ -50,7 +50,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
         fprintf(stderr, "Memory allocation failed for local_best_pos\n");
         free(mean_GX);
         free(recv_buffer);
-        return;
+        CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
     int conv_index = 0;
@@ -90,7 +90,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             free(local_best_pos);
             free(mean_GX);
             free(recv_buffer);
-            return;
+            CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
         }
 
         // 4. Compute GTO logic: exploration and exploitation using the received global silverback
