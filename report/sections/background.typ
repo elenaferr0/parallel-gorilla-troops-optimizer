@@ -95,11 +95,11 @@ $ <eq:explr-h>
 
 == Exploration phase <sec:explr-phase>
 Three of these operators are utilized in the exploration phase: migrate to unknown places, migrate around known places, and move to the other gorilla. The choice of which to apply is made probabilistically: a random number _rand_ is drawn uniformly in the range [0, 1] and compared to a parameter _p_ that is set to $0.03$ in the original paper. The three operators are mathematically defined as follows:
-- _Migrate to unknown places_: applied when _rand < p_
+- _Migrate to unknown places_: applied when $"rand" < p$
 $ G X (t + 1) = (U B - L B) times r_1 + L B $ <eq:explr-migrate-unknown>
-- _Migrate around known places_: applied when _rand >= 0.5_
+- _Migrate around known places_: applied when $"rand" >= 0.5$
 $ G X (t + 1) = (r_2 - C) times X_r (t) + L times H $ <eq:explr-migrate-known>
-- _Move to other gorillas_: applied when _rand < 0.5_
+- _Move to other gorillas_: applied when $"rand" < 0.5$
 $
   G X (t + 1) = X(t) - L times (L times (X(t) - G X_r (t))) \
   + r_3 times (X(t) - G X_r (t))
