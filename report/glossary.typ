@@ -31,7 +31,13 @@
     subpop: (
       short: "sub-population",
       plural: "sub-populations"
-    )
+    ),
+    mgm: (
+      short: "Multi-Group Merge Model",
+    ),
+    mgc: (
+      short: "Multi-Group Competition Model",
+    ),
 )
 
 #show: init-glossary.with(defs)

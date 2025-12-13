@@ -24,7 +24,7 @@ In the literature, population-based algorithms are frequently parallelized throu
 // hybrid approaches between the two exist
 
 === @im
-The @im is also referred to as a _coarse-grained_ parallelization approach; it runs independent @ea:pl on different computing nodes, each utilizing a distinct @subpop dubbed _island_ @Cao2020ParallelGA. These processors regularly cooperate by exchanging one or more selected individuals, the so-called migrants, according to a pre-determined topology. This technique is inspired by the natural evolution of species in isolated environments, where occasional migration introduces genetic diversity. Such diversity is beneficial for optimization, as it helps prevent premature convergence to suboptimal solutions and promotes exploration of the solution space.
+The @im is also referred to as a _coarse-grained_ parallelization approach; it runs independent @ea:pl on different computing nodes, each utilizing a distinct @subpop dubbed _island_ @Cao2020ParallelGA. These processors regularly cooperate by exchanging one or more selected individuals, the so-called migrants, according to a pre-determined topology. Once the evolution process is completed, the best individual among all islands is selected as the overall optimal solution. This technique is inspired by the natural evolution of species in isolated environments, where occasional migration introduces genetic diversity. Such diversity is beneficial for optimization, as it helps prevent premature convergence to suboptimal solutions and promotes exploration of the solution space.
 
 In the context of the @im, the migration policy defines a set of rules governing the selection, transmission, and integration of migrants between islands.
 
@@ -205,6 +205,13 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
 
 // why this has some limitations, appropriately motivating why some operations lend themselves to effective parallelization and others do not as well as why some data structures may or may not minimize the burden of communication and synchronization.
 // === Cellular model
+
+=== Alternative parallelization strategies
+Two additional parallelization strategies proposed by Liang et al. @Liang2022MultiGroupGTO were considered but ultimately not implemented: the @mgm and the @mgc.
+
+The former divides the population into multiple independent groups, equivalently to the @im, but instead of exchanging individuals, it merges groups into larger ones at predetermined intervals. The choice of not implementing this model was dictated by two main considerations: merging groups with large populations would require significant communication overhead; moreover, once the groups are merged half of the computing resources would become idle while the remaining half performs the evolution on the larger group. The assumption is that these drawbacks might impact negatively on the scalability of the algorithm.
+
+Conversely, the @mgc maintains multiple groups that evolve independently but periodically communicate to identify the best overall silverback; this individual is then broadcasted to all groups to guide their evolution. The communication overhead of this model is lower than that of the @ms and @mgm and likely comparable to that of the @im. However, the decision to not implement this model was based on the observation that its communication pattern is somewhat similar to that of the @im, as both involve infrequent exchanges of limited data (the best silverback in the @mgc and migrants in the @im). Given that the @im is more established in the literature, it was chosen over the @mgc for implementation in this work.
 
 === Hybrid parallelization
 ==== Island model
