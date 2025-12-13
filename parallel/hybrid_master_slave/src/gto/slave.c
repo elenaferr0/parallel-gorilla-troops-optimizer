@@ -95,23 +95,6 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
 
         // 4. Compute GTO logic: exploration and exploitation using the received global silverback
         // Exploration Phase
-
-        double *GX_old = malloc(subpop_size * variables_no * sizeof(double));
-        if (!GX_old) {
-            fprintf(stderr, "Memory allocation failed for GX_old.\n");
-            free(X);
-            free(GX);
-            free(pop_fit);
-            free(mean_GX);
-            free(recv_buffer);
-            free(recv_silverback);
-            free(local_best_pos);
-            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
-            return;
-        }
-        memcpy(GX_old, GX, subpop_size * variables_no * sizeof(double));
-
-        #pragma omp parallel for
         for (int i = 0; i < subpop_size; i++) {
             const int i_rand = floor(unif_in(0, subpop_size));
 
@@ -131,15 +114,12 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
                 } else {
                     // R3: Move based on all other gorillas
                     for (int j = 0; j < variables_no; j++) {
-                        const double diff1 = X[i * variables_no + j] - GX_old[i_rand * variables_no + j];
+                        const double diff1 = X[i * variables_no + j] - GX[i_rand * variables_no + j];
                         const double term = L * diff1 + unif_in(0.0, diff1);
                         GX[i * variables_no + j] = X[i * variables_no + j] - L * term;
                     }
                 }
             }
-        }
-        if (GX_old) {
-            free(GX_old);
         }
 
         boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound);

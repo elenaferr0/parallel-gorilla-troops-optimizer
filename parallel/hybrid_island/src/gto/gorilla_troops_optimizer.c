@@ -142,7 +142,6 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
         // Exploitation Phase
         column_mean(GX, pop_size, variables_no, mean_GX);
 
-        #pragma omp parallel for
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
