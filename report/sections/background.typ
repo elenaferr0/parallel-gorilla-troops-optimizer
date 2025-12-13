@@ -2,8 +2,7 @@
 #import fletcher.shapes: *
 
 #import "@preview/algorithmic:1.0.7"
-#import algorithmic: algorithm-figure, style-algorithm
-#show: style-algorithm
+#import algorithmic: algorithm-figure
 
 #import "../glossary.typ": defs
 #import "@preview/glossy:0.9.0": *
@@ -202,12 +201,12 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
       "Exploration",
       ($X$, $G X$, $L B$, $U B$),
       {
-        Assign[$C$][@eq:explr-c]
-        Assign[$L$][@eq:explr-l]
         LineComment(
           For(
             $i <- 1 "to" N$,
             {
+              Assign[$C$][@eq:explr-c]
+              Assign[$L$][@eq:explr-l]
               IfElseChain(
                 $"rand" < p$,
                 LineComment(

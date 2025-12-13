@@ -1,5 +1,7 @@
 #import "@preview/charged-ieee:0.1.4": ieee
 
+#import "@preview/algorithmic:1.0.7"
+#import algorithmic: style-algorithm, algorithm-figure
 
 #show: ieee.with(
   title: [
@@ -27,6 +29,12 @@
 
 #show math.equation.where(block: true): set block(spacing: 1.25em)
 #set math.equation(supplement: [Eq.])
+
+#show: style-algorithm.with(
+  breakable: false,
+  placement: auto,
+)
+
 #include "glossary.typ"
 
 #include "sections/introduction.typ"

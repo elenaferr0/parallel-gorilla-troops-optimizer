@@ -2,8 +2,9 @@
 #import "../glossary.typ": defs
 
 #import "@preview/algorithmic:1.0.7"
-#import algorithmic: algorithm-figure, style-algorithm
-#show: style-algorithm
+#import algorithmic: algorithm-figure
+
+#import "@preview/chronos:0.2.1"
 
 #show: init-glossary.with(defs)
 
@@ -50,24 +51,24 @@ For what concerns the migration policy, a synchronous approach has been adopted,
 @alg:mpi-island illustrates the pseudo-code of the @gto algorithm implemented using the @im model with @mpi for inter-process communication. Each process manages its own population and silverback, performing exploration and exploitation independently. Every $M$ iterations, processes exchange their silverbacks.
 
 #algorithm-figure(
-  "Gorilla Troops Optimizer - MPI Island Model",
+  [@gto - MPI @im],
   vstroke: .5pt + luma(200),
   {
     import algorithmic: *
     let Init = Call.with("init")
-    let ComputeSvb = Call.with("compute_silverback")
+    let ObjFun = Call.with("objective_function")
     let Exploration = Call.with("exploration")
     let Exploitation = Call.with("exploitation")
     let TransferMigrants = Call.with("transfer_migrants")
     let IntegrateMigrants = Call.with("integrate_migrants")
     Function(
       "GTO_MPI_Island",
-      ($X$, $G X$, $L B$, $U B$, $M$),
+      ($X$, $L B$, $U B$, $M$),
       {
         Init("")
         Assign(
-          $"Silverback", "Score"$,
-          ComputeSvb([$X$]),
+          $"Silverback", "Scores"$,
+          ObjFun([$X$]),
         )
         LineComment(
           For(
@@ -75,25 +76,26 @@ For what concerns the migration policy, a synchronous approach has been adopted,
             {
               Exploration([$X$, $L B$, $U B$])
               Assign(
-                $"Silverback", "Score"$,
-                ComputeSvb([$X$]),
+                $"Silverback", "Scores"$,
+                ObjFun([$X$]),
               )
               LineBreak
               Exploitation([$X$, $L B$, $U B$])
               Assign(
-                $"Silverback", "Score"$,
-                ComputeSvb([$X$]),
+                $"Silverback", "Scores"$,
+                ObjFun([$X$]),
               )
               LineBreak
               If($t "mod" M == 0$, {
-                TransferMigrants([$X$, $G X$])
-                IntegrateMigrants([$X$, $G X$])
+                TransferMigrants([$X$])
+                IntegrateMigrants([$X$])
               })
             },
           ),
           "Main evolution loop",
         )
-        Return([$"Silverback"$, $"Score"$])
+        Assign[$"SilverbackScore"$][$"Scores"["Silverback"]$]
+        Return([$"Silverback"$, $"SilverbackScore"$])
       },
     )
   },
@@ -102,27 +104,110 @@ For what concerns the migration policy, a synchronous approach has been adopted,
 The @im model is regarded as highly scalable given that communication is infrequent and limited in size, making it suitable to be executed on large-scale distributed systems.
 
 
-// ### Master-Slave Model (M-S)
-
-// *   The Master-Slave model is characterized by a **single population** managed by one processor, designated as the Master.
-// *   The Master processor performs the core evolutionary operators, such as **selection, crossover, and mutation**.
-// *   **Slave processors** are primarily utilized to efficiently distribute the computational load of the **time-consuming fitness evaluation task**.
-// *   This approach is essentially a **simple transposition of the single processor algorithm** onto multiple processor architectures, enabling the reproducibility of results.
-// *   The strategy typically results in **linear speed-up** when the computation of the objective function value for a given solution requires a relatively large amount of effort.
-// *   The centralization of the population in the Master facilitates **easier data collection and analysis**.
-// *   The model can handle nodes being dynamically added or removed without permanent loss of information, offering fault tolerance, making it suitable for **networks where computer availability may be limited**.
-// *   A key limitation is that the Master node can become an **architectural bottleneck** if the population size is very high or if communication overheads are substantial, which may restrict scalability.
-// *   The **Jakobovic Master-Slave** model is a variant where the master triggers the slaves, and each processor (including the master) runs the entire evaluation process independently using an initialized random population, which minimizes communication overhead.
-
-
-
 // mention why the merge approach was not implemented
-=== Master-slave model
+=== @ms
+The @ms, also known as a _fine-grained_ parallelization approach, involves a single population managed by a master process, which delegates computationally-expensive tasks to multiple slave processes @DubreuilMasterSlave. The master process acts as an orchestrator, keeping track of the best global solution found and distributing at each iteration individuals to slave processes for the exploration and exploitation phases.
+
+The @ms is more suitable for scenarios where the fitness evaluation is particularly time-consuming, as it allows for a more efficient distribution of this workload across multiple processors. However, the master process can intuitively become a bottleneck if the population size is very large, due to the substantial communication overhead. Being aware of this shortcoming, this work tries to verify that the @im indeed performs better in terms of efficiency and scalability compared to the @ms in the context of the @gto algorithm.
+
+@alg:ms-master and @alg:ms-slave illustrate the pseudo-code of the @gto algorithm implemented using the @ms with @mpi for inter-process communication. The master process initializes the population and, at each iteration, delegates subsets of individuals to slave processes for evaluation. After receiving the computed scores from slaves, the master updates the global silverback. It is important to note that the master process does not compute any fitness scores itself: it solely receives them from the slaves and updates the silverback accordingly.
+
+#algorithm-figure(
+  [@gto - MPI @ms (Master)],
+  vstroke: .5pt + luma(200),
+  {
+    import algorithmic: *
+    let Init = Call.with("init")
+    let UpdateSvb = Call.with("update_silverback")
+    let DelegateComputation = Call.with("delegate_computation")
+    let GatherResults = Call.with("gather_results")
+    let Length = Call.with("length")
+    Function(
+      "GTO_MPI_Master",
+      ($X$, $N$, $L B$, $U B$),
+      {
+        Init("")
+        LineComment(
+            Assign[$"Subpop"$][$X \/ N$],
+            "Individuals per slave",
+        )
+        LineBreak
+        LineComment(
+          For(
+            $t <- 1 "to" T$,
+            {
+                DelegateComputation([$X["Subpop"]$])
+                Assign(
+                    $"X[Subpop]","Scores"$,
+                    GatherResults([]),
+                )
+                Assign(
+                    $"GlobalSilverback"$,
+                    UpdateSvb([$X$]),
+                )
+            },
+          ),
+          "Main evolution loop",
+        )
+        Assign[$"SilverbackScore"$][$"Scores"["GlobalSilverback"]$]
+        Return([$"GlobalSilverback"$, $"SilverbackScore"$])
+      },
+    )
+  },
+) <alg:ms-master>
+
+#algorithm-figure(
+  [@gto - MPI @ms (Slave)],
+  vstroke: .5pt + luma(200),
+  {
+    import algorithmic: *
+    let Init = Call.with("init")
+    let RecvIndividuals = Call.with("recv_individuals")
+    let Exploration = Call.with("exploration")
+    let Exploitation = Call.with("exploitation")
+    let SendResults = Call.with("send_results")
+    let ObjFun = Call.with("objective_function")
+    Function(
+      "GTO_MPI_Slave",
+      ($L B$, $U B$),
+      {
+        Init("")
+        LineBreak
+        LineComment(
+          For(
+            $t <- 1 "to" T$,
+            {
+                Assign[$C$][@eq:explr-c]
+                Assign[$L$][@eq:explr-l]
+                Assign($X$, RecvIndividuals([]))
+                LineBreak
+                Exploration([$X$, $L B$, $U B$])
+                Assign(
+                    $"Silverback","Score"$,
+                    ObjFun([$X$])
+                )
+                LineBreak
+                Exploitation([$X$, $L B$, $U B$])
+                Assign(
+                    $"Silverback","Scores"$,
+                    ObjFun([$X$])
+                )
+                LineBreak
+                SendResults([$X$, $"Silverback"$, $"Scores"$])
+            },
+          ),
+          "Main evolution loop",
+        )
+      },
+    )
+  },
+) <alg:ms-slave>
+
 // why this has some limitations, appropriately motivating why some operations lend themselves to effective parallelization and others do not as well as why some data structures may or may not minimize the burden of communication and synchronization.
 // === Cellular model
 
 === Hybrid parallelization
-==== Master-slave model
-// data dependencies must be discussed
 ==== Island model
+// data dependencies must be discussed
+==== Master-slave model
 // data dependencies must be discussed
