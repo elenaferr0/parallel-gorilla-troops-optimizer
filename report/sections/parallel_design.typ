@@ -1,12 +1,12 @@
 #import "@preview/glossy:0.9.0": *
 #import "../glossary.typ": defs
+#show: init-glossary.with(defs)
 
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
 
 #import "@preview/chronos:0.2.1"
 
-#show: init-glossary.with(defs)
 
 = Parallel design
 This section discusses the parallelization strategies adopted to implement the @gto algorithm. After a preliminary analysis of the opportunities for parallelism inherent in the sequential algorithm, two main parallelization models have been identified: the master-slave model and the island model. Both models have been implemented using @mpi for inter-process communication; moreover, hybrid implementations combining @mpi with @omp for intra-process parallelism have also been developed.
@@ -214,7 +214,10 @@ The former divides the population into multiple independent groups, equivalently
 Conversely, the @mgc maintains multiple groups that evolve independently but periodically communicate to identify the best overall silverback; this individual is then broadcasted to all groups to guide their evolution. The communication overhead of this model is lower than that of the @ms and @mgm and likely comparable to that of the @im. However, the decision to not implement this model was based on the observation that its communication pattern is somewhat similar to that of the @im, as both involve infrequent exchanges of limited data (the best silverback in the @mgc and migrants in the @im). Given that the @im is more established in the literature, it was chosen over the @mgc for implementation in this work.
 
 === Hybrid parallelization
+In this work, hybrid parallel implementations combining @mpi with @omp have also been developed for both the @im and @ms models. In these hybrid approaches, @mpi is employed for inter-process communication across different computing nodes, while @omp is utilized for intra-process parallelism within each node.
+
 ==== Island model
-// data dependencies must be discussed
+#text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
+
 ==== Master-slave model
-// data dependencies must be discussed
+#text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
