@@ -119,9 +119,14 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
             continue
           fi
         fi
+        if [ "$N_PROCESSOR" -eq 64 ]; then
+          SELECT="select=2:ncpus=32:mem=1gb"
+        else
+          SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+        fi
         cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
           -N "mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}" \
-          -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
+          -l $SELECT \
           -l walltime=${walltime} -q ${queue} \
           -o "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/out" \
           -e "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/err" \
@@ -146,9 +151,14 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
           continue
         fi
       fi
+      if [ "$N_PROCESSOR" -eq 64 ]; then
+        SELECT="select=2:ncpus=32:mem=1gb"
+      else
+        SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+      fi
       cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
         -N "mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}" \
-        -l select=$N_PROCESSOR:ncpus=1:mem=2gb \
+        -l $SELECT \
         -l walltime=${walltime} -q ${queue} \
         -o "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/out" \
         -e "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/err" \
@@ -174,9 +184,15 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
               continue
             fi
           fi
+          export OMP_NUM_THREADS=$OMP_NUM_THREADS
+          if [ "$N_PROCESSOR" -eq 64 ]; then
+            SELECT="select=2:ncpus=32:mem=1gb"
+          else
+            SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+          fi
           cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
             -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}" \
-            -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
+            -l $SELECT \
             -l walltime=${walltime} -q ${queue} \
             -o "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/out" \
             -e "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/err" \
@@ -203,9 +219,15 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
             continue
           fi
         fi
+        export OMP_NUM_THREADS=$OMP_NUM_THREADS
+        if [ "$N_PROCESSOR" -eq 64 ]; then
+          SELECT="select=2:ncpus=32:mem=1gb"
+        else
+          SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+        fi
         cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
           -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}" \
-          -l select=$N_PROCESSOR:ncpus=$OMP_NUM_THREADS:mem=2gb \
+          -l $SELECT \
           -l walltime=${walltime} -q ${queue} \
           -o "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/out" \
           -e "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/err" \
