@@ -51,7 +51,7 @@ POP_SIZES=(512 1024 2048)
 MIGRATION_FREQ=100
 TOPOLOGIES=(0 1)
 
-# hybrid_island:
+# hybrid_island, hybrid_master_slave:
 OMP_NUM_THREADS_COUNT=(16 32)
 
 # mpi_island, hybrid_island:
@@ -120,10 +120,12 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
           fi
         fi
         if [ "$N_PROCESSOR" -eq 64 ]; then
-          SELECT="select=2:ncpus=32:mem=1gb"
+          # 64 MPI ranks, 32 per node (2 nodes)
+          SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
         else
-          SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+          SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
         fi
+
         cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
           -N "mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}" \
           -l $SELECT \
@@ -151,11 +153,13 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
           continue
         fi
       fi
+
       if [ "$N_PROCESSOR" -eq 64 ]; then
-        SELECT="select=2:ncpus=32:mem=1gb"
+        SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
       else
-        SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+        SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
       fi
+
       cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
         -N "mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}" \
         -l $SELECT \
@@ -184,12 +188,17 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
               continue
             fi
           fi
-          export OMP_NUM_THREADS=$OMP_NUM_THREADS
+
           if [ "$N_PROCESSOR" -eq 64 ]; then
-            SELECT="select=2:ncpus=32:mem=1gb"
+            MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
+            SELECT="select=2:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
           else
-            SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+            MPIRANKS_PER_NODE=$(( N_PROCESSOR / OMP_NUM_THREADS ))
+            SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$MPIRANKS_PER_NODE:mem=2gb"
           fi
+
+          export OMP_NUM_THREADS=$OMP_NUM_THREADS
+
           cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
             -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}" \
             -l $SELECT \
@@ -201,7 +210,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
           echo "Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
         done
       done
-  done
+    done
 done
 fi
 
@@ -219,12 +228,17 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
             continue
           fi
         fi
-        export OMP_NUM_THREADS=$OMP_NUM_THREADS
+
         if [ "$N_PROCESSOR" -eq 64 ]; then
-          SELECT="select=2:ncpus=32:mem=1gb"
+          MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
+          SELECT="select=2:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
         else
-          SELECT="select=1:ncpus=$N_PROCESSOR:mem=2gb"
+          MPIRANKS_PER_NODE=$(( N_PROCESSOR / OMP_NUM_THREADS ))
+          SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$MPIRANKS_PER_NODE:mem=2gb"
         fi
+
+        export OMP_NUM_THREADS=$OMP_NUM_THREADS
+
         cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
           -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}" \
           -l $SELECT \
