@@ -72,7 +72,7 @@ set_walltime_and_queue() {
 }
 
 # clean previous builds and outputs (silently)
-make clean-all > /dev/null
+#make clean-all > /dev/null
 #make clean-outputs > /dev/null
 
 # build projects
