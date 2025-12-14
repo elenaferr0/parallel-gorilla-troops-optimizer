@@ -19,8 +19,13 @@ void validate_args(int argc, char **argv,
 
 int main(int argc, char **argv) {
     int size, rank;
+    int provided;
 
-    CHECKED(MPI_Init(&argc, &argv));
+    CHECKED(MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided));
+    if (provided < MPI_THREAD_FUNNELED) {
+        fprintf(stderr, "MPI_THREAD_FUNNELED not supported\n");
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
     CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
     CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 

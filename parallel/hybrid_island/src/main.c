@@ -24,8 +24,13 @@ void create_evolution_params_datatype(MPI_Datatype * out);
 
 int main(int argc, char **argv) {
     int size, rank;
+    int provided;
 
-    MPI_CHECKED(MPI_Init(&argc, &argv));
+    MPI_CHECKED(MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided));
+    if (provided < MPI_THREAD_FUNNELED) {
+        fprintf(stderr, "MPI_THREAD_FUNNELED not supported\n");
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
     MPI_CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
     MPI_CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
