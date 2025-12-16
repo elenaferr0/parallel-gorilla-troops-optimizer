@@ -1,15 +1,17 @@
+import csv
 import os
 import re
-import csv
-import pandas as pd
+
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 plt.style.use('seaborn-v0_8' if 'seaborn-v0_8' in plt.style.available else 'default')
 
 try:
     base_path = '/home/elena/Documents/projects/hpc_unitn'
-    variants = ['serial', 'parallel/mpi_island', 'parallel/mpi_master_slave', 'parallel/hybrid_island', 'parallel/hybrid_master_slave', 'parallel/mpi_multi_group_competition']
+    variants = ['serial', 'parallel/mpi_island', 'parallel/mpi_master_slave', 'parallel/hybrid_island',
+                'parallel/hybrid_master_slave']
 
     data = []
 
@@ -32,7 +34,15 @@ try:
             threads = int(match.group(3)) if match.group(3) else 1
             topology = int(match.group(4)) if match.group(4) else 0
             # find timing files
-            if variant in ['parallel/mpi_master_slave', 'parallel/hybrid_master_slave']:
+            if variant == 'serial':
+                timing_file = os.path.join(run_path, 'exec_timings.log')
+                if not os.path.exists(timing_file):
+                    continue
+                with open(timing_file, 'r') as f:
+                    lines = f.readlines()
+                    total_time = float(lines[0].split(': ')[1])
+                avg_total_time = total_time
+            elif variant in ['parallel/mpi_master_slave', 'parallel/hybrid_master_slave']:
                 timing_file = os.path.join(run_path, 'exec_timings_rank_0.log')
                 if not os.path.exists(timing_file):
                     continue
@@ -99,13 +109,20 @@ try:
                 runs = [d for d in variant_data if d['pop_size'] == pop and d['topology'] == top and 'speedup' in d]
                 if len(runs) < 2:
                     continue
-                runs.sort(key=lambda x: x['cpus'])
+                from collections import defaultdict
+                cpu_groups = defaultdict(list)
+                for r in runs:
+                    cpu_groups[r['cpus']].append(r)
                 csv_path = os.path.join(strong_dir, f'{variant.replace("/", "_")}_pop{pop}_top{top}_strong.csv')
                 with open(csv_path, 'w', newline='') as f:
                     writer = csv.writer(f)
                     writer.writerow(['cpus', 'speedup', 'efficiency', 'total_time'])
-                    for r in runs:
-                        writer.writerow([r['cpus'], r['speedup'], r['efficiency'], r['total_time']])
+                    for cpus in sorted(cpu_groups.keys()):
+                        group = cpu_groups[cpus]
+                        avg_time = sum(r['total_time'] for r in group) / len(group)
+                        speedup = serial_total[pop] / avg_time
+                        efficiency = speedup / cpus
+                        writer.writerow([cpus, speedup, efficiency, avg_time])
 
     # export CSVs for weak scalability (assuming pop_size varies with cpus)
     for variant in variants:
@@ -121,13 +138,20 @@ try:
                 runs = [d for d in variant_data if d['topology'] == top and d['pop_size'] == pop]
                 if not runs:
                     continue
-                runs.sort(key=lambda x: x['cpus'])
+                from collections import defaultdict
+                cpu_groups = defaultdict(list)
+                for r in runs:
+                    cpu_groups[r['cpus']].append(r)
                 csv_path = os.path.join(weak_dir, f'{variant.replace("/", "_")}_pop{pop}_top{top}_weak.csv')
                 with open(csv_path, 'w', newline='') as f:
                     writer = csv.writer(f)
                     writer.writerow(['cpus', 'pop_size', 'total_time', 'speedup', 'efficiency'])
-                    for r in runs:
-                        writer.writerow([r['cpus'], r['pop_size'], r['total_time'], r['speedup'], r['efficiency']])
+                    for cpus in sorted(cpu_groups.keys()):
+                        group = cpu_groups[cpus]
+                        avg_time = sum(r['total_time'] for r in group) / len(group)
+                        speedup = serial_total[pop] / avg_time
+                        efficiency = speedup / cpus
+                        writer.writerow([cpus, pop, avg_time, speedup, efficiency])
 
     # generate report
     report = []
@@ -152,6 +176,7 @@ try:
 
     # Plot combined strong scalability (different pop sizes, same topology)
     from collections import defaultdict
+
     strong_pop_groups = defaultdict(list)
     for csv_file in os.listdir(strong_dir):
         if not csv_file.endswith('.csv'):
@@ -181,13 +206,17 @@ try:
         ax1.plot(df['cpus'], df['cpus'], '--', color='grey', label='Ideal', linewidth=1.5)
         ax1.set_xlabel('CPUs', fontsize=12)
         ax1.set_ylabel('Speedup', fontsize=12)
-        ax1.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Strong Speedup', fontsize=14)
+        ax1.set_title(
+            f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Strong Speedup',
+            fontsize=14)
         ax1.legend(fontsize=10)
         ax1.grid(True, alpha=0.3)
         ax2.axhline(y=1, linestyle='--', color='grey', label='Ideal', linewidth=1.5)
         ax2.set_xlabel('CPUs', fontsize=12)
         ax2.set_ylabel('Efficiency', fontsize=12)
-        ax2.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Strong Efficiency', fontsize=14)
+        ax2.set_title(
+            f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Strong Efficiency',
+            fontsize=14)
         ax2.legend(fontsize=10)
         ax2.grid(True, alpha=0.3)
         plt.tight_layout()
@@ -237,18 +266,22 @@ try:
             if df.empty:
                 continue
             marker = markers[i % len(markers)]
-            ax1.plot(df['cpus'], df['speedup'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}', linewidth=2)
-            ax2.plot(df['cpus'], df['efficiency'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}', linewidth=2)
+            ax1.plot(df['cpus'], df['speedup'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}',
+                     linewidth=2)
+            ax2.plot(df['cpus'], df['efficiency'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}',
+                     linewidth=2)
         ax1.plot(df['cpus'], df['cpus'], '--', color='black', label='Ideal', linewidth=1.5)
         ax1.set_xlabel('CPUs', fontsize=12)
         ax1.set_ylabel('Speedup', fontsize=12)
-        ax1.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Strong Speedup', fontsize=14)
+        ax1.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Strong Speedup',
+                      fontsize=14)
         ax1.legend(fontsize=10)
         ax1.grid(True, alpha=0.3)
         ax2.axhline(y=1, linestyle='--', color='grey', label='Ideal', linewidth=1.5)
         ax2.set_xlabel('CPUs', fontsize=12)
         ax2.set_ylabel('Efficiency', fontsize=12)
-        ax2.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Strong Efficiency', fontsize=14)
+        ax2.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Strong Efficiency',
+                      fontsize=14)
         ax2.legend(fontsize=10)
         ax2.grid(True, alpha=0.3)
         plt.tight_layout()
@@ -302,13 +335,17 @@ try:
             ax2.plot(df['cpus'], df['speedup'], marker=marker, color=colors[i], label=f'Pop {pop}', linewidth=2)
         ax1.set_xlabel('CPUs', fontsize=12)
         ax1.set_ylabel('Total Time (s)', fontsize=12)
-        ax1.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Weak Time', fontsize=14)
+        ax1.set_title(
+            f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Weak Time',
+            fontsize=14)
         ax1.legend(fontsize=10)
         ax1.grid(True, alpha=0.3)
         ax2.plot(df['cpus'], df['cpus'], '--', color='grey', label='Ideal', linewidth=1.5)
         ax2.set_xlabel('CPUs', fontsize=12)
         ax2.set_ylabel('Speedup', fontsize=12)
-        ax2.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Weak Speedup', fontsize=14)
+        ax2.set_title(
+            f'{variant.replace("parallel/", "").replace("_", " ").title()} - {topology_names[int(top)]} - Weak Speedup',
+            fontsize=14)
         ax2.legend(fontsize=10)
         ax2.grid(True, alpha=0.3)
         plt.tight_layout()
@@ -330,7 +367,8 @@ try:
                 for pop, csv_file in sorted(pops, key=lambda x: int(x[0])):
                     csv_path_inner = os.path.join(weak_dir, csv_file)
                     df_inner = pd.read_csv(csv_path_inner)
-                    row.extend([df_inner.loc[j, 'total_time'], df_inner.loc[j, 'speedup'], df_inner.loc[j, 'efficiency']])
+                    row.extend(
+                        [df_inner.loc[j, 'total_time'], df_inner.loc[j, 'speedup'], df_inner.loc[j, 'efficiency']])
                 writer.writerow(row)
 
     # Plot combined weak scalability (different topologies, same pop size)
@@ -358,17 +396,21 @@ try:
             if df.empty:
                 continue
             marker = markers[i % len(markers)]
-            ax1.plot(df['cpus'], df['total_time'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}', linewidth=2)
-            ax2.plot(df['cpus'], df['speedup'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}', linewidth=2)
+            ax1.plot(df['cpus'], df['total_time'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}',
+                     linewidth=2)
+            ax2.plot(df['cpus'], df['speedup'], marker=marker, color=colors[i], label=f'{topology_names[int(top)]}',
+                     linewidth=2)
         ax1.set_xlabel('CPUs', fontsize=12)
         ax1.set_ylabel('Total Time (s)', fontsize=12)
-        ax1.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Weak Time', fontsize=14)
+        ax1.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Weak Time',
+                      fontsize=14)
         ax1.legend(fontsize=10)
         ax1.grid(True, alpha=0.3)
         ax2.plot(df['cpus'], df['cpus'], '--', color='grey', label='Ideal', linewidth=1.5)
         ax2.set_xlabel('CPUs', fontsize=12)
         ax2.set_ylabel('Speedup', fontsize=12)
-        ax2.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Weak Speedup', fontsize=14)
+        ax2.set_title(f'{variant.replace("parallel/", "").replace("_", " ").title()} - Pop {pop} - Weak Speedup',
+                      fontsize=14)
         ax2.legend(fontsize=10)
         ax2.grid(True, alpha=0.3)
         plt.tight_layout()
@@ -382,7 +424,8 @@ try:
             writer = csv.writer(f)
             header = ['cpus']
             for top, _ in sorted(tops, key=lambda x: int(x[0])):
-                header.extend([f'time_{topology_names[int(top)]}', f'speedup_{topology_names[int(top)]}', f'efficiency_{topology_names[int(top)]}'])
+                header.extend([f'time_{topology_names[int(top)]}', f'speedup_{topology_names[int(top)]}',
+                               f'efficiency_{topology_names[int(top)]}'])
             writer.writerow(header)
             cpus_list = df['cpus'].tolist()
             for j, cpu in enumerate(cpus_list):
@@ -390,7 +433,8 @@ try:
                 for top, csv_file in sorted(tops, key=lambda x: int(x[0])):
                     csv_path_inner = os.path.join(weak_dir, csv_file)
                     df_inner = pd.read_csv(csv_path_inner)
-                    row.extend([df_inner.loc[j, 'total_time'], df_inner.loc[j, 'speedup'], df_inner.loc[j, 'efficiency']])
+                    row.extend(
+                        [df_inner.loc[j, 'total_time'], df_inner.loc[j, 'speedup'], df_inner.loc[j, 'efficiency']])
                 writer.writerow(row)
 
     print("Results extracted, CSVs generated, report saved to reports/, plots saved to plots/")
@@ -398,4 +442,5 @@ try:
 except Exception as e:
     print(f"Error: {e}")
     import traceback
+
     traceback.print_exc()
