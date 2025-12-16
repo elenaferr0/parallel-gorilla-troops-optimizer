@@ -52,7 +52,7 @@ MIGRATION_FREQ=100
 TOPOLOGIES=(0 1)
 
 # hybrid_island, hybrid_master_slave:
-OMP_NUM_THREADS_COUNT=(16 32)
+OMP_NUM_THREADS_COUNT=(16)
 
 # mpi_island, hybrid_island:
 N_PROCESSORS_I=(1 2 4 8 16 32 64)
@@ -157,7 +157,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
       if [ "$N_PROCESSOR" -eq 64 ]; then
         SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
       elif [ "$N_PROCESSOR" -eq 128 ]; then
-        SELECT="select=4:ncpus=32:mpiprocs=32:mem=1gb"
+        SELECT="select=8:ncpus=16:mpiprocs=16:mem=1gb"
       else
         SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
       fi
@@ -191,16 +191,18 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
             fi
           fi
 
-          if [ "$N_PROCESSOR" -eq 64 ]; then
-            MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
-            SELECT="select=2:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
-          elif [ "$N_PROCESSOR" -eq 128 ]; then
-            MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
-            SELECT="select=4:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
-          else
-            MPIRANKS_PER_NODE=$(( N_PROCESSOR / OMP_NUM_THREADS ))
-            SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$MPIRANKS_PER_NODE:mem=2gb"
+          total_mpi_ranks=$((N_PROCESSOR / OMP_NUM_THREADS))
+          CORES_PER_NODE=32
+          total_cpus_needed=$N_PROCESSOR
+          num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
+          mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
+          if [ "$mpi_ranks_per_node" -lt 1 ]; then
+            mpi_ranks_per_node=1
           fi
+          if [ "$num_nodes" -eq 1 ]; then
+            mpi_ranks_per_node=$total_mpi_ranks
+          fi
+          SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=1gb"
 
           export OMP_NUM_THREADS=$OMP_NUM_THREADS
 
@@ -234,13 +236,18 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
           fi
         fi
 
-        if [ "$N_PROCESSOR" -eq 64 ]; then
-          MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
-          SELECT="select=2:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
-        else
-          MPIRANKS_PER_NODE=$(( N_PROCESSOR / OMP_NUM_THREADS ))
-          SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$MPIRANKS_PER_NODE:mem=2gb"
+        total_mpi_ranks=$((N_PROCESSOR / OMP_NUM_THREADS))
+        CORES_PER_NODE=32
+        total_cpus_needed=$N_PROCESSOR
+        num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
+        mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
+        if [ "$mpi_ranks_per_node" -lt 1 ]; then
+          mpi_ranks_per_node=1
         fi
+        if [ "$num_nodes" -eq 1 ]; then
+          mpi_ranks_per_node=$total_mpi_ranks
+        fi
+        SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=1gb"
 
         export OMP_NUM_THREADS=$OMP_NUM_THREADS
 
