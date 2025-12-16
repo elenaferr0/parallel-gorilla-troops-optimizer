@@ -58,7 +58,7 @@ OMP_NUM_THREADS_COUNT=(16 32)
 N_PROCESSORS_I=(1 2 4 8 16 32 64)
 
 # mpi_master_slave, hybrid_master_slave:
-N_PROCESSORS_MS=(2 4 8 16 32 64)
+N_PROCESSORS_MS=(2 4 8 16 32 64 128)
 
 # Function to set walltime and queue based on POP_SIZE
 set_walltime_and_queue() {
@@ -156,6 +156,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
 
       if [ "$N_PROCESSOR" -eq 64 ]; then
         SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
+      elif [ "$N_PROCESSOR" -eq 128 ]; then
+        SELECT="select=4:ncpus=32:mpiprocs=32:mem=1gb"
       else
         SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
       fi
@@ -192,6 +194,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
           if [ "$N_PROCESSOR" -eq 64 ]; then
             MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
             SELECT="select=2:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
+          elif [ "$N_PROCESSOR" -eq 128 ]; then
+            MPIRANKS_PER_NODE=$(( 32 / OMP_NUM_THREADS ))
+            SELECT="select=4:ncpus=32:mpiprocs=$MPIRANKS_PER_NODE:mem=1gb"
           else
             MPIRANKS_PER_NODE=$(( N_PROCESSOR / OMP_NUM_THREADS ))
             SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$MPIRANKS_PER_NODE:mem=2gb"
