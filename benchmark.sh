@@ -44,7 +44,7 @@ UB=100
 NUM_VARS=100
 
 # varying parameters for all runs
-POP_SIZES=(512 1024 2048)
+POP_SIZES=(256 512 1024)
 
 # project-specific parameters
 # mpi_island, hybrid_island:
@@ -52,7 +52,7 @@ MIGRATION_FREQ=100
 TOPOLOGIES=(0 1)
 
 # hybrid_island, hybrid_master_slave:
-OMP_NUM_THREADS_COUNT=(16)
+OMP_NUM_THREADS_COUNT=(8)
 
 # mpi_island, hybrid_island:
 N_PROCESSORS_I=(1 2 4 8 16 32 64)
