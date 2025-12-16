@@ -24,9 +24,13 @@ $
 #lorem(2)
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 
+=== Data dependencies
+
 == MPI @ms implementation
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 #lorem(2)
+
+=== Data dependencies
 
 == Hybrid MPI and OpenMP @im
 // talk about how OpenMP is used within each MPI process
