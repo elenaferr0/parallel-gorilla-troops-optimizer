@@ -18,19 +18,15 @@ $
 
 @fig:rosenbrock-func illustrates the Rosenbrock function in a 3-dimensional space, where the global minimum is located at the point (1, 1, 1) with a function value of 0.
 
-#figure(image("../imgs/rosenbrock_function.png", width: 80%), caption: [Rosenbrock function in 3D]) <fig:rosenbrock-func>
+#figure(image("../imgs/rosenbrock_function.png", width: 60%), caption: [Rosenbrock function in 3D]) <fig:rosenbrock-func>
 
 == MPI @im implementation
 #lorem(2)
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 
-=== Data dependencies
-
 == MPI @ms implementation
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 #lorem(2)
-
-=== Data dependencies
 
 == Hybrid MPI and OpenMP @im
 // talk about how OpenMP is used within each MPI process
