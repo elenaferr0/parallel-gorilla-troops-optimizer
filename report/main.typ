@@ -1,10 +1,12 @@
 #import "@preview/charged-ieee:0.1.4": ieee
 
+#import "@preview/algorithmic:1.0.7"
+#import algorithmic: style-algorithm, algorithm-figure
 
 #show: ieee.with(
   title: [
-    Parallel Gorilla Troops Optimizer #linebreak()
-    #text(link("https://github.com/HFR1994/hpc_unitn"), size: 12pt)
+    Parallel Gorilla Troops Optimizer: A Comparative Approach #linebreak()
+    #text([TO BE MADE PUBLIC: #link("https://github.com/HFR1994/hpc_unitn")], red, size: 12pt)
   ],
   abstract: [
     Abstract
@@ -25,9 +27,18 @@
   figure-supplement: [Fig.],
 )
 
+#show math.equation.where(block: true): set block(spacing: 1.25em)
+#set math.equation(supplement: [Eq.])
+
+#show: style-algorithm.with(
+  breakable: false,
+  placement: auto,
+)
+
 #include "glossary.typ"
 
 #include "sections/introduction.typ"
+#include "sections/background.typ"
 #include "sections/parallel_design.typ"
 #include "sections/implementation.typ"
 #include "sections/performance_and_scalability_analysis.typ"
