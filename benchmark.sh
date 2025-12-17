@@ -63,7 +63,7 @@ N_PROCESSORS_I=(1 2 4 8 16 32 64)
 N_PROCESSORS_MS=(2 4 8 16 32 64 128)
 
 # Hybrid configurations: pairs of (MPI ranks, OMP threads)
-HYBRID_CONFIGS=("2 16" "4 8" "8 4" "16 2")
+HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2" "64 1")
 
 # Function to set walltime and queue based on POP_SIZE
 set_walltime_and_queue() {
