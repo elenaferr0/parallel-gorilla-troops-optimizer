@@ -98,6 +98,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
         continue
       fi
     fi
+    mkdir -p "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}"
     if [ "$DRY_RUN" = true ]; then
       echo "Dry run: cd \"$PROJ_ROOT/serial\" && qsub -N \"serial_pop${POP_SIZE}\" -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/out\" -e \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\" ./run.sh"
     else
@@ -133,6 +134,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
         else
           SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
         fi
+        mkdir -p "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}"
         if [ "$DRY_RUN" = true ]; then
           echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_island\" && qsub -N \"mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/out\" -e \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh"
         else
@@ -171,6 +173,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
       else
         SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
       fi
+      mkdir -p "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}"
       if [ "$DRY_RUN" = true ]; then
         echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_master_slave\" && qsub -N \"mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/out\" -e \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh"
       else
@@ -215,6 +218,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
           mpi_ranks_per_node=$total_mpi_ranks
         fi
         SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
+        mkdir -p "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}"
         if [ "$DRY_RUN" = true ]; then
           echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_island\" && qsub -N \"hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/out\" -e \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
         else
@@ -263,6 +267,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
         mpi_ranks_per_node=$total_mpi_ranks
       fi
       SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
+      mkdir -p "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}"
       if [ "$DRY_RUN" = true ]; then
         echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_master_slave\" && qsub -N \"hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/out\" -e \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
       else
