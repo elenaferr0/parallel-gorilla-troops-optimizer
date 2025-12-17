@@ -53,9 +53,6 @@ POP_SIZES=(256 512 1024)
 MIGRATION_FREQ=100
 TOPOLOGIES=(0 1)
 
-# hybrid_island, hybrid_master_slave:
-OMP_NUM_THREADS_COUNT=(8 16)
-
 # mpi_island, hybrid_island:
 N_PROCESSORS_I=(1 2 4 8 16 32 64)
 
@@ -167,9 +164,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
         fi
       fi
       if [ "$N_PROCESSOR" -eq 64 ]; then
-        SELECT="select=1:ncpus=64:mpiprocs=64:mem=1gb"
+        SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
       elif [ "$N_PROCESSOR" -eq 128 ]; then
-        SELECT="select=2:ncpus=64:mpiprocs=64:mem=1gb"
+        SELECT="select=4:ncpus=32:mpiprocs=32:mem=1gb"
       else
         SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
       fi
