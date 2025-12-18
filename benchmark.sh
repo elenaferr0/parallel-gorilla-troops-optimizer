@@ -209,7 +209,11 @@ fi
 # Submit jobs for hybrid_island project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
-    set_walltime_and_queue "$POP_SIZE"
+    if [ "$POP_SIZE" -eq 256 ]; then
+        walltime="00:15:00"
+    else
+        walltime="00:30:00"
+    fi
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for PLACE in "${PLACEMENTS[@]}"; do
         for config in "${HYBRID_CONFIGS[@]}"; do
@@ -259,7 +263,11 @@ fi
 # Submit jobs for hybrid_master_slave project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
-    set_walltime_and_queue "$POP_SIZE"
+    if [ "$POP_SIZE" -eq 256 ]; then
+        walltime="00:15:00"
+    else
+        walltime="00:30:00"
+    fi
     for PLACE in "${PLACEMENTS[@]}"; do
       for config in "${HYBRID_CONFIGS[@]}"; do
         IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
