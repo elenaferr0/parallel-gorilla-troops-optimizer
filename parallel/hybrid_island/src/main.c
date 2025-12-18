@@ -104,6 +104,7 @@ int main(int argc, char **argv) {
 
         endptr = NULL;
         const long mi = strtol(argv[6], &endptr, 10);
+        printf("argv[6] = '%s'\n", argv[6]);
         if (endptr == argv[6] || mi <= 0) {
             fprintf(stderr, "Error: invalid max_iter '%s'\n", argv[6]);
             MPI_Abort(MPI_COMM_WORLD, 1);
