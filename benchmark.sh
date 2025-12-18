@@ -14,7 +14,7 @@ while getopts "p:sd" opt; do
 done
 shift $((OPTIND-1))
 
-PROJ_ROOT="$HOME/hpc_unitn"
+PROJ_ROOT="$(pwd)"
 PROJECTS=(
   "$PROJ_ROOT/serial"
   "$PROJ_ROOT/parallel/mpi_island"
@@ -219,7 +219,12 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
               continue
             fi
           fi
-          SELECT="select=${N_PROCESSOR}:ncpus=${OMP_NUM_THREADS}:mpiprocs=1:mem=2gb"
+          total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
+          chunk_size=64
+          k=$(( (total_cpus + chunk_size - 1) / chunk_size ))
+          cpus_per_chunk=$(( (total_cpus + k - 1) / k ))
+          mpiprocs_per_chunk=$(( (N_PROCESSOR + k - 1) / k ))
+          SELECT="select=${k}:ncpus=${cpus_per_chunk}:mpiprocs=${mpiprocs_per_chunk}:mem=2gb"
           mkdir -p "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
           if [ "$DRY_RUN" = true ]; then
             echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_island\" && qsub -N \"hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
@@ -263,7 +268,12 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
             continue
           fi
         fi
-        SELECT="select=${N_PROCESSOR}:ncpus=${OMP_NUM_THREADS}:mpiprocs=1:mem=2gb"
+        total_cpus=$((N_PROCESSOR * OMP_NUM_THREADS))
+        chunk_size=64
+        k=$(( (total_cpus + chunk_size - 1) / chunk_size ))
+        cpus_per_chunk=$(( (total_cpus + k - 1) / k ))
+        mpiprocs_per_chunk=$(( (N_PROCESSOR + k - 1) / k ))
+        SELECT="select=${k}:ncpus=${cpus_per_chunk}:mpiprocs=${mpiprocs_per_chunk}:mem=2gb"
         mkdir -p "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}"
         if [ "$DRY_RUN" = true ]; then
           echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_master_slave\" && qsub -N \"hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
