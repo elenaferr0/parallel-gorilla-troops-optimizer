@@ -16,8 +16,6 @@ POP_SIZES=(256 512 1024)
 MIGRATION_FREQ=100
 TOPOLOGIES=(0 1)
 
-OMP_NUM_THREADS_COUNT=(8 16)
-
 # mpi_island, hybrid_island:
 N_PROCESSORS_I=(1 2 4 8 16 32 64)
 
@@ -25,7 +23,7 @@ N_PROCESSORS_I=(1 2 4 8 16 32 64)
 N_PROCESSORS_MS=(2 4 8 16 32 64 128)
 
 # Hybrid configurations: pairs of (MPI ranks, OMP threads)
-HYBRID_CONFIGS=("2 16" "4 8" "8 4" "16 2")
+HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2" "64 1")
 
 echo "Checking serial:"
 for POP_SIZE in "${POP_SIZES[@]}"; do
