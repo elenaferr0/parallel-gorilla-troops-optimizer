@@ -47,6 +47,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     }
 
     // Copy initial X to GX
+    #pragma omp parallel for
     for (int i = 0; i < pop_size * variables_no; i++) {
         GX[i] = X[i];
     }
