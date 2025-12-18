@@ -246,7 +246,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
             cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
               -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}" \
               -l $SELECT \
-              -l walltime=${walltime} -q ${queue} \
+              -l walltime=${walltime} \
+               -q "short_HPC4DS" \
               -l place=${PLACE}:excl \
               -o "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/out" \
               -e "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/err" \
@@ -302,7 +303,8 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
           cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
             -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}" \
             -l $SELECT \
-            -l walltime=${walltime} -q ${queue} \
+            -l walltime=${walltime} \
+            -q "short_HPC4DS" \
             -l place=${PLACE}:excl \
             -o "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/out" \
             -e "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/err" \
