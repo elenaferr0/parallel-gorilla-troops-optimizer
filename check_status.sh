@@ -25,81 +25,96 @@ N_PROCESSORS_MS=(2 4 8 16 32 64 128)
 # Hybrid configurations: pairs of (MPI ranks, OMP threads)
 HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2" "64 1")
 
+PLACEMENTS=("pack" "scatter")
+
 echo "Checking serial:"
 for POP_SIZE in "${POP_SIZES[@]}"; do
-    run_dir="$PROJ_ROOT/serial/output/run_pop${POP_SIZE}"
-        if [ ! -d "$run_dir" ]; then
-            echo "Missing: serial pop $POP_SIZE"
-        else
-            err_file="$run_dir/err"
-            if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                echo "Error: serial pop $POP_SIZE"
+    for PLACE in "${PLACEMENTS[@]}"; do
+        run_dir="$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}"
+            if [ ! -d "$run_dir" ]; then
+                echo "Missing: serial pop $POP_SIZE place $PLACE"
+            else
+                err_file="$run_dir/err"
+                if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+                    echo "Error: serial pop $POP_SIZE place $PLACE"
+                fi
             fi
-        fi
+    done
 done
 
 echo "Checking mpi_island:"
 for POP_SIZE in "${POP_SIZES[@]}"; do
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-        for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
-            run_dir="$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}"
-                if [ ! -d "$run_dir" ]; then
-                    echo "Missing: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR"
-                else
-                    err_file="$run_dir/err"
-                    if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                        echo "Error: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR"
+        for PLACE in "${PLACEMENTS[@]}"; do
+            for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
+                run_dir="$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
+                    if [ ! -d "$run_dir" ]; then
+                        echo "Missing: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
+                    else
+                        err_file="$run_dir/err"
+                        if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+                            echo "Error: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
+                        fi
                     fi
-                fi
+            done
         done
     done
 done
 
 echo "Checking mpi_master_slave:"
 for POP_SIZE in "${POP_SIZES[@]}"; do
-    for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
-        run_dir="$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}"
-            if [ ! -d "$run_dir" ]; then
-                echo "Missing: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR"
-            else
-                err_file="$run_dir/err"
-                if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                    echo "Error: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR"
-                fi
+    for PLACE in "${PLACEMENTS[@]}"; do
+        for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
+            if [ "$N_PROCESSOR" -eq 128 ] && [ "$PLACE" = "pack" ]; then
+                continue
             fi
-    done
-done
-
-echo "Checking hybrid_island:"
-for POP_SIZE in "${POP_SIZES[@]}"; do
-    for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-        for config in "${HYBRID_CONFIGS[@]}"; do
-            IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
-            run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}"
+            run_dir="$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
                 if [ ! -d "$run_dir" ]; then
-                    echo "Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $OMP_NUM_THREADS cpus $N_PROCESSOR"
+                    echo "Missing: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
                 else
                     err_file="$run_dir/err"
                     if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                        echo "Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $OMP_NUM_THREADS cpus $N_PROCESSOR"
+                        echo "Error: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
                     fi
                 fi
         done
     done
 done
 
+echo "Checking hybrid_island:"
+for POP_SIZE in "${POP_SIZES[@]}"; do
+    for TOPOLOGY in "${TOPOLOGIES[@]}"; do
+        for PLACE in "${PLACEMENTS[@]}"; do
+            for config in "${HYBRID_CONFIGS[@]}"; do
+                IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
+                run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
+                    if [ ! -d "$run_dir" ]; then
+                        echo "Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+                    else
+                        err_file="$run_dir/err"
+                        if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+                            echo "Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+                        fi
+                    fi
+            done
+        done
+    done
+done
+
 echo "Checking hybrid_master_slave:"
 for POP_SIZE in "${POP_SIZES[@]}"; do
-    for config in "${HYBRID_CONFIGS[@]}"; do
-        IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
-        run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}"
-            if [ ! -d "$run_dir" ]; then
-                echo "Missing: hybrid_master_slave pop $POP_SIZE threads $OMP_NUM_THREADS cpus $N_PROCESSOR"
-            else
-                err_file="$run_dir/err"
-                if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                    echo "Error: hybrid_master_slave pop $POP_SIZE threads $OMP_NUM_THREADS cpus $N_PROCESSOR"
+    for PLACE in "${PLACEMENTS[@]}"; do
+        for config in "${HYBRID_CONFIGS[@]}"; do
+            IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
+            run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}"
+                if [ ! -d "$run_dir" ]; then
+                    echo "Missing: hybrid_master_slave pop $POP_SIZE threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+                else
+                    err_file="$run_dir/err"
+                    if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+                        echo "Error: hybrid_master_slave pop $POP_SIZE threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+                    fi
                 fi
-            fi
+        done
     done
 done

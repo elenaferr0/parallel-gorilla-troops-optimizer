@@ -1,9 +1,6 @@
 #!/bin/bash
 # set max execution time
 #PBS -l walltime=0:05:00
-# set the queue
-#PBS -l place=pack:excl
-#PBS -q short_cpuQ
 
 module load mpich-3.2
 
@@ -23,7 +20,7 @@ OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
 
 N_PROCESSORS=${N_PROCESSORS:-2}
 
-CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}"
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}_place${PLACE}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_master_slave/output"}

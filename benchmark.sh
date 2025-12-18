@@ -62,10 +62,12 @@ N_PROCESSORS_MS=(2 4 8 16 32 64 128)
 # Hybrid configurations: pairs of (MPI ranks, OMP threads)
 HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2" "64 1")
 
+PLACEMENTS=("pack" "scatter")
+
 # Function to set walltime and queue based on POP_SIZE
 set_walltime_and_queue() {
     local pop_size=$1
-    if [ "$pop_size" -eq 512 ]; then
+    if [ "$pop_size" -eq 256 ]; then
         walltime="00:10:00"
     else
         walltime="00:20:00"
@@ -86,30 +88,33 @@ done
 # Submit jobs for serial project
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
-    DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
     set_walltime_and_queue "$POP_SIZE"
-    if [ "$SKIP_EXISTING" = true ]; then
-      run_dir="run_pop${POP_SIZE}"
-      if [ -d "$PROJ_ROOT/serial/output/$run_dir" ]; then
-        echo "Skipping existing job for project: serial with population size: $POP_SIZE"
-        continue
+    for PLACE in "${PLACEMENTS[@]}"; do
+      DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+      if [ "$SKIP_EXISTING" = true ]; then
+        run_dir="run_pop${POP_SIZE}_place${PLACE}"
+        if [ -d "$PROJ_ROOT/serial/output/$run_dir" ]; then
+          echo "Skipping existing job for project: serial with population size: $POP_SIZE, PLACE: $PLACE"
+          continue
+        fi
       fi
-    fi
-    mkdir -p "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}"
-    if [ "$DRY_RUN" = true ]; then
-      echo "Dry run: cd \"$PROJ_ROOT/serial\" && qsub -N \"serial_pop${POP_SIZE}\" -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/out\" -e \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\" ./run.sh"
-    else
-      cd "$PROJ_ROOT/serial" && qsub \
-        -N "serial_pop${POP_SIZE}" \
-        -l select=1:ncpus=1:mem=2gb \
-        -l walltime=${walltime} -q ${queue} \
-        -o "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/out" \
-        -e "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/err" \
-        -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET" \
-        ./run.sh
-      echo "Submitted job for project: serial with population size: $POP_SIZE"
-    fi
-done
+      mkdir -p "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}"
+      if [ "$DRY_RUN" = true ]; then
+        echo "Dry run: cd \"$PROJ_ROOT/serial\" && qsub -N \"serial_pop${POP_SIZE}_place${PLACE}\" -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/out\" -e \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",PLACE=$PLACE ./run.sh"
+      else
+        cd "$PROJ_ROOT/serial" && qsub \
+          -N "serial_pop${POP_SIZE}_place${PLACE}" \
+          -l select=1:ncpus=1:mem=2gb \
+          -l walltime=${walltime} -q ${queue} \
+          -l place=${PLACE}:excl \
+          -o "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/out" \
+          -e "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/err" \
+          -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",PLACE=$PLACE \
+          ./run.sh
+        echo "Submitted job for project: serial with population size: $POP_SIZE, PLACE: $PLACE"
+      fi
+    done
+  done
 fi
 
 # Submit jobs for mpi_island project
@@ -117,34 +122,39 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     set_walltime_and_queue "$POP_SIZE"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-      for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
-        DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-        if [ "$SKIP_EXISTING" = true ]; then
-          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}"
-          if [ -d "$PROJ_ROOT/parallel/mpi_island/output/$run_dir" ]; then
-            echo "Skipping existing job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR"
-            continue
+      for PLACE in "${PLACEMENTS[@]}"; do
+        for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
+          DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+          if [ "$SKIP_EXISTING" = true ]; then
+            run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
+            if [ -d "$PROJ_ROOT/parallel/mpi_island/output/$run_dir" ]; then
+              echo "Skipping existing job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+              continue
+            fi
           fi
-        fi
-        if [ "$N_PROCESSOR" -eq 64 ]; then
-          SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
-        else
-          SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
-        fi
-        mkdir -p "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}"
-        if [ "$DRY_RUN" = true ]; then
-          echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_island\" && qsub -N \"mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/out\" -e \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh"
-        else
-          cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
-            -N "mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}" \
-            -l $SELECT \
-            -l walltime=${walltime} -q ${queue} \
-            -o "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/out" \
-            -e "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}/err" \
-            -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR \
-            ./run.sh
-          echo "Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR"
-        fi
+          if [ "$N_PROCESSOR" -eq 64 ]; then
+            SELECT="select=3:ncpus=28:mpiprocs=28:mem=1gb"
+          elif [ "$N_PROCESSOR" -eq 32 ]; then
+            SELECT="select=2:ncpus=28:mpiprocs=16:mem=2gb"
+          else
+            SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
+          fi
+          mkdir -p "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_island\" && qsub -N \"mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh"
+          else
+            cd "$PROJ_ROOT/parallel/mpi_island" && qsub \
+              -N "mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}" \
+              -l $SELECT \
+              -l walltime=${walltime} -q ${queue} \
+              -l place=${PLACE}:excl \
+              -o "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}/out" \
+              -e "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}/err" \
+              -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR \
+              ./run.sh
+            echo "Submitted job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+          fi
+        done
       done
     done
 done
@@ -154,36 +164,44 @@ fi
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     set_walltime_and_queue "$POP_SIZE"
-    for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
-      DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-      if [ "$SKIP_EXISTING" = true ]; then
-        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}"
-        if [ -d "$PROJ_ROOT/parallel/mpi_master_slave/output/$run_dir" ]; then
-          echo "Skipping existing job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR"
+    for PLACE in "${PLACEMENTS[@]}"; do
+      for N_PROCESSOR in "${N_PROCESSORS_MS[@]}"; do
+        if [ "$N_PROCESSOR" -eq 128 ] && [ "$PLACE" = "pack" ]; then
           continue
         fi
-      fi
-      if [ "$N_PROCESSOR" -eq 64 ]; then
-        SELECT="select=2:ncpus=32:mpiprocs=32:mem=1gb"
-      elif [ "$N_PROCESSOR" -eq 128 ]; then
-        SELECT="select=4:ncpus=32:mpiprocs=32:mem=1gb"
-      else
-        SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
-      fi
-      mkdir -p "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}"
-      if [ "$DRY_RUN" = true ]; then
-        echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_master_slave\" && qsub -N \"mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/out\" -e \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh"
-      else
-        cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
-          -N "mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}" \
-          -l $SELECT \
-          -l walltime=${walltime} -q ${queue} \
-          -o "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/out" \
-          -e "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}/err" \
-          -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",N_PROCESSORS=$N_PROCESSOR \
-          ./run.sh
-        echo "Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR"
-      fi
+        DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+        if [ "$SKIP_EXISTING" = true ]; then
+          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
+          if [ -d "$PROJ_ROOT/parallel/mpi_master_slave/output/$run_dir" ]; then
+            echo "Skipping existing job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+            continue
+          fi
+        fi
+        if [ "$N_PROCESSOR" -eq 64 ]; then
+          SELECT="select=3:ncpus=28:mpiprocs=28:mem=1gb"
+        elif [ "$N_PROCESSOR" -eq 128 ]; then
+          SELECT="select=5:ncpus=28:mpiprocs=28:mem=1gb"
+        elif [ "$N_PROCESSOR" -eq 32 ]; then
+          SELECT="select=2:ncpus=28:mpiprocs=16:mem=2gb"
+        else
+          SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
+        fi
+        mkdir -p "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
+        if [ "$DRY_RUN" = true ]; then
+          echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_master_slave\" && qsub -N \"mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh"
+        else
+          cd "$PROJ_ROOT/parallel/mpi_master_slave" && qsub \
+            -N "mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}" \
+            -l $SELECT \
+            -l walltime=${walltime} -q ${queue} \
+            -l place=${PLACE}:excl \
+            -o "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}/out" \
+            -e "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}/err" \
+            -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",N_PROCESSORS=$N_PROCESSOR \
+            ./run.sh
+          echo "Submitted job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+        fi
+      done
     done
   done
 fi
@@ -193,43 +211,46 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     set_walltime_and_queue "$POP_SIZE"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-      for config in "${HYBRID_CONFIGS[@]}"; do
-        IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
-        DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-        if [ "$SKIP_EXISTING" = true ]; then
-          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}"
-          if [ -d "$PROJ_ROOT/parallel/hybrid_island/output/$run_dir" ]; then
-            echo "Skipping existing job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
-            continue
+      for PLACE in "${PLACEMENTS[@]}"; do
+        for config in "${HYBRID_CONFIGS[@]}"; do
+          IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
+          DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+          if [ "$SKIP_EXISTING" = true ]; then
+            run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
+            if [ -d "$PROJ_ROOT/parallel/hybrid_island/output/$run_dir" ]; then
+              echo "Skipping existing job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+              continue
+            fi
           fi
-        fi
-        total_mpi_ranks=$N_PROCESSOR
-        total_cpus_needed=$((N_PROCESSOR * OMP_NUM_THREADS))
-        CORES_PER_NODE=32
-        num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
-        mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
-        if [ "$mpi_ranks_per_node" -lt 1 ]; then
-          mpi_ranks_per_node=1
-        fi
-        if [ "$num_nodes" -eq 1 ]; then
-          mpi_ranks_per_node=$total_mpi_ranks
-        fi
-        SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
-        mkdir -p "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}"
-        if [ "$DRY_RUN" = true ]; then
-          echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_island\" && qsub -N \"hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/out\" -e \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
-        else
-          export OMP_NUM_THREADS=$OMP_NUM_THREADS
-          cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
-            -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}" \
-            -l $SELECT \
-            -l walltime=${walltime} -q ${queue} \
-            -o "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/out" \
-            -e "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}/err" \
-            -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
-            ./run.sh
-          echo "Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
-        fi
+          total_mpi_ranks=$N_PROCESSOR
+          total_cpus_needed=$((N_PROCESSOR * OMP_NUM_THREADS))
+          CORES_PER_NODE=28
+          num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
+          mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
+          if [ "$mpi_ranks_per_node" -lt 1 ]; then
+            mpi_ranks_per_node=1
+          fi
+          if [ "$num_nodes" -eq 1 ]; then
+            mpi_ranks_per_node=$total_mpi_ranks
+          fi
+          SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
+          mkdir -p "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_island\" && qsub -N \"hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
+          else
+            export OMP_NUM_THREADS=$OMP_NUM_THREADS
+            cd "$PROJ_ROOT/parallel/hybrid_island" && qsub \
+              -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}" \
+              -l $SELECT \
+              -l walltime=${walltime} -q ${queue} \
+              -l place=${PLACE}:excl \
+              -o "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/out" \
+              -e "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/err" \
+              -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
+              ./run.sh
+            echo "Submitted job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+          fi
+        done
       done
     done
   done
@@ -239,46 +260,49 @@ fi
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     set_walltime_and_queue "$POP_SIZE"
-    for config in "${HYBRID_CONFIGS[@]}"; do
-      IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
-      DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-      if [ "$SKIP_EXISTING" = true ]; then
-        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}"
-        if [ -d "$PROJ_ROOT/parallel/hybrid_master_slave/output/$run_dir" ]; then
-          echo "Skipping existing job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
-          continue
+    for PLACE in "${PLACEMENTS[@]}"; do
+      for config in "${HYBRID_CONFIGS[@]}"; do
+        IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
+        DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+        if [ "$SKIP_EXISTING" = true ]; then
+          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}"
+          if [ -d "$PROJ_ROOT/parallel/hybrid_master_slave/output/$run_dir" ]; then
+            echo "Skipping existing job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+            continue
+          fi
         fi
-      fi
-      total_mpi_ranks=$N_PROCESSOR
-      total_cpus_needed=$((N_PROCESSOR * OMP_NUM_THREADS))
+        total_mpi_ranks=$N_PROCESSOR
+        total_cpus_needed=$((N_PROCESSOR * OMP_NUM_THREADS))
 
-      # Assume 32 cores per node for packing
-      CORES_PER_NODE=32
-      num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
+        # Assume 28 cores per node
+        CORES_PER_NODE=28
+        num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
 
-      mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
-      if [ "$mpi_ranks_per_node" -lt 1 ]; then
-        mpi_ranks_per_node=1
-      fi
-      if [ "$num_nodes" -eq 1 ]; then
-        mpi_ranks_per_node=$total_mpi_ranks
-      fi
-      SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
-      mkdir -p "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}"
-      if [ "$DRY_RUN" = true ]; then
-        echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_master_slave\" && qsub -N \"hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}\" -l $SELECT -l walltime=${walltime} -q ${queue} -o \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/out\" -e \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
-      else
-        export OMP_NUM_THREADS=$OMP_NUM_THREADS
-        cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
-          -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}" \
-          -l $SELECT \
-          -l walltime=${walltime} -q ${queue} \
-          -o "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/out" \
-          -e "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}/err" \
-          -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
-          ./run.sh
-        echo "Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR"
-      fi
+        mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
+        if [ "$mpi_ranks_per_node" -lt 1 ]; then
+          mpi_ranks_per_node=1
+        fi
+        if [ "$num_nodes" -eq 1 ]; then
+          mpi_ranks_per_node=$total_mpi_ranks
+        fi
+        SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
+        mkdir -p "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}"
+        if [ "$DRY_RUN" = true ]; then
+          echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_master_slave\" && qsub -N \"hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
+        else
+          export OMP_NUM_THREADS=$OMP_NUM_THREADS
+          cd "$PROJ_ROOT/parallel/hybrid_master_slave" && qsub \
+            -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}" \
+            -l $SELECT \
+            -l walltime=${walltime} -q ${queue} \
+            -l place=${PLACE}:excl \
+            -o "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/out" \
+            -e "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/err" \
+            -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR \
+            ./run.sh
+          echo "Submitted job for project: hybrid_master_slave with population size: $POP_SIZE, OMP_NUM_THREADS: $OMP_NUM_THREADS, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
+        fi
+      done
     done
   done
 fi

@@ -1,9 +1,6 @@
 #!/bin/bash
 # set max execution time
 #PBS -l walltime=0:05:00
-#PBS -l place=pack:excl
-# set the queue
-#PBS -q short_cpuQ
 
 module load mpich-3.2
 
@@ -19,7 +16,7 @@ DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 
 N_PROCESSORS=${N_PROCESSORS:-2}
 
-CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}"
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_place${PLACE}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/mpi_master_slave/output"}

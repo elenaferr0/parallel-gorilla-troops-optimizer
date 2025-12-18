@@ -1,9 +1,6 @@
 #!/bin/bash
 # set max execution time
 #PBS -l walltime=0:05:00
-#PBS -l place=scatter:excl
-# set the queue
-#PBS -q short_cpuQ
 
 # Defaults for variables
 PROJ_ROOT=${PROJ_ROOT:-"$HOME/hpc_unitn"}
@@ -18,7 +15,7 @@ DATASET="${DATASET:-"$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"}"
 # Resolve script directory (so the script can be run from anywhere)
 BINARY="$PROJ_ROOT/bin/gto_serial"
 
-CONFIG_NAME="run_pop${POP_SIZE}"
+CONFIG_NAME="run_pop${POP_SIZE}_place${PLACE}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/serial/output"}
