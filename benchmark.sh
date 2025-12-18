@@ -214,6 +214,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
     else
         walltime="01:00:00"
     fi
+    queue="short_HPC4DS"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for PLACE in "${PLACEMENTS[@]}"; do
         for config in "${HYBRID_CONFIGS[@]}"; do
@@ -226,18 +227,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
               continue
             fi
           fi
-          total_mpi_ranks=$N_PROCESSOR
-          total_cpus_needed=$((N_PROCESSOR * OMP_NUM_THREADS))
-          CORES_PER_NODE=28
-          num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
-          mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
-          if [ "$mpi_ranks_per_node" -lt 1 ]; then
-            mpi_ranks_per_node=1
-          fi
-          if [ "$num_nodes" -eq 1 ]; then
-            mpi_ranks_per_node=$total_mpi_ranks
-          fi
-          SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
+          SELECT="select=${N_PROCESSOR}:ncpus=${OMP_NUM_THREADS}:mpiprocs=1:mem=2gb"
           mkdir -p "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
           if [ "$DRY_RUN" = true ]; then
             echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_island\" && qsub -N \"hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
@@ -247,7 +237,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
               -N "hybrid_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}" \
               -l $SELECT \
               -l walltime=${walltime} \
-               -q "short_HPC4DS" \
+              -q ${queue} \
               -l place=${PLACE}:excl \
               -o "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/out" \
               -e "$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}/err" \
@@ -269,6 +259,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
     else
         walltime="01:00:00"
     fi
+    queue="short_HPC4DS"
     for PLACE in "${PLACEMENTS[@]}"; do
       for config in "${HYBRID_CONFIGS[@]}"; do
         IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
@@ -280,21 +271,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
             continue
           fi
         fi
-        total_mpi_ranks=$N_PROCESSOR
-        total_cpus_needed=$((N_PROCESSOR * OMP_NUM_THREADS))
-
-        # Assume 28 cores per node
-        CORES_PER_NODE=28
-        num_nodes=$(( (total_cpus_needed + CORES_PER_NODE - 1) / CORES_PER_NODE ))
-
-        mpi_ranks_per_node=$(( CORES_PER_NODE / OMP_NUM_THREADS ))
-        if [ "$mpi_ranks_per_node" -lt 1 ]; then
-          mpi_ranks_per_node=1
-        fi
-        if [ "$num_nodes" -eq 1 ]; then
-          mpi_ranks_per_node=$total_mpi_ranks
-        fi
-        SELECT="select=${num_nodes}:ncpus=${CORES_PER_NODE}:mpiprocs=${mpi_ranks_per_node}:mem=2gb"
+        SELECT="select=${N_PROCESSOR}:ncpus=${OMP_NUM_THREADS}:mpiprocs=1:mem=2gb"
         mkdir -p "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}"
         if [ "$DRY_RUN" = true ]; then
           echo "Dry run: cd \"$PROJ_ROOT/parallel/hybrid_master_slave\" && qsub -N \"hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",OMP_NUM_THREADS=$OMP_NUM_THREADS,N_PROCESSORS=$N_PROCESSOR ./run.sh"
@@ -304,7 +281,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
             -N "hybrid_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}" \
             -l $SELECT \
             -l walltime=${walltime} \
-            -q "short_HPC4DS" \
+            -q ${queue} \
             -l place=${PLACE}:excl \
             -o "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/out" \
             -e "$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}/err" \
