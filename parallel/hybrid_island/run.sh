@@ -15,6 +15,7 @@ UB=${UB:-100}
 MIGRATION_FREQ=${MIGRATION_FREQ:-100}
 DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 TOPOLOGY=${TOPOLOGY:-0}
+PLACE=${PLACE:-"pack"}
 
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}

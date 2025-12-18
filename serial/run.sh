@@ -11,6 +11,7 @@ MAX_ITERS=${MAX_ITERS:-50000}
 LB=${LB:--100}
 UB=${UB:-100}
 DATASET="${DATASET:-"$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"}"
+PLACE=${PLACE:-"pack"}
 
 # Resolve script directory (so the script can be run from anywhere)
 BINARY="$PROJ_ROOT/bin/gto_serial"

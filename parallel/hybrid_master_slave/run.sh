@@ -13,6 +13,7 @@ MAX_ITERS=${MAX_ITERS:-50000}
 LB=${LB:--100}
 UB=${UB:-100}
 DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
+PLACE=${PLACE:-"pack"}
 
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}
