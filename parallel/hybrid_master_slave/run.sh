@@ -18,9 +18,8 @@ PLACE=${PLACE:-"pack"}
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
-export OMP_NESTED
-export OMP_NUM_THREADS
-export MPICH_MAX_THREAD_SAFETY=funnelled
+export OMP_PROC_BIND=true
+export OMP_PLACES=cores
 
 N_PROCESSORS=${N_PROCESSORS:-2}
 
@@ -38,4 +37,10 @@ if [ -z "$DATASET" ]; then
   exit 1
 fi
 
-mpirun.actual -n $N_PROCESSORS "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"
+mpirun.actual \
+  -n $N_PROCESSORS \
+  -env OMP_PROC_BIND $OMP_PROC_BIND \
+  -env OMP_PLACES $OMP_PLACES \
+  -env OMP_NESTED $OMP_NESTED \
+  -env OMP_NUM_THREADS $OMP_NUM_THREADS \
+  "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"
