@@ -132,13 +132,10 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
               continue
             fi
           fi
-          if [ "$N_PROCESSOR" -eq 64 ]; then
-            SELECT="select=3:ncpus=28:mpiprocs=28:mem=1gb"
-          elif [ "$N_PROCESSOR" -eq 32 ]; then
-            SELECT="select=2:ncpus=28:mpiprocs=16:mem=2gb"
-          else
-            SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
-          fi
+          chunk_size=64
+          k=$(( (N_PROCESSOR + chunk_size - 1) / chunk_size ))
+          cpus_per_chunk=$(( (N_PROCESSOR + k - 1) / k ))
+          SELECT="select=${k}:ncpus=${cpus_per_chunk}:mpiprocs=${cpus_per_chunk}:mem=2gb"
           mkdir -p "$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
           if [ "$DRY_RUN" = true ]; then
             echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_island\" && qsub -N \"mpi_island_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",MIGRATION_FREQ=$MIGRATION_FREQ,TOPOLOGY=$TOPOLOGY,N_PROCESSORS=$N_PROCESSOR ./run.sh"
@@ -177,15 +174,10 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
             continue
           fi
         fi
-        if [ "$N_PROCESSOR" -eq 64 ]; then
-          SELECT="select=3:ncpus=28:mpiprocs=28:mem=1gb"
-        elif [ "$N_PROCESSOR" -eq 128 ]; then
-          SELECT="select=5:ncpus=28:mpiprocs=28:mem=1gb"
-        elif [ "$N_PROCESSOR" -eq 32 ]; then
-          SELECT="select=2:ncpus=28:mpiprocs=16:mem=2gb"
-        else
-          SELECT="select=1:ncpus=$N_PROCESSOR:mpiprocs=$N_PROCESSOR:mem=2gb"
-        fi
+        chunk_size=64
+        k=$(( (N_PROCESSOR + chunk_size - 1) / chunk_size ))
+        cpus_per_chunk=$(( (N_PROCESSOR + k - 1) / k ))
+        SELECT="select=${k}:ncpus=${cpus_per_chunk}:mpiprocs=${cpus_per_chunk}:mem=2gb"
         mkdir -p "$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
         if [ "$DRY_RUN" = true ]; then
           echo "Dry run: cd \"$PROJ_ROOT/parallel/mpi_master_slave\" && qsub -N \"mpi_master_slave_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}\" -l $SELECT -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}/out\" -e \"$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",N_PROCESSORS=$N_PROCESSOR ./run.sh"
