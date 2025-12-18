@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <time.h>
 #include <math.h>
+#include <omp.h>
 #include <string.h>
 
 #include "../include/gto/data/evolution_params.h"
@@ -111,6 +112,13 @@ int main(int argc, char **argv) {
     // Provide a default for other ranks before broadcast
     if (rank != 0) params.num_vars = variables_no_default;
 
+
+    #ifdef _OPENMP
+        int n_threads = omp_get_num_threads();
+    #else
+        int n_threads = 1;
+    #endif
+
     // Create custom MPI datatype and broadcast all parameters at once
     MPI_Datatype mpi_params_type;
     create_evolution_params_datatype(&mpi_params_type);
@@ -162,10 +170,10 @@ int main(int argc, char **argv) {
     int num_stored;
     if (rank == 0) {
         GTO_master(&params, silverback, &silverback_score, convergence_iterations, convergence_values, &num_stored,
-                   variables_no, exec_timings);
+                   variables_no, exec_timings, n_threads);
     } else {
         GTO_slave(&params, variables_no, rank, size, convergence_iterations, convergence_values, &num_stored,
-                  silverback, &silverback_score);
+                  silverback, &silverback_score, n_threads);
     }
 
     CHECKED(MPI_Barrier(MPI_COMM_WORLD));

@@ -19,8 +19,7 @@
 // All matrices (X, GX, Silverback) are handled as 1D arrays: Row-Major Order [pop_size * variables_no]
 void GTO(const int pop_size, const EvolutionParams *params, const int variables_no,
          double *silverback_score, double *silverback, int *convergence_iterations, double *convergence_values,
-         int *num_stored,
-         const int mpi_size, const int mpi_rank, double *exec_timings) {
+         int *num_stored, const int mpi_size, const int mpi_rank, double *exec_timings, int n_threads) {
     // 1. Initialization
     *silverback_score = DBL_MAX;
 
@@ -47,7 +46,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     // 2. Initial Fitness Evaluation
     for (int i = 0; i < pop_size; i++) {
         const double *current_solution = &X[i * variables_no];
-        pop_fit[i] = objective_function(current_solution, variables_no);
+        pop_fit[i] = objective_function(current_solution, variables_no, n_threads);
 
         if (pop_fit[i] < *silverback_score) {
             *silverback_score = pop_fit[i];
@@ -114,14 +113,14 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             }
         }
 
-        boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+        boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound, n_threads);
 
-        group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit, n_threads);
 
         // Exploitation Phase
-        column_mean(GX, pop_size, variables_no, mean_GX);
+        column_mean(GX, pop_size, variables_no, mean_GX, n_threads);
 
-        #pragma omp parallel for
+        #pragma omp parallel for num_threads(n_threads)
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
@@ -160,9 +159,9 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
             }
         }
 
-        boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound);
+        boundary_check(GX, pop_size, variables_no, params->lower_bound, params->upper_bound, n_threads);
 
-        group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit);
+        group_formation(pop_size, variables_no, silverback_score, silverback, X, GX, pop_fit, n_threads);
 
         if (it % step == 0 || it == params->max_iter) {
             convergence_iterations[conv_index] = it;

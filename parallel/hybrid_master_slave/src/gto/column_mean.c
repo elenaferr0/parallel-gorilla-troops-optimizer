@@ -4,8 +4,8 @@
 #include "gto/column_mean.h"
 #include <omp.h>
 
-void column_mean(const double *X, int rows, int cols, double *mean_vector) {
-    #pragma omp parallel for default(none) shared(X, rows, cols, mean_vector)
+void column_mean(const double *X, int rows, int cols, double *mean_vector, int n_threads) {
+    #pragma omp parallel for default(none) shared(X, rows, cols, mean_vector) num_threads(n_threads)
     for (int j = 0; j < cols; j++) {
         double sum = 0.0;
         for (int i = 0; i < rows; i++) {

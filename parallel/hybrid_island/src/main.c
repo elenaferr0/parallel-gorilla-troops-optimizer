@@ -46,8 +46,13 @@ int main(int argc, char **argv) {
     EvolutionParams params = {0};
 
     // read and print no of omp threads
-    int num_omp_threads = omp_get_max_threads();
-    printf("MPI Process %d of %d: OpenMP max threads = %d\n", rank, size, num_omp_threads);
+
+    #ifdef _OPENMP
+        int n_threads = omp_get_num_threads();
+    #else
+        int n_threads = 1;
+    #endif
+    printf("MPI Process %d of %d: OpenMP max threads = %d\n", rank, size, n_threads);
 
     if (rank == 0) {
         if (argc < 9) {
@@ -214,7 +219,7 @@ int main(int argc, char **argv) {
 
     int num_stored;
     GTO(local_population_size, &params, variables_no,
-        &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank, exec_timings);
+        &local_silverback_score, local_silverback, convergence_iterations, convergence_values, &num_stored, size, rank, exec_timings, n_threads);
 
     // Find the global best silverback across all processes. To minimize communication,
     // MPI_Allreduce computes the minimum score and the rank of the process that has it.

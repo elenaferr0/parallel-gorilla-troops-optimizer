@@ -12,7 +12,7 @@
 #include "utils/mpi_checked.h"
 
 void GTO_master(const EvolutionParams *params, double *silverback, double *silverback_score,
-                int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no, double *exec_timings) {
+                int *convergence_iterations, double *convergence_values, int *num_stored, const int variables_no, double *exec_timings, int n_threads) {
     // 0. Initialization
     *silverback_score = DBL_MAX;
 
@@ -84,7 +84,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     }
 
     int gather_total_size = 0;
-    #pragma omp parallel for reduction(+:gather_total_size)
+    #pragma omp parallel for reduction(+:gather_total_size) num_threads(n_threads)
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         gather_counts[rank] = compute_gather_buffer_size(subpop_size, variables_no);
@@ -101,7 +101,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         // 1. Distribution (Scatter): pack all subpopulations into one buffer
         int packed_size = 0;
         double *send_buffer = pack_all_subpops(X, pop_fit, silverback, *silverback_score,
-                                               pop_size, variables_no, mpi_size, &packed_size);
+                                               pop_size, variables_no, mpi_size, &packed_size, n_threads);
         if (!send_buffer) {
             fprintf(stderr, "pack_all_subpops failed: cannot allocate send buffer\n");
             CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
@@ -136,7 +136,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
                     recv_buffer, gather_counts, gather_displs, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
         // Unpack received data from slaves back into X and pop_fit (gather only contains positions+fitness)
-        unpack_all_subpops(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
+        unpack_all_subpops(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size, n_threads);
 
         // Use fitness values computed by slaves (already present in pop_fit) and update global silverback
         for (int i = 0; i < pop_size; i++) {
@@ -173,7 +173,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
 // Pack all subpopulations into a single send buffer for scatterv
 double *pack_all_subpops(const double *X, const double *pop_fit, const double *silverback,
                          const double silverback_score, const int pop_size, const int variables_no,
-                         const int mpi_size, int *out_packed_size) {
+                         const int mpi_size, int *out_packed_size, int n_threads) {
     // Calculate total buffer size needed
     int total_size = 0;
     // Only pack slave ranks (1...mpi_size-1). Master (rank 0) receives nothing.
@@ -211,7 +211,7 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
         start_indices[rank] = start_indices[rank-1] + compute_subpop_size(pop_size, rank-1, mpi_size);
     }
 
-    #pragma omp parallel for
+    #pragma omp parallel for num_threads(n_threads)
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         int buffer_idx = offsets[rank];
@@ -242,7 +242,7 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 
 // Unpack all subpopulations from gathered buffer (only positions and fitness) back into master's X and pop_fit arrays
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
-                                           const int pop_size, const int variables_no, const int mpi_size) {
+                                           const int pop_size, const int variables_no, const int mpi_size, int n_threads) {
     int *buffer_offsets = (int *) malloc(mpi_size * sizeof(int));
     if (!buffer_offsets) {
         fprintf(stderr, "Memory allocation failed for buffer_offsets\n");
@@ -264,7 +264,7 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
         start_indices[rank] = start_indices[rank-1] + prev_subpop_size;
     }
 
-    #pragma omp parallel for
+    #pragma omp parallel for num_threads(n_threads)
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         int buffer_idx = buffer_offsets[rank];

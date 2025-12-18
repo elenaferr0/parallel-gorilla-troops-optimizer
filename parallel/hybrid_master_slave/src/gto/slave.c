@@ -16,7 +16,7 @@
 
 void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, int mpi_size,
                int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback,
-               double *silverback_score) {
+               double *silverback_score, int n_threads) {
     const int subpop_size = compute_subpop_size(params->global_population_size, mpi_rank, mpi_size);
     const int recv_count = compute_recv_count_for_rank(params->global_population_size, mpi_rank, mpi_size,
                                                        variables_no);
@@ -122,12 +122,12 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             }
         }
 
-        boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound);
+        boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound, n_threads);
 
-        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit);
+        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit, n_threads);
 
         // Exploitation Phase
-        column_mean(GX, subpop_size, variables_no, mean_GX);
+        column_mean(GX, subpop_size, variables_no, mean_GX, n_threads);
 
         // If master did not provide a valid silverback (sent DBL_MAX), fall back to using mean_GX
         const double *silverback_ptr = recv_silverback;
@@ -135,7 +135,7 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             silverback_ptr = mean_GX;
         }
 
-        #pragma omp parallel for
+        #pragma omp parallel for num_threads(n_threads)
         for (int i = 0; i < subpop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
@@ -179,9 +179,9 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             }
         }
 
-        boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound);
+        boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound, n_threads);
 
-        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit);
+        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit, n_threads);
 
         // Update this rank's cumulative local best (best seen so far across iterations).
         // silverback_score is provided by the master in the received data; it may be finite.
