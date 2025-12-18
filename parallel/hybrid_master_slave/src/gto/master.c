@@ -47,7 +47,6 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     }
 
     // Copy initial X to GX
-    #pragma omp parallel for
     for (int i = 0; i < pop_size * variables_no; i++) {
         GX[i] = X[i];
     }
@@ -109,7 +108,6 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         }
         // Validate send_counts/displs vs packed buffer size to avoid MPI truncation
         int sum_send_counts = 0;
-        #pragma omp parallel for reduction(+:sum_send_counts)
         for (int r = 0; r < mpi_size; r++) {
             sum_send_counts += send_counts[r];
         }
@@ -179,7 +177,6 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
     // Calculate total buffer size needed
     int total_size = 0;
     // Only pack slave ranks (1...mpi_size-1). Master (rank 0) receives nothing.
-    #pragma omp parallel for reduction(+:total_size)
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         total_size += compute_buffer_size(subpop_size, variables_no);
