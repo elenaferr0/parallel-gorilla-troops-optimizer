@@ -202,9 +202,9 @@ fi
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     if [ "$POP_SIZE" -eq 256 ]; then
-        walltime="00:40:00"
+        walltime="00:20:00"
     else
-        walltime="01:00:00"
+        walltime="00:40:00"
     fi
     queue="short_HPC4DS"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
@@ -252,9 +252,9 @@ fi
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     if [ "$POP_SIZE" -eq 256 ]; then
-        walltime="00:40:00"
+        walltime="00:20:00"
     else
-        walltime="01:00:00"
+        walltime="00:40:00"
     fi
     queue="short_HPC4DS"
     for PLACE in "${PLACEMENTS[@]}"; do
