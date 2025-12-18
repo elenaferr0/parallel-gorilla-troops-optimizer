@@ -20,6 +20,9 @@ PLACE=${PLACE:-"pack"}
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
+export OMP_NESTED
+export OMP_NUM_THREADS
+export MPICH_MAX_THREAD_SAFETY=funnelled
 
 N_PROCESSORS=${N_PROCESSORS:-2}
 
