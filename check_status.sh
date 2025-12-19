@@ -123,14 +123,14 @@ for PROJECT in "${PROJECTS[@]}"; do
       for TOPOLOGY in "${TOPOLOGIES[@]}"; do
         for PLACE in "${PLACEMENTS[@]}"; do
           for config in "${HYBRID_CONFIGS[@]}"; do
-            IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
-            run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
+            IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
+            run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
             if [ ! -d "$run_dir" ]; then
-              echo "Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+              echo "Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
             else
               err_file="$run_dir/err"
               if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                echo "Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+                echo "Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
               fi
             fi
           done
@@ -142,14 +142,14 @@ for PROJECT in "${PROJECTS[@]}"; do
     for POP_SIZE in "${POP_SIZES[@]}"; do
       for PLACE in "${PLACEMENTS[@]}"; do
         for config in "${HYBRID_CONFIGS[@]}"; do
-          IFS=' ' read -r N_PROCESSOR OMP_NUM_THREADS <<< "$config"
-          run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${OMP_NUM_THREADS}_place${PLACE}"
+          IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
+          run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_place${PLACE}"
           if [ ! -d "$run_dir" ]; then
-            echo "Missing: hybrid_master_slave pop $POP_SIZE threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+            echo "Missing: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
           else
             err_file="$run_dir/err"
             if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-              echo "Error: hybrid_master_slave pop $POP_SIZE threads $OMP_NUM_THREADS cpus $N_PROCESSOR place $PLACE"
+              echo "Error: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
             fi
           fi
         done

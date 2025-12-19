@@ -14,7 +14,7 @@ while getopts "p:sd" opt; do
 done
 shift $((OPTIND-1))
 
-PROJ_ROOT="$(pwd)"
+PROJ_ROOT="$HOME/hpc_unitn"
 PROJECTS=(
   "$PROJ_ROOT/serial"
   "$PROJ_ROOT/parallel/mpi_island"
