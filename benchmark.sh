@@ -89,31 +89,30 @@ done
 if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
   for POP_SIZE in "${POP_SIZES[@]}"; do
     set_walltime_and_queue "$POP_SIZE"
-    for PLACE in "${PLACEMENTS[@]}"; do
-      DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
-      if [ "$SKIP_EXISTING" = true ]; then
-        run_dir="run_pop${POP_SIZE}_place${PLACE}"
-        if [ -d "$PROJ_ROOT/serial/output/$run_dir" ]; then
-          echo "Skipping existing job for project: serial with population size: $POP_SIZE, PLACE: $PLACE"
-          continue
-        fi
+    PLACE="pack"
+    DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+    if [ "$SKIP_EXISTING" = true ]; then
+      run_dir="run_pop${POP_SIZE}"
+      if [ -d "$PROJ_ROOT/serial/output/$run_dir" ]; then
+        echo "Skipping existing job for project: serial with population size: $POP_SIZE"
+        continue
       fi
-      mkdir -p "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}"
-      if [ "$DRY_RUN" = true ]; then
-        echo "Dry run: cd \"$PROJ_ROOT/serial\" && qsub -N \"serial_pop${POP_SIZE}_place${PLACE}\" -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/out\" -e \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",PLACE=$PLACE ./run.sh"
-      else
-        cd "$PROJ_ROOT/serial" && qsub \
-          -N "serial_pop${POP_SIZE}_place${PLACE}" \
-          -l select=1:ncpus=1:mem=2gb \
-          -l walltime=${walltime} -q ${queue} \
-          -l place=${PLACE}:excl \
-          -o "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/out" \
-          -e "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}/err" \
-          -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",PLACE=$PLACE \
-          ./run.sh
-        echo "Submitted job for project: serial with population size: $POP_SIZE, PLACE: $PLACE"
-      fi
-    done
+    fi
+    mkdir -p "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}"
+    if [ "$DRY_RUN" = true ]; then
+      echo "Dry run: cd \"$PROJ_ROOT/serial\" && qsub -N \"serial_pop${POP_SIZE}\" -l select=1:ncpus=1:mem=2gb -l walltime=${walltime} -q ${queue} -l place=${PLACE}:excl -o \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/out\" -e \"$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/err\" -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET=\"$DATASET\",PLACE=$PLACE ./run.sh"
+    else
+      cd "$PROJ_ROOT/serial" && qsub \
+        -N "serial_pop${POP_SIZE}" \
+        -l select=1:ncpus=1:mem=2gb \
+        -l walltime=${walltime} -q ${queue} \
+        -l place=${PLACE}:excl \
+        -o "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/out" \
+        -e "$PROJ_ROOT/serial/output/run_pop${POP_SIZE}/err" \
+        -v NUM_VARS=$NUM_VARS,POP_SIZE=$POP_SIZE,MAX_ITERS=$MAX_ITERS,LB=$LB,UB=$UB,DATASET="$DATASET",PLACE=$PLACE \
+        ./run.sh
+      echo "Submitted job for project: serial with population size: $POP_SIZE"
+    fi
   done
 fi
 

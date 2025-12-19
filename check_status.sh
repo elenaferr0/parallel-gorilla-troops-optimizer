@@ -66,17 +66,15 @@ for PROJECT in "${PROJECTS[@]}"; do
   if [[ "$DIR_NAME" == "serial" ]]; then
     echo "Checking serial:"
     for POP_SIZE in "${POP_SIZES[@]}"; do
-      for PLACE in "${PLACEMENTS[@]}"; do
-        run_dir="$PROJ_ROOT/serial/output/run_pop${POP_SIZE}_place${PLACE}"
-        if [ ! -d "$run_dir" ]; then
-          echo "Missing: serial pop $POP_SIZE place $PLACE"
-        else
-          err_file="$run_dir/err"
-          if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-            echo "Error: serial pop $POP_SIZE place $PLACE"
-          fi
+      run_dir="$PROJ_ROOT/serial/output/run_pop${POP_SIZE}"
+      if [ ! -d "$run_dir" ]; then
+        echo "Missing: serial pop $POP_SIZE"
+      else
+        err_file="$run_dir/err"
+        if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+          echo "Error: serial pop $POP_SIZE"
         fi
-      done
+      fi
     done
   elif [[ "$DIR_NAME" == "mpi_island" ]]; then
     echo "Checking mpi_island:"

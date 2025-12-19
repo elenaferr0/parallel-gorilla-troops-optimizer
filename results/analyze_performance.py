@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""
-Performance Analysis Script for HPC GTO Project
-
-This script analyzes execution timings from various parallel implementations,
-computes speedup and efficiency metrics, and generates JSON data files and plots.
-"""
-
 import os
 import re
 import json
@@ -36,36 +29,40 @@ PROJECTS = {
     },
     "mpi_island": {
         "path": PROJECT_ROOT / "parallel" / "mpi_island" / "output",
-        "pattern": r"run_pop(\d+)_cpus(\d+)_top(\d+)",
+        "pattern": r"run_pop(\d+)_cpus(\d+)_top(\d+)_place(pack|scatter)",
         "log_file": "exec_timings_rank_{}.log",
         "is_parallel": True,
         "has_topology": True,
+        "has_placement": True,
         "name": "MPI Island Model"
     },
     "mpi_master_slave": {
         "path": PROJECT_ROOT / "parallel" / "mpi_master_slave" / "output",
-        "pattern": r"run_pop(\d+)_cpus(\d+)",
+        "pattern": r"run_pop(\d+)_cpus(\d+)_place(pack|scatter)",
         "log_file": "exec_timings_rank_{}.log",
         "is_parallel": True,
         "has_topology": False,
+        "has_placement": True,
         "name": "MPI Master-Slave"
     },
     "hybrid_island": {
         "path": PROJECT_ROOT / "parallel" / "hybrid_island" / "output",
-        "pattern": r"run_pop(\d+)_cpus(\d+)_threads(\d+)_top(\d+)",
+        "pattern": r"run_pop(\d+)_cpus(\d+)_threads(\d+)_top(\d+)_place(pack|scatter)",
         "log_file": "exec_timings_rank_{}.log",
         "is_parallel": True,
         "has_topology": True,
         "has_threads": True,
+        "has_placement": True,
         "name": "Hybrid Island Model"
     },
     "hybrid_master_slave": {
         "path": PROJECT_ROOT / "parallel" / "hybrid_master_slave" / "output",
-        "pattern": r"run_pop(\d+)_cpus(\d+)_threads(\d+)",
+        "pattern": r"run_pop(\d+)_cpus(\d+)_threads(\d+)_place(pack|scatter)",
         "log_file": "exec_timings_rank_{}.log",
         "is_parallel": True,
         "has_topology": False,
         "has_threads": True,
+        "has_placement": True,
         "name": "Hybrid Master-Slave"
     }
 }
@@ -150,27 +147,34 @@ def collect_parallel_times(project_key: str) -> Dict:
             times[pop_size] = {}
         
         if config.get("has_topology"):
-            topology = int(groups[-1])  # topology is always the last group
+            topology = int(groups[-2])  # topology is the second to last group
+            placement = groups[-1]  # placement is the last group
             if cpus not in times[pop_size]:
                 times[pop_size][cpus] = {}
-            
+            if topology not in times[pop_size][cpus]:
+                times[pop_size][cpus][topology] = {}
+
             # Count rank files to determine number of processes
             rank_files = list(run_dir.glob("exec_timings_rank_*.log"))
             num_ranks = len(rank_files)
             
             avg_time = get_parallel_avg_time(run_dir, config["log_file"], num_ranks, is_master_slave)
             if avg_time is not None:
-                times[pop_size][cpus][topology] = avg_time
+                times[pop_size][cpus][topology][placement] = avg_time
         else:
             # No topology dimension
+            placement = groups[-1]  # placement is the last group
+            if cpus not in times[pop_size]:
+                times[pop_size][cpus] = {}
+
             # Count rank files
             rank_files = list(run_dir.glob("exec_timings_rank_*.log"))
             num_ranks = len(rank_files)
-            
+
             avg_time = get_parallel_avg_time(run_dir, config["log_file"], num_ranks, is_master_slave)
             if avg_time is not None:
-                times[pop_size][cpus] = avg_time
-    
+                times[pop_size][cpus][placement] = avg_time
+
     return times
 
 
@@ -195,27 +199,35 @@ def compute_speedup_efficiency(serial_times: Dict[int, float],
                 efficiency[pop_size][cpus] = {}
                 
                 for topology in parallel_times[pop_size][cpus]:
-                    t_parallel = parallel_times[pop_size][cpus][topology]
+                    speedup[pop_size][cpus][topology] = {}
+                    efficiency[pop_size][cpus][topology] = {}
+
+                    for placement in parallel_times[pop_size][cpus][topology]:
+                        t_parallel = parallel_times[pop_size][cpus][topology][placement]
+                        s_p = t_serial / t_parallel
+                        e_p = s_p / cpus
+
+                        speedup[pop_size][cpus][topology][placement] = s_p
+                        efficiency[pop_size][cpus][topology][placement] = e_p
+            else:
+                speedup[pop_size][cpus] = {}
+                efficiency[pop_size][cpus] = {}
+
+                for placement in parallel_times[pop_size][cpus]:
+                    t_parallel = parallel_times[pop_size][cpus][placement]
                     s_p = t_serial / t_parallel
                     e_p = s_p / cpus
-                    
-                    speedup[pop_size][cpus][topology] = s_p
-                    efficiency[pop_size][cpus][topology] = e_p
-            else:
-                t_parallel = parallel_times[pop_size][cpus]
-                s_p = t_serial / t_parallel
-                e_p = s_p / cpus
-                
-                speedup[pop_size][cpus] = s_p
-                efficiency[pop_size][cpus] = e_p
-    
+
+                    speedup[pop_size][cpus][placement] = s_p
+                    efficiency[pop_size][cpus][placement] = e_p
+
     return speedup, efficiency
 
 
 def format_timings_for_typst(parallel_times: Dict, has_topology: bool) -> Dict:
     """Format timing data in the structure used in the Typst file."""
     formatted = {}
-    
+
     if has_topology:
         # Separate by topology
         for topology in [0, 1]:
@@ -225,58 +237,58 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool) -> Dict:
             for cpus in CPU_COUNTS:
                 formatted[top_name][str(cpus)] = {}
                 for pop_size in PROBLEM_SIZES:
-                    if pop_size in parallel_times and cpus in parallel_times[pop_size]:
-                        if topology in parallel_times[pop_size][cpus]:
-                            time = parallel_times[pop_size][cpus][topology]
-                            formatted[top_name][str(cpus)][str(pop_size)] = round(time, 2)
-                        else:
-                            formatted[top_name][str(cpus)][str(pop_size)] = 0
+                    if pop_size in parallel_times and cpus in parallel_times[pop_size] and topology in parallel_times[pop_size][cpus]:
+                        times = parallel_times[pop_size][cpus][topology]
+                        formatted[top_name][str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
                     else:
-                        formatted[top_name][str(cpus)][str(pop_size)] = 0
+                        formatted[top_name][str(cpus)][str(pop_size)] = {}
     else:
         # No topology dimension
         for cpus in CPU_COUNTS:
             formatted[str(cpus)] = {}
             for pop_size in PROBLEM_SIZES:
                 if pop_size in parallel_times and cpus in parallel_times[pop_size]:
-                    time = parallel_times[pop_size][cpus]
-                    formatted[str(cpus)][str(pop_size)] = round(time, 2)
+                    times = parallel_times[pop_size][cpus]
+                    formatted[str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
                 else:
-                    formatted[str(cpus)][str(pop_size)] = 0
-    
+                    formatted[str(cpus)][str(pop_size)] = {}
+
     return formatted
 
 
 def plot_speedup(speedup: Dict, project_name: str, topology: int = None):
     """Plot speedup for different problem sizes."""
     plt.figure(figsize=(10, 6))
-    
+
     for pop_size in PROBLEM_SIZES:
         if pop_size not in speedup:
             continue
         
-        cpus_list = []
-        speedup_list = []
-        
-        for cpus in sorted(speedup[pop_size].keys()):
-            if topology is not None:
-                if topology in speedup[pop_size][cpus]:
-                    cpus_list.append(cpus)
-                    speedup_list.append(speedup[pop_size][cpus][topology])
-            else:
-                cpus_list.append(cpus)
-                speedup_list.append(speedup[pop_size][cpus])
-        
-        if cpus_list:
-            plt.plot(cpus_list, speedup_list, marker='o', label=f'Size {pop_size}')
-    
+        for placement in ["pack", "scatter"]:
+            cpus_list = []
+            speedup_list = []
+
+            for cpus in sorted(speedup[pop_size].keys()):
+                if topology is not None:
+                    if topology in speedup[pop_size][cpus] and placement in speedup[pop_size][cpus][topology]:
+                        cpus_list.append(cpus)
+                        speedup_list.append(speedup[pop_size][cpus][topology][placement])
+                else:
+                    if placement in speedup[pop_size][cpus]:
+                        cpus_list.append(cpus)
+                        speedup_list.append(speedup[pop_size][cpus][placement])
+
+            if cpus_list:
+                label = f'Size {pop_size} ({placement})'
+                plt.plot(cpus_list, speedup_list, marker='o', label=label)
+
     # Add ideal speedup line
     max_cpus = max(CPU_COUNTS)
     plt.plot([1, max_cpus], [1, max_cpus], 'k--', label='Ideal', alpha=0.5)
-    
+
     plt.xlabel('Number of CPUs')
     plt.ylabel('Speedup')
-    plt.title(f'{project_name} - Speedup' + 
+    plt.title(f'{project_name} - Speedup' +
               (f' ({TOPOLOGY_NAMES[topology].capitalize()})' if topology is not None else ''))
     plt.legend()
     plt.grid(True, alpha=0.3)
@@ -310,21 +322,24 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None):
         if pop_size not in efficiency:
             continue
         
-        cpus_list = []
-        efficiency_list = []
-        
-        for cpus in sorted(efficiency[pop_size].keys()):
-            if topology is not None:
-                if topology in efficiency[pop_size][cpus]:
-                    cpus_list.append(cpus)
-                    efficiency_list.append(efficiency[pop_size][cpus][topology])
-            else:
-                cpus_list.append(cpus)
-                efficiency_list.append(efficiency[pop_size][cpus])
+        for placement in ["pack", "scatter"]:
+            cpus_list = []
+            efficiency_list = []
 
-        if cpus_list:
-            plt.plot(cpus_list, efficiency_list, marker='o', label=f'Size {pop_size}')
-    
+            for cpus in sorted(efficiency[pop_size].keys()):
+                if topology is not None:
+                    if topology in efficiency[pop_size][cpus] and placement in efficiency[pop_size][cpus][topology]:
+                        cpus_list.append(cpus)
+                        efficiency_list.append(efficiency[pop_size][cpus][topology][placement])
+                else:
+                    if placement in efficiency[pop_size][cpus]:
+                        cpus_list.append(cpus)
+                        efficiency_list.append(efficiency[pop_size][cpus][placement])
+
+            if cpus_list:
+                label = f'Size {pop_size} ({placement})'
+                plt.plot(cpus_list, efficiency_list, marker='o', label=label)
+
     # Add ideal efficiency line (1.0)
     plt.axhline(y=1.0, color='k', linestyle='--', label='Ideal', alpha=0.5)
 
@@ -364,21 +379,24 @@ def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int =
         if pop_size not in efficiency:
             continue
         
-        cpus_list = []
-        efficiency_list = []
-        
-        for cpus in sorted(efficiency[pop_size].keys()):
-            if topology is not None:
-                if topology in efficiency[pop_size][cpus]:
-                    cpus_list.append(cpus)
-                    efficiency_list.append(efficiency[pop_size][cpus][topology])
-            else:
-                cpus_list.append(cpus)
-                efficiency_list.append(efficiency[pop_size][cpus])
+        for placement in ["pack", "scatter"]:
+            cpus_list = []
+            efficiency_list = []
 
-        if cpus_list:
-            plt.plot(cpus_list, efficiency_list, marker='o', label=f'Size {pop_size}')
-    
+            for cpus in sorted(efficiency[pop_size].keys()):
+                if topology is not None:
+                    if topology in efficiency[pop_size][cpus] and placement in efficiency[pop_size][cpus][topology]:
+                        cpus_list.append(cpus)
+                        efficiency_list.append(efficiency[pop_size][cpus][topology][placement])
+                else:
+                    if placement in efficiency[pop_size][cpus]:
+                        cpus_list.append(cpus)
+                        efficiency_list.append(efficiency[pop_size][cpus][placement])
+
+            if cpus_list:
+                label = f'Size {pop_size} ({placement})'
+                plt.plot(cpus_list, efficiency_list, marker='o', label=label)
+
     plt.xlabel('Number of CPUs')
     plt.ylabel('Efficiency')
     plt.title(f'{project_name} - Strong Scalability' +
@@ -428,22 +446,25 @@ def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = N
     plt.figure(figsize=(10, 6))
     
     for series_name, configs in series_configs.items():
-        steps = []
-        efficiency_values = []
-        
-        for i, (cpus, pop_size) in enumerate(configs, 1):
-            if pop_size in efficiency and cpus in efficiency[pop_size]:
-                if topology is not None:
-                    if topology in efficiency[pop_size][cpus]:
-                        steps.append(i)
-                        efficiency_values.append(efficiency[pop_size][cpus][topology])
-                else:
-                    steps.append(i)
-                    efficiency_values.append(efficiency[pop_size][cpus])
+        for placement in ["pack", "scatter"]:
+            steps = []
+            efficiency_values = []
 
-        if steps:
-            plt.plot(steps, efficiency_values, marker='o', label=f'Series {series_name}')
-    
+            for i, (cpus, pop_size) in enumerate(configs, 1):
+                if pop_size in efficiency and cpus in efficiency[pop_size]:
+                    if topology is not None:
+                        if topology in efficiency[pop_size][cpus] and placement in efficiency[pop_size][cpus][topology]:
+                            steps.append(i)
+                            efficiency_values.append(efficiency[pop_size][cpus][topology][placement])
+                    else:
+                        if placement in efficiency[pop_size][cpus]:
+                            steps.append(i)
+                            efficiency_values.append(efficiency[pop_size][cpus][placement])
+
+            if steps:
+                label = f'Series {series_name} ({placement})'
+                plt.plot(steps, efficiency_values, marker='o', label=label)
+
     plt.xlabel('Step')
     plt.ylabel('Efficiency')
     plt.title(f'{project_name} - Weak Scalability' +
@@ -593,4 +614,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+
 
