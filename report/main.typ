@@ -1,10 +1,15 @@
 #import "@preview/charged-ieee:0.1.4": ieee
 
+#import "@preview/algorithmic:1.0.7"
+#import algorithmic: algorithm-figure, style-algorithm
+
+// Set page numbering must be applied before ieee is shown to prevent place from making the text jump to the next page.
+#set page(numbering: "1")
 
 #show: ieee.with(
   title: [
-    Parallel Gorilla Troops Optimizer #linebreak()
-    #text(link("https://github.com/HFR1994/hpc_unitn"), size: 12pt)
+    Parallel Gorilla Troops Optimizer: A Comparative Approach #linebreak()
+    #text([TO BE MADE PUBLIC: #link("https://github.com/HFR1994/hpc_unitn")], red, size: 12pt)
   ],
   abstract: [
     Abstract
@@ -13,21 +18,48 @@
     (
       name: "Elena Ferro",
       organization: [Student ID 266140],
-      email: "elena.ferro@studenti.unitn.it"
+      email: "elena.ferro@studenti.unitn.it",
     ),
     (
       name: "Héctor Carlos Flores Reynoso",
       organization: [Student ID #text("TODO", red)],
-      email: "hector.floresreynoso@studenti.unitn.it"
+      email: "hector.floresreynoso@studenti.unitn.it",
     ),
   ),
   bibliography: bibliography("refs.bib"),
   figure-supplement: [Fig.],
 )
 
+#show math.equation.where(block: true): set block(spacing: 1.25em)
+#set math.equation(supplement: [Eq.])
+
+#show: style-algorithm.with(
+  breakable: false,
+  placement: auto,
+)
+
+// Table styles
+#show table.cell.where(x: 0): strong
+#show table.cell.where(y: 0): strong
+#show table.cell.where(x: 0, y: 0): smallcaps
+
+// Set table alternating row colors and frame
+#let frame(stroke) = (x, y) => (
+  left: if x > 0 { 0pt } else { stroke },
+  right: stroke,
+  top: if y < 2 { stroke } else { 0pt },
+  bottom: stroke,
+)
+#set table(
+  fill: (_, y) => if calc.odd(y) { rgb("#f1f1f1") },
+  stroke: frame(0.5pt + black),
+)
+
+
 #include "glossary.typ"
 
 #include "sections/introduction.typ"
+#include "sections/background.typ"
 #include "sections/parallel_design.typ"
 #include "sections/implementation.typ"
 #include "sections/performance_and_scalability_analysis.typ"
