@@ -6,7 +6,7 @@
 // Compute send counts and displacements for MPI_Scatterv
 // Handles unequal distribution when population size is not divisible by number of processes
 void compute_scatter_info(int pop_size, int variables_no, int mpi_size,
-                          int *send_counts, int *displs, int n_threads);
+                          int *send_counts, int *displs);
 
 // Calculate subpopulation size for a specific rank
 int compute_subpop_size(int global_pop_size, int mpi_rank, int mpi_size);

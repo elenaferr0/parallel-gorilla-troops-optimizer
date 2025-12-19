@@ -15,6 +15,6 @@
 //  - exec_timings: buffer to record execution timings
 void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, int mpi_size,
                int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback,
-               double *silverback_score, double *exec_timings, int n_threads);
+               double *silverback_score, double *exec_timings);
 
 #endif //PARALLEL_MPI_MASTER_SLAVE_SLAVE_H
