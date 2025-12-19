@@ -27,6 +27,20 @@ HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2" "64 1")
 
 PLACEMENTS=("pack" "scatter")
 
+# Color definitions
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'  # No Color
+
+# Disable colors if not outputting to a terminal
+if [ ! -t 1 ]; then
+  RED=''
+  YELLOW=''
+  CYAN=''
+  NC=''
+fi
+
 # Parse command-line options
 PROJECT_FILTER=""
 while getopts "p:" opt; do
@@ -51,7 +65,7 @@ if [ -n "$PROJECT_FILTER" ]; then
   for PROJECT in "${PROJECTS[@]}"; do
     DIR_NAME=$(basename "$PROJECT")
     if [[ "$DIR_NAME" == *"$PROJECT_FILTER"* ]]; then
-      FILTERED_PROJECTS+=("$PROJECT")
+      FILTERED_PROJECTs+=("$PROJECT")
     fi
   done
   PROJECTS=("${FILTERED_PROJECTS[@]}")
@@ -68,14 +82,14 @@ for PROJECT in "${PROJECTS[@]}"; do
     for POP_SIZE in "${POP_SIZES[@]}"; do
       run_dir="$PROJ_ROOT/serial/output/run_pop${POP_SIZE}"
       if [ ! -d "$run_dir" ]; then
-        echo "Missing: serial pop $POP_SIZE"
+        echo "${YELLOW}Missing: serial pop $POP_SIZE${NC}"
       else
         err_file="$run_dir/err"
         if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-          echo "Error: serial pop $POP_SIZE"
+          echo "${RED}Error: serial pop $POP_SIZE${NC}"
         fi
         if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-          echo "Missing timings: serial pop $POP_SIZE"
+          echo "${CYAN}Missing timings: serial pop $POP_SIZE${NC}"
         fi
       fi
     done
@@ -87,14 +101,14 @@ for PROJECT in "${PROJECTS[@]}"; do
           for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
             run_dir="$PROJ_ROOT/parallel/mpi_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
             if [ ! -d "$run_dir" ]; then
-              echo "Missing: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
+              echo "${YELLOW}Missing: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE${NC}"
             else
               err_file="$run_dir/err"
               if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                echo "Error: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
+                echo "${RED}Error: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE${NC}"
               fi
               if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-                echo "Missing timings: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
+                echo "${CYAN}Missing timings: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE${NC}"
               fi
             fi
           done
@@ -111,14 +125,14 @@ for PROJECT in "${PROJECTS[@]}"; do
           fi
           run_dir="$PROJ_ROOT/parallel/mpi_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
           if [ ! -d "$run_dir" ]; then
-            echo "Missing: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
+            echo "${YELLOW}Missing: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE${NC}"
           else
             err_file="$run_dir/err"
             if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-              echo "Error: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
+              echo "${RED}Error: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE${NC}"
             fi
             if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-              echo "Missing timings: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
+              echo "${CYAN}Missing timings: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE${NC}"
             fi
           fi
         done
@@ -133,14 +147,14 @@ for PROJECT in "${PROJECTS[@]}"; do
             IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
             run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
             if [ ! -d "$run_dir" ]; then
-              echo "Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+              echo "${YELLOW}Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
             else
               err_file="$run_dir/err"
               if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                echo "Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+                echo "${RED}Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
               fi
               if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-                echo "Missing timings: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+                echo "${CYAN}Missing timings: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
               fi
             fi
           done
@@ -155,14 +169,14 @@ for PROJECT in "${PROJECTS[@]}"; do
           IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
           run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_place${PLACE}"
           if [ ! -d "$run_dir" ]; then
-            echo "Missing: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+            echo "${YELLOW}Missing: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
           else
             err_file="$run_dir/err"
             if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-              echo "Error: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+              echo "${RED}Error: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
             fi
             if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-              echo "Missing timings: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+              echo "${CYAN}Missing timings: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
             fi
           fi
         done
