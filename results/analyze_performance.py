@@ -282,7 +282,7 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool, cpu_count
     return formatted
 
 
-def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None):
+def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None, project_key: str = None):
     """Plot speedup for different problem sizes."""
     if cpu_counts is None:
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
@@ -333,7 +333,10 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
         filename += f"-{TOPOLOGY_NAMES[topology]}"
     
     # Create project-specific directory
-    project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
+    if project_key is not None:
+        project_dir = PLOTS_DIR / project_key
+    else:
+        project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
     project_dir.mkdir(exist_ok=True)
 
     plt.savefig(project_dir / f"{filename}.png", dpi=300, bbox_inches='tight')
@@ -342,7 +345,7 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
     return filename
 
 
-def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None):
+def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None, project_key: str = None):
     """Plot efficiency for different problem sizes."""
     if cpu_counts is None:
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
@@ -392,7 +395,10 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
         filename += f"-{TOPOLOGY_NAMES[topology]}"
     
     # Create project-specific directory
-    project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
+    if project_key is not None:
+        project_dir = PLOTS_DIR / project_key
+    else:
+        project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
     project_dir.mkdir(exist_ok=True)
 
     plt.savefig(project_dir / f"{filename}.png", dpi=300, bbox_inches='tight')
@@ -401,7 +407,7 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
     return filename
 
 
-def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None):
+def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None, project_key: str = None):
     """Plot strong scalability (efficiency vs CPUs for each problem size)."""
     if cpu_counts is None:
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
@@ -448,7 +454,10 @@ def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int =
         filename += f"-{TOPOLOGY_NAMES[topology]}"
     
     # Create project-specific directory
-    project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
+    if project_key is not None:
+        project_dir = PLOTS_DIR / project_key
+    else:
+        project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
     project_dir.mkdir(exist_ok=True)
 
     plt.savefig(project_dir / f"{filename}.png", dpi=300, bbox_inches='tight')
@@ -457,7 +466,7 @@ def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int =
     return filename
 
 
-def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = None):
+def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = None, project_key: str = None):
     """
     Plot weak scalability with series A, B, C, D.
     Each series scales CPUs and problem size proportionally.
@@ -511,7 +520,10 @@ def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = N
         filename += f"-{TOPOLOGY_NAMES[topology]}"
     
     # Create project-specific directory
-    project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
+    if project_key is not None:
+        project_dir = PLOTS_DIR / project_key
+    else:
+        project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
     project_dir.mkdir(exist_ok=True)
 
     plt.savefig(project_dir / f"{filename}.png", dpi=300, bbox_inches='tight')
@@ -582,11 +594,11 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
             print(f"  ✓ Saved {efficiency_file.relative_to(OUTPUT_DIR)}")
 
             # Generate plots
-            plot_speedup(speedup_top, project_name, topology, config["cpu_counts"])
-            plot_efficiency(efficiency_top, project_name, topology, config["cpu_counts"])
-            plot_strong_scalability(efficiency_top, project_name, topology, config["cpu_counts"])
-            plot_weak_scalability(efficiency_top, project_name, topology)
-            
+            plot_speedup(speedup_top, project_name, topology, config["cpu_counts"], project_key)
+            plot_efficiency(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
+            plot_strong_scalability(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
+            plot_weak_scalability(efficiency_top, project_name, topology, project_key)
+
             print(f"  ✓ Generated all plots for {top_name} topology")
     else:
         # No topology dimension
@@ -603,11 +615,11 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
         print(f"✓ Saved {efficiency_file.relative_to(OUTPUT_DIR)}")
 
         # Generate plots
-        plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"])
-        plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"])
-        plot_strong_scalability(efficiency, project_name, cpu_counts=config["cpu_counts"])
-        plot_weak_scalability(efficiency, project_name)
-        
+        plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+        plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+        plot_strong_scalability(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+        plot_weak_scalability(efficiency, project_name, project_key=project_key)
+
         print(f"✓ Generated all plots")
 
 
