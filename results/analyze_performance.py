@@ -25,7 +25,8 @@ PROJECTS = {
         "path": PROJECT_ROOT / "serial" / "output",
         "pattern": r"run_pop(\d+)",
         "log_file": "exec_timings.log",
-        "is_parallel": False
+        "is_parallel": False,
+        "cpu_counts": [1]
     },
     "mpi_island": {
         "path": PROJECT_ROOT / "parallel" / "mpi_island" / "output",
@@ -34,7 +35,8 @@ PROJECTS = {
         "is_parallel": True,
         "has_topology": True,
         "has_placement": True,
-        "name": "MPI Island Model"
+        "name": "MPI Island Model",
+        "cpu_counts": [1, 2, 4, 8, 16, 32, 64]
     },
     "mpi_master_slave": {
         "path": PROJECT_ROOT / "parallel" / "mpi_master_slave" / "output",
@@ -43,7 +45,8 @@ PROJECTS = {
         "is_parallel": True,
         "has_topology": False,
         "has_placement": True,
-        "name": "MPI Master-Slave"
+        "name": "MPI Master-Slave",
+        "cpu_counts": [2, 4, 8, 16, 32, 64, 128]
     },
     "hybrid_island": {
         "path": PROJECT_ROOT / "parallel" / "hybrid_island" / "output",
@@ -53,7 +56,8 @@ PROJECTS = {
         "has_topology": True,
         "has_threads": True,
         "has_placement": True,
-        "name": "Hybrid Island Model"
+        "name": "Hybrid Island Model",
+        "cpu_counts": [1, 2, 4, 8, 16, 32, 64]
     },
     "hybrid_master_slave": {
         "path": PROJECT_ROOT / "parallel" / "hybrid_master_slave" / "output",
@@ -63,13 +67,13 @@ PROJECTS = {
         "has_topology": False,
         "has_threads": True,
         "has_placement": True,
-        "name": "Hybrid Master-Slave"
+        "name": "Hybrid Master-Slave",
+        "cpu_counts": [2, 4, 8, 16, 32, 64, 128]
     }
 }
 
 TOPOLOGY_NAMES = {0: "ring", 1: "hypercube"}
 PROBLEM_SIZES = [256, 512, 1024]
-CPU_COUNTS = [1, 2, 4, 8, 16, 32, 64]
 
 
 def parse_timing_file(filepath: Path) -> float:
@@ -120,7 +124,7 @@ def collect_serial_times() -> Dict[int, float]:
             time = parse_timing_file(log_file)
             if time is not None:
                 serial_times[pop_size] = time
-    
+
     return serial_times
 
 
@@ -224,7 +228,7 @@ def compute_speedup_efficiency(serial_times: Dict[int, float],
     return speedup, efficiency
 
 
-def format_timings_for_typst(parallel_times: Dict, has_topology: bool) -> Dict:
+def format_timings_for_typst(parallel_times: Dict, has_topology: bool, cpu_counts: List[int]) -> Dict:
     """Format timing data in the structure used in the Typst file."""
     formatted = {}
 
@@ -234,7 +238,7 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool) -> Dict:
             top_name = TOPOLOGY_NAMES[topology]
             formatted[top_name] = {}
             
-            for cpus in CPU_COUNTS:
+            for cpus in cpu_counts:
                 formatted[top_name][str(cpus)] = {}
                 for pop_size in PROBLEM_SIZES:
                     if pop_size in parallel_times and cpus in parallel_times[pop_size] and topology in parallel_times[pop_size][cpus]:
@@ -244,7 +248,7 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool) -> Dict:
                         formatted[top_name][str(cpus)][str(pop_size)] = {}
     else:
         # No topology dimension
-        for cpus in CPU_COUNTS:
+        for cpus in cpu_counts:
             formatted[str(cpus)] = {}
             for pop_size in PROBLEM_SIZES:
                 if pop_size in parallel_times and cpus in parallel_times[pop_size]:
@@ -256,8 +260,10 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool) -> Dict:
     return formatted
 
 
-def plot_speedup(speedup: Dict, project_name: str, topology: int = None):
+def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None):
     """Plot speedup for different problem sizes."""
+    if cpu_counts is None:
+        cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
     plt.figure(figsize=(10, 6))
 
     for pop_size in PROBLEM_SIZES:
@@ -283,7 +289,7 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None):
                 plt.plot(cpus_list, speedup_list, marker='o', label=label)
 
     # Add ideal speedup line
-    max_cpus = max(CPU_COUNTS)
+    max_cpus = max(cpu_counts)
     plt.plot([1, max_cpus], [1, max_cpus], 'k--', label='Ideal', alpha=0.5)
 
     plt.xlabel('Number of CPUs')
@@ -296,8 +302,8 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None):
 
     # Set x-axis ticks to show actual CPU numbers
     ax = plt.gca()
-    ax.set_xticks(CPU_COUNTS)
-    ax.set_xticklabels([str(c) for c in CPU_COUNTS])
+    ax.set_xticks(cpu_counts)
+    ax.set_xticklabels([str(c) for c in cpu_counts])
 
     # Save plot
     filename = f"{project_name.lower().replace(' ', '-')}-speedup"
@@ -314,8 +320,10 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None):
     return filename
 
 
-def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None):
+def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None):
     """Plot efficiency for different problem sizes."""
+    if cpu_counts is None:
+        cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
     plt.figure(figsize=(10, 6))
     
     for pop_size in PROBLEM_SIZES:
@@ -353,8 +361,8 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None):
     
     # Set x-axis ticks to show actual CPU numbers
     ax = plt.gca()
-    ax.set_xticks(CPU_COUNTS)
-    ax.set_xticklabels([str(c) for c in CPU_COUNTS])
+    ax.set_xticks(cpu_counts)
+    ax.set_xticklabels([str(c) for c in cpu_counts])
 
     # Save plot
     filename = f"{project_name.lower().replace(' ', '-')}-efficiency"
@@ -371,8 +379,10 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None):
     return filename
 
 
-def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int = None):
+def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None):
     """Plot strong scalability (efficiency vs CPUs for each problem size)."""
+    if cpu_counts is None:
+        cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
     plt.figure(figsize=(10, 6))
     
     for pop_size in PROBLEM_SIZES:
@@ -407,8 +417,8 @@ def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int =
     
     # Set x-axis ticks to show actual CPU numbers
     ax = plt.gca()
-    ax.set_xticks(CPU_COUNTS)
-    ax.set_xticklabels([str(c) for c in CPU_COUNTS])
+    ax.set_xticks(cpu_counts)
+    ax.set_xticklabels([str(c) for c in cpu_counts])
 
     # Save plot
     filename = f"{project_name.lower().replace(' ', '-')}-strong-scalability"
@@ -503,8 +513,8 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
     parallel_times = collect_parallel_times(project_key)
     
     # Format timings for Typst
-    formatted_timings = format_timings_for_typst(parallel_times, has_topology)
-    
+    formatted_timings = format_timings_for_typst(parallel_times, has_topology, config["cpu_counts"])
+
     # Create project-specific data directory
     project_data_dir = DATA_DIR / project_key
     project_data_dir.mkdir(exist_ok=True)
@@ -550,9 +560,9 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
             print(f"  ✓ Saved {efficiency_file.relative_to(OUTPUT_DIR)}")
 
             # Generate plots
-            plot_speedup(speedup_top, project_name, topology)
-            plot_efficiency(efficiency_top, project_name, topology)
-            plot_strong_scalability(efficiency_top, project_name, topology)
+            plot_speedup(speedup_top, project_name, topology, config["cpu_counts"])
+            plot_efficiency(efficiency_top, project_name, topology, config["cpu_counts"])
+            plot_strong_scalability(efficiency_top, project_name, topology, config["cpu_counts"])
             plot_weak_scalability(efficiency_top, project_name, topology)
             
             print(f"  ✓ Generated all plots for {top_name} topology")
@@ -571,9 +581,9 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
         print(f"✓ Saved {efficiency_file.relative_to(OUTPUT_DIR)}")
 
         # Generate plots
-        plot_speedup(speedup, project_name)
-        plot_efficiency(efficiency, project_name)
-        plot_strong_scalability(efficiency, project_name)
+        plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"])
+        plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"])
+        plot_strong_scalability(efficiency, project_name, cpu_counts=config["cpu_counts"])
         plot_weak_scalability(efficiency, project_name)
         
         print(f"✓ Generated all plots")
@@ -614,8 +624,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-
 
