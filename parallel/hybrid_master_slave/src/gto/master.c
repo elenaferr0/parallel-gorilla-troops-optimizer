@@ -67,7 +67,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         return;
     }
 
-    compute_scatter_info(pop_size, variables_no, mpi_size, send_counts, displs);
+    compute_scatter_info(pop_size, variables_no, mpi_size, send_counts, displs, n_threads);
 
     // Prepare gather info (only positions and fitness, no silverback)
     int *gather_counts = (int *) malloc(mpi_size * sizeof(int));
