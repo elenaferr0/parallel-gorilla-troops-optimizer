@@ -16,7 +16,7 @@ PLACE=${PLACE:-"pack"}
 # Resolve script directory (so the script can be run from anywhere)
 BINARY="$PROJ_ROOT/bin/gto_serial"
 
-CONFIG_NAME="run_pop${POP_SIZE}_place${PLACE}"
+CONFIG_NAME="run_pop${POP_SIZE}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/serial/output"}
