@@ -288,11 +288,11 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
     plt.figure(figsize=(10, 6))
 
-    for pop_size in PROBLEM_SIZES:
-        if pop_size not in speedup:
-            continue
-        
-        for placement in ["pack", "scatter"]:
+    for placement in ["pack", "scatter"]:
+        for pop_size in PROBLEM_SIZES:
+            if pop_size not in speedup:
+                continue
+
             cpus_list = []
             speedup_list = []
 
