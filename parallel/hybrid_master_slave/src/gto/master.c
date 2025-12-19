@@ -35,6 +35,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         free(pop_fit);
         free(mean_GX);
         CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
+        return;
     }
 
     initialization(X, pop_size, variables_no, params->dataset_path);
@@ -63,6 +64,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         free(send_counts);
         free(displs);
         CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
+        return;
     }
 
     compute_scatter_info(pop_size, variables_no, mpi_size, send_counts, displs);
@@ -81,6 +83,7 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         free(gather_counts);
         free(gather_displs);
         CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
+        return;
     }
 
     int gather_total_size = 0;
