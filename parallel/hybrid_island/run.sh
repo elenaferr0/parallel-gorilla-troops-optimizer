@@ -17,17 +17,16 @@ DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 TOPOLOGY=${TOPOLOGY:-0}
 PLACE=${PLACE:-"pack"}
 
+N_THREADS=${N_THREADS:-8}
+N_PROCESSORS=${N_PROCESSORS:-2}
+
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}
-OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
-export OMP_NESTED
 export OMP_NUM_THREADS
 export OMP_PROC_BIND=true
 export OMP_PLACES=cores
 
-N_PROCESSORS=${N_PROCESSORS:-2}
-
-CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}_top${TOPOLOGY}_place${PLACE}"
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
 
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_island/output"}
@@ -46,5 +45,5 @@ mpirun.actual \
   -env OMP_PROC_BIND $OMP_PROC_BIND \
   -env OMP_PLACES $OMP_PLACES \
   -env OMP_NESTED $OMP_NESTED \
-  -env OMP_NUM_THREADS $OMP_NUM_THREADS \
+  -env OMP_NUM_THREADS $N_THREADS \
   "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"

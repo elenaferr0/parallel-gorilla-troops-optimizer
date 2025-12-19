@@ -15,16 +15,16 @@ UB=${UB:-100}
 DATASET=${DATASET:-"$PROJ_ROOT/dataset/random-50-100.csv"}
 PLACE=${PLACE:-"pack"}
 
+N_THREADS=${N_THREADS:-8}
+N_PROCESSORS=${N_PROCESSORS:-2}
+
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
 export OMP_PROC_BIND=true
 export OMP_PLACES=cores
 
-N_PROCESSORS=${N_PROCESSORS:-2}
-
-CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${OMP_NUM_THREADS}_place${PLACE}"
-
+CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${N_THREADS}_place${PLACE}"
 # directory for all outputs of this run
 OUTPUT_DIR=${OUTPUT_DIR:-"$PROJ_ROOT/parallel/hybrid_master_slave/output"}
 CONFIG_DIR="$OUTPUT_DIR/$CONFIG_NAME"
@@ -42,5 +42,5 @@ mpirun.actual \
   -env OMP_PROC_BIND $OMP_PROC_BIND \
   -env OMP_PLACES $OMP_PLACES \
   -env OMP_NESTED $OMP_NESTED \
-  -env OMP_NUM_THREADS $OMP_NUM_THREADS \
+  -env OMP_NUM_THREADS $N_THREADS \
   "$PROJ_ROOT/bin/gto_hybrid_master_slave" "$DATASET" $NUM_VARS $POP_SIZE $MAX_ITERS $LB $UB "$CONFIG_DIR"
