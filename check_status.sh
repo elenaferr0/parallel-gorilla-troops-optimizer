@@ -74,6 +74,9 @@ for PROJECT in "${PROJECTS[@]}"; do
         if [ -f "$err_file" ] && [ -s "$err_file" ]; then
           echo "Error: serial pop $POP_SIZE"
         fi
+        if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+          echo "Missing timings: serial pop $POP_SIZE"
+        fi
       fi
     done
   elif [[ "$DIR_NAME" == "mpi_island" ]]; then
@@ -89,6 +92,9 @@ for PROJECT in "${PROJECTS[@]}"; do
               err_file="$run_dir/err"
               if [ -f "$err_file" ] && [ -s "$err_file" ]; then
                 echo "Error: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
+              fi
+              if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+                echo "Missing timings: mpi_island pop $POP_SIZE top $TOPOLOGY cpus $N_PROCESSOR place $PLACE"
               fi
             fi
           done
@@ -111,6 +117,9 @@ for PROJECT in "${PROJECTS[@]}"; do
             if [ -f "$err_file" ] && [ -s "$err_file" ]; then
               echo "Error: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
             fi
+            if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+              echo "Missing timings: mpi_master_slave pop $POP_SIZE cpus $N_PROCESSOR place $PLACE"
+            fi
           fi
         done
       done
@@ -130,6 +139,9 @@ for PROJECT in "${PROJECTS[@]}"; do
               if [ -f "$err_file" ] && [ -s "$err_file" ]; then
                 echo "Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
               fi
+              if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+                echo "Missing timings: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+              fi
             fi
           done
         done
@@ -148,6 +160,9 @@ for PROJECT in "${PROJECTS[@]}"; do
             err_file="$run_dir/err"
             if [ -f "$err_file" ] && [ -s "$err_file" ]; then
               echo "Error: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
+            fi
+            if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+              echo "Missing timings: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE"
             fi
           fi
         done
