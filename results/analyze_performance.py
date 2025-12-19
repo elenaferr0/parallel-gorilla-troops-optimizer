@@ -75,6 +75,28 @@ PROJECTS = {
 TOPOLOGY_NAMES = {0: "ring", 1: "hypercube"}
 PROBLEM_SIZES = [256, 512, 1024]
 
+# Define colors for placements and sizes (using matplotlib tab10 palette)
+PLACEMENT_SIZE_COLORS = {
+    ("pack", 256): "#1f77b4",  # blue
+    ("pack", 512): "#aec7e8",  # light blue
+    ("pack", 1024): "#17becf", # cyan
+    ("scatter", 256): "#d62728", # red
+    ("scatter", 512): "#ff9896", # light red
+    ("scatter", 1024): "#9467bd" # purple
+}
+
+# Define colors for weak scalability series (distinct colors)
+WEAK_COLORS = {
+    ('A', 'pack'): '#1f77b4',  # blue
+    ('A', 'scatter'): '#d62728', # red
+    ('B', 'pack'): '#aec7e8',  # light blue
+    ('B', 'scatter'): '#ff9896', # light red
+    ('C', 'pack'): '#17becf',  # cyan
+    ('C', 'scatter'): '#9467bd', # purple
+    ('D', 'pack'): '#ff7f0e',  # orange
+    ('D', 'scatter'): '#e377c2'  # pink
+}
+
 
 def parse_timing_file(filepath: Path) -> float:
     """Parse computation_time from a timing log file."""
@@ -286,7 +308,7 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
 
             if cpus_list:
                 label = f'Size {pop_size} ({placement})'
-                plt.plot(cpus_list, speedup_list, marker='o', label=label)
+                plt.plot(cpus_list, speedup_list, marker='o', label=label, color=PLACEMENT_SIZE_COLORS[(placement, pop_size)])
 
     # Add ideal speedup line
     max_cpus = max(cpu_counts)
@@ -298,7 +320,7 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
               (f' ({TOPOLOGY_NAMES[topology].capitalize()})' if topology is not None else ''))
     plt.legend()
     plt.grid(True, alpha=0.3)
-    plt.xscale('log', base=2)
+    # plt.xscale('log', base=2)  # Removed log scale for speedup
 
     # Set x-axis ticks to show actual CPU numbers
     ax = plt.gca()
@@ -326,11 +348,11 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
     plt.figure(figsize=(10, 6))
     
-    for pop_size in PROBLEM_SIZES:
-        if pop_size not in efficiency:
-            continue
-        
-        for placement in ["pack", "scatter"]:
+    for placement in ["pack", "scatter"]:
+        for pop_size in PROBLEM_SIZES:
+            if pop_size not in efficiency:
+                continue
+
             cpus_list = []
             efficiency_list = []
 
@@ -346,7 +368,7 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
 
             if cpus_list:
                 label = f'Size {pop_size} ({placement})'
-                plt.plot(cpus_list, efficiency_list, marker='o', label=label)
+                plt.plot(cpus_list, efficiency_list, marker='o', label=label, color=PLACEMENT_SIZE_COLORS[(placement, pop_size)])
 
     # Add ideal efficiency line (1.0)
     plt.axhline(y=1.0, color='k', linestyle='--', label='Ideal', alpha=0.5)
@@ -385,11 +407,11 @@ def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int =
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
     plt.figure(figsize=(10, 6))
     
-    for pop_size in PROBLEM_SIZES:
-        if pop_size not in efficiency:
-            continue
-        
-        for placement in ["pack", "scatter"]:
+    for placement in ["pack", "scatter"]:
+        for pop_size in PROBLEM_SIZES:
+            if pop_size not in efficiency:
+                continue
+
             cpus_list = []
             efficiency_list = []
 
@@ -405,7 +427,7 @@ def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int =
 
             if cpus_list:
                 label = f'Size {pop_size} ({placement})'
-                plt.plot(cpus_list, efficiency_list, marker='o', label=label)
+                plt.plot(cpus_list, efficiency_list, marker='o', label=label, color=PLACEMENT_SIZE_COLORS[(placement, pop_size)])
 
     plt.xlabel('Number of CPUs')
     plt.ylabel('Efficiency')
@@ -456,7 +478,7 @@ def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = N
     plt.figure(figsize=(10, 6))
     
     for series_name, configs in series_configs.items():
-        for placement in ["pack", "scatter"]:
+        for placement in ["scatter", "pack"]:
             steps = []
             efficiency_values = []
 
@@ -473,7 +495,7 @@ def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = N
 
             if steps:
                 label = f'Series {series_name} ({placement})'
-                plt.plot(steps, efficiency_values, marker='o', label=label)
+                plt.plot(steps, efficiency_values, marker='o', label=label, color=WEAK_COLORS[(series_name, placement)])
 
     plt.xlabel('Step')
     plt.ylabel('Efficiency')
@@ -624,4 +646,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
