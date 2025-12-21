@@ -183,16 +183,6 @@ int main(int argc, char **argv) {
     printf("  Topology: %s\n", params.topology == HYPERCUBE ? "HyperCube" : "Ring");
     printf("  Output Directory: %s\n", params.output_dir);
 
-    // Print OpenMP configuration
-    #pragma omp parallel default(none)
-    {
-        if (omp_get_thread_num() == 0) {
-            printf("OpenMP Configuration:\n");
-            printf("  Max threads available: %d\n", omp_get_max_threads());
-            printf("  Threads in parallel region: %d\n", omp_get_num_threads());
-        }
-    }
-
     const int variables_no = params.num_vars;
 
     printf("Process %d of %d: Local population size = %d\n", rank, size, local_population_size);
