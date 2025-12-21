@@ -91,9 +91,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/serial " ]]; then
     set_walltime_and_queue "$POP_SIZE"
     PLACE="pack"
     DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+    run_dir="run_pop${POP_SIZE}"
     if [ "$SKIP_EXISTING" = true ]; then
-      run_dir="run_pop${POP_SIZE}"
-      if [ -d "$PROJ_ROOT/serial/output/$run_dir" ]; then
+      if ls "$PROJ_ROOT/serial/output/$run_dir"/exec_timings* 1> /dev/null 2>&1; then
         echo "Skipping existing job for project: serial with population size: $POP_SIZE"
         continue
       fi
@@ -124,9 +124,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_island " ]]; then
       for PLACE in "${PLACEMENTS[@]}"; do
         for N_PROCESSOR in "${N_PROCESSORS_I[@]}"; do
           DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
           if [ "$SKIP_EXISTING" = true ]; then
-            run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_top${TOPOLOGY}_place${PLACE}"
-            if [ -d "$PROJ_ROOT/parallel/mpi_island/output/$run_dir" ]; then
+            if ls "$PROJ_ROOT/parallel/mpi_island/output/$run_dir"/exec_timings* 1> /dev/null 2>&1; then
               echo "Skipping existing job for project: mpi_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
               continue
             fi
@@ -166,9 +166,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/mpi_master_slave " ]]; then
           continue
         fi
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
         if [ "$SKIP_EXISTING" = true ]; then
-          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_place${PLACE}"
-          if [ -d "$PROJ_ROOT/parallel/mpi_master_slave/output/$run_dir" ]; then
+          if ls "$PROJ_ROOT/parallel/mpi_master_slave/output/$run_dir"/exec_timings* 1> /dev/null 2>&1; then
             echo "Skipping existing job for project: mpi_master_slave with population size: $POP_SIZE, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
             continue
           fi
@@ -211,9 +211,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
       for config in "${HYBRID_CONFIGS[@]}"; do
         IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
         DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
         if [ "$SKIP_EXISTING" = true ]; then
-          run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
-          if [ -d "$PROJ_ROOT/parallel/hybrid_island/output/$run_dir" ]; then
+          if ls "$PROJ_ROOT/parallel/hybrid_island/output/$run_dir"/exec_timings* 1> /dev/null 2>&1; then
             echo "Skipping existing job for project: hybrid_island with population size: $POP_SIZE, topology: $TOPOLOGY, N_THREADS: $N_THREADS, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
             continue
           fi
@@ -259,9 +259,9 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
     for config in "${HYBRID_CONFIGS[@]}"; do
       IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
+      run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_place${PLACE}"
       if [ "$SKIP_EXISTING" = true ]; then
-        run_dir="run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_place${PLACE}"
-        if [ -d "$PROJ_ROOT/parallel/hybrid_master_slave/output/$run_dir" ]; then
+        if ls "$PROJ_ROOT/parallel/hybrid_master_slave/output/$run_dir"/exec_timings* 1> /dev/null 2>&1; then
           echo "Skipping existing job for project: hybrid_master_slave with population size: $POP_SIZE, N_THREADS: $N_THREADS, N_PROCESSORS: $N_PROCESSOR, PLACE: $PLACE"
           continue
         fi
