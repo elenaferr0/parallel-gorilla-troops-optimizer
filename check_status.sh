@@ -142,44 +142,40 @@ for PROJECT in "${PROJECTS[@]}"; do
     echo "Checking hybrid_island:"
     for POP_SIZE in "${POP_SIZES[@]}"; do
       for TOPOLOGY in "${TOPOLOGIES[@]}"; do
-        for PLACE in "${PLACEMENTS[@]}"; do
-          for config in "${HYBRID_CONFIGS[@]}"; do
-            IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
-            run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
-            if [ ! -d "$run_dir" ]; then
-              echo "${YELLOW}Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
-            else
-              err_file="$run_dir/err"
-              if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-                echo "${RED}Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
-              fi
-              if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-                echo "${CYAN}Missing timings: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
-              fi
+        for config in "${HYBRID_CONFIGS[@]}"; do
+          IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
+          run_dir="$PROJ_ROOT/parallel/hybrid_island/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
+          if [ ! -d "$run_dir" ]; then
+            echo "${YELLOW}Missing: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
+          else
+            err_file="$run_dir/err"
+            if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+              echo "${RED}Error: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
             fi
-          done
+            if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+              echo "${CYAN}Missing timings: hybrid_island pop $POP_SIZE top $TOPOLOGY threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
+            fi
+          fi
         done
       done
     done
   elif [[ "$DIR_NAME" == "hybrid_master_slave" ]]; then
     echo "Checking hybrid_master_slave:"
     for POP_SIZE in "${POP_SIZES[@]}"; do
-      for PLACE in "${PLACEMENTS[@]}"; do
-        for config in "${HYBRID_CONFIGS[@]}"; do
-          IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
-          run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_place${PLACE}"
-          if [ ! -d "$run_dir" ]; then
-            echo "${YELLOW}Missing: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
-          else
-            err_file="$run_dir/err"
-            if [ -f "$err_file" ] && [ -s "$err_file" ]; then
-              echo "${RED}Error: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
-            fi
-            if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
-              echo "${CYAN}Missing timings: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
-            fi
+      for config in "${HYBRID_CONFIGS[@]}"; do
+        IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
+        run_dir="$PROJ_ROOT/parallel/hybrid_master_slave/output/run_pop${POP_SIZE}_cpus${N_PROCESSOR}_threads${N_THREADS}_place${PLACE}"
+        if [ ! -d "$run_dir" ]; then
+          echo "${YELLOW}Missing: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
+        else
+          err_file="$run_dir/err"
+          if [ -f "$err_file" ] && [ -s "$err_file" ]; then
+            echo "${RED}Error: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
           fi
-        done
+          if ! ls "$run_dir"/exec_timings* 1> /dev/null 2>&1; then
+            echo "${CYAN}Missing timings: hybrid_master_slave pop $POP_SIZE threads $N_THREADS cpus $N_PROCESSOR place $PLACE${NC}"
+          fi
+        fi
       done
     done
   fi

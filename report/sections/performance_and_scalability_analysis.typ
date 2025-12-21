@@ -3,9 +3,10 @@
 #show: init-glossary.with(defs)
 
 #let plots-path = "../imgs/plots/"
+#let data-path = "../data/"
 
-// Helper to create exec times tables
-#let exec-times-table(timings, caption, lbl: none) = [
+// Helper to create exec timings tables
+#let exec-timings-table(timings, caption, lbl: none) = [
   #figure(
     table(
       columns: 4,
@@ -13,10 +14,10 @@
       ..timings
         .pairs()
         .map(
-          ((cpus, times)) => {
+          ((cpus, timings)) => {
             (
               cpus,
-              ..times
+              ..timings
                 .pairs()
                 .map(
                   ((size, time)) => str(time),
@@ -73,7 +74,27 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 
 
 === MPI @im
-#let mpi-im-ring-times = (
+#let mpi-im-timings = json(data-path + "mpi_island/mpi_island_timings.json")
+#let mpi-im-ring-timings = mpi-im-timings.ring
+#mpi-im-ring-timings
+
+#let mpi-im-ring-timings = (
+  "1": ("256": (scatter: 0, pack: 0), "512": (scatter: 0, pack: 0), "1024": (scatter: 0, pack: 0)),
+  // "2": ("256": 0, "512": 0, "1024": 0),
+  // "4": ("256": 0, "512": 0, "1024": 0),
+  // "8": ("256": 0, "512": 0, "1024": 0),
+  // "16": ("256": 0, "512": 0, "1024": 0),
+  // "32": ("256": 0, "512": 0, "1024": 0),
+  // "64": ("256": 0, "512": 0, "1024": 0),
+)
+
+#exec-timings-table(
+  mpi-im-ring-timings,
+  [MPI @im execution timings (s) - Ring topology],
+  lbl: "tbl:mpi-im-ring-timings",
+)
+
+#let mpi-im-hypercube-timings = (
   "1": ("256": 0, "512": 0, "1024": 0),
   "2": ("256": 0, "512": 0, "1024": 0),
   "4": ("256": 0, "512": 0, "1024": 0),
@@ -83,26 +104,10 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   "64": ("256": 0, "512": 0, "1024": 0),
 )
 
-#exec-times-table(
-  mpi-im-ring-times,
-  [MPI @im execution times (s) - Ring topology],
-  lbl: "tbl:mpi-im-ring-times",
-)
-
-#let mpi-im-hypercube-times = (
-  "1": ("256": 0, "512": 0, "1024": 0),
-  "2": ("256": 0, "512": 0, "1024": 0),
-  "4": ("256": 0, "512": 0, "1024": 0),
-  "8": ("256": 0, "512": 0, "1024": 0),
-  "16": ("256": 0, "512": 0, "1024": 0),
-  "32": ("256": 0, "512": 0, "1024": 0),
-  "64": ("256": 0, "512": 0, "1024": 0),
-)
-
-#exec-times-table(
-  mpi-im-hypercube-times,
-  [MPI @im execution times (s) - Hypercube topology],
-  lbl: "tbl:mpi-im-hypercube-times",
+#exec-timings-table(
+  mpi-im-hypercube-timings,
+  [MPI @im execution timings (s) - Hypercube topology],
+  lbl: "tbl:mpi-im-hypercube-timings",
 )
 ==== Speedup
 #graph(
@@ -170,7 +175,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 )
 
 === MPI @ms
-#let mpi-ms-times = (
+#let mpi-ms-timings = (
   "1": ("256": 0, "512": 0, "1024": 0),
   "2": ("256": 0, "512": 0, "1024": 0),
   "4": ("256": 0, "512": 0, "1024": 0),
@@ -180,10 +185,10 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   "64": ("256": 0, "512": 0, "1024": 0),
 )
 
-#exec-times-table(
-  mpi-ms-times,
-  [MPI @ms execution times (s)],
-  lbl: "tbl:mpi-ms-times",
+#exec-timings-table(
+  mpi-ms-timings,
+  [MPI @ms execution timings (s)],
+  lbl: "tbl:mpi-ms-timings",
 )
 
 ==== Speedup
@@ -215,7 +220,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 )
 
 === Hybrid MPI and OpenMP @im
-#let hybrid-im-ring-times = (
+#let hybrid-im-ring-timings = (
   "1": ("256": 0, "512": 0, "1024": 0),
   "2": ("256": 0, "512": 0, "1024": 0),
   "4": ("256": 0, "512": 0, "1024": 0),
@@ -225,13 +230,13 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   "64": ("256": 0, "512": 0, "1024": 0),
 )
 
-#exec-times-table(
-  hybrid-im-ring-times,
-  [Hybrid MPI and OpenMP @im execution times (s) - Ring topology],
-  lbl: "tbl:hybrid-im-ring-times",
+#exec-timings-table(
+  hybrid-im-ring-timings,
+  [Hybrid MPI and OpenMP @im execution timings (s) - Ring topology],
+  lbl: "tbl:hybrid-im-ring-timings",
 )
 
-#let hybrid-im-hypercube-times = (
+#let hybrid-im-hypercube-timings = (
   "1": ("256": 0, "512": 0, "1024": 0),
   "2": ("256": 0, "512": 0, "1024": 0),
   "4": ("256": 0, "512": 0, "1024": 0),
@@ -241,10 +246,10 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   "64": ("256": 0, "512": 0, "1024": 0),
 )
 
-#exec-times-table(
-  hybrid-im-hypercube-times,
-  [Hybrid MPI and OpenMP @im execution times (s) - Hypercube topology],
-  lbl: "tbl:hybrid-im-hypercube-times",
+#exec-timings-table(
+  hybrid-im-hypercube-timings,
+  [Hybrid MPI and OpenMP @im execution timings (s) - Hypercube topology],
+  lbl: "tbl:hybrid-im-hypercube-timings",
 )
 
 // ==== Strong scalability
@@ -278,7 +283,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 // )
 
 === Hybrid MPI and OpenMP @ms
-#let hybrid-ms-times = (
+#let hybrid-ms-timings = (
   "1": ("256": 0, "512": 0, "1024": 0),
   "2": ("256": 0, "512": 0, "1024": 0),
   "4": ("256": 0, "512": 0, "1024": 0),
@@ -288,10 +293,10 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   "64": ("256": 0, "512": 0, "1024": 0),
 )
 
-#exec-times-table(
-  hybrid-ms-times,
-  [Hybrid MPI and OpenMP @ms execution times (s)],
-  lbl: "tbl:hybrid-ms-times",
+#exec-timings-table(
+  hybrid-ms-timings,
+  [Hybrid MPI and OpenMP @ms execution timings (s)],
+  lbl: "tbl:hybrid-ms-timings",
 )
 
 // ==== Strong scalability
