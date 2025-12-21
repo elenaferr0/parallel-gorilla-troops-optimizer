@@ -206,7 +206,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_island " ]]; then
         walltime="00:40:00"
     fi
     queue="short_HPC4DS"
-    place="pack"
+    PLACE="pack"
     for TOPOLOGY in "${TOPOLOGIES[@]}"; do
       for config in "${HYBRID_CONFIGS[@]}"; do
         IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
@@ -255,7 +255,7 @@ if [[ " ${PROJECTS[@]} " =~ " $PROJ_ROOT/parallel/hybrid_master_slave " ]]; then
         walltime="00:40:00"
     fi
     queue="short_HPC4DS"
-    place="pack"
+    PLACE="pack"
     for config in "${HYBRID_CONFIGS[@]}"; do
       IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
       DATASET="$PROJ_ROOT/dataset/random-$POP_SIZE-$NUM_VARS.csv"
