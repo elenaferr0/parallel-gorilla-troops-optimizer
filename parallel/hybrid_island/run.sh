@@ -23,8 +23,6 @@ N_PROCESSORS=${N_PROCESSORS:-2}
 # Hybrid runtime settings: set threads per rank
 OMP_NESTED=${OMP_NESTED:-TRUE}
 export OMP_NUM_THREADS
-export OMP_PROC_BIND=true
-export OMP_PLACES=cores
 
 CONFIG_NAME="run_pop${POP_SIZE}_cpus${N_PROCESSORS}_threads${N_THREADS}_top${TOPOLOGY}_place${PLACE}"
 
@@ -42,8 +40,6 @@ fi
 
 mpirun.actual \
   -n $N_PROCESSORS \
-  -env OMP_PROC_BIND $OMP_PROC_BIND \
-  -env OMP_PLACES $OMP_PLACES \
   -env OMP_NESTED $OMP_NESTED \
   -env OMP_NUM_THREADS $N_THREADS \
   "$PROJ_ROOT/bin/gto_hybrid_island" "$DATASET" $NUM_VARS $POP_SIZE $LB $UB $MAX_ITERS $MIGRATION_FREQ $TOPOLOGY "$CONFIG_DIR"
