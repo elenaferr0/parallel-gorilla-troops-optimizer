@@ -1,4 +1,5 @@
 #include "gto/boundary_check.h"
+#include <omp.h>
 
 // Function to check and enforce boundary limits
 // X: population matrix (pop_size x variables_no)

@@ -2,6 +2,7 @@
 // X: input matrix (rows x cols)
 // mean_vector: output vector (size cols)
 #include "gto/column_mean.h"
+#include <omp.h>
 
 void column_mean(const double *X, int rows, int cols, double *mean_vector, int n_threads) {
     for (int j = 0; j < cols; j++) {

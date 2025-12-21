@@ -1,5 +1,6 @@
 #include "gto/group_formation.h"
 #include "gto/objective_function.h"
+#include <omp.h>
 
 void group_formation(const int pop_size, const int variables_no, double *silverback_score, double *silverback,
                      double *X, double *GX, double *pop_fit, int n_threads) {

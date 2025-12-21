@@ -12,6 +12,7 @@
 #include <float.h>
 
 #include "utils/mpi_checked.h"
+#include <omp.h>
 
 void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, int mpi_size,
                int *convergence_iterations, double *convergence_values, int *num_stored, double *silverback,
