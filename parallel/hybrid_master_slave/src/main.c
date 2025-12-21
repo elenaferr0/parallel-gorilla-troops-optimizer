@@ -114,7 +114,7 @@ int main(int argc, char **argv) {
 
 
     #ifdef _OPENMP
-        int n_threads = omp_get_num_threads();
+        int n_threads = omp_get_max_threads();
     #else
         int n_threads = 1;
     #endif
@@ -134,9 +134,6 @@ int main(int argc, char **argv) {
     // printf("  lower_bound: %f\n", params.lower_bound);
     // printf("  upper_bound: %f\n", params.upper_bound);
     // printf("  output_dir: %s\n", params.output_dir);
-
-    printf("N. threads %d\n", n_threads);
-    printf("MPI Size %d\n", size);
 
     const int variables_no = params.num_vars;
 
