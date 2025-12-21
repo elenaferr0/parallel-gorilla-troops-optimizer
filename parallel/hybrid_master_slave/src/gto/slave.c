@@ -135,7 +135,6 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
             silverback_ptr = mean_GX;
         }
 
-        #pragma omp parallel for num_threads(n_threads)
         for (int i = 0; i < subpop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback

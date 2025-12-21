@@ -87,7 +87,6 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     }
 
     int gather_total_size = 0;
-    #pragma omp parallel for reduction(+:gather_total_size) num_threads(n_threads)
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         gather_counts[rank] = compute_gather_buffer_size(subpop_size, variables_no);
@@ -214,7 +213,6 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
         start_indices[rank] = start_indices[rank-1] + compute_subpop_size(pop_size, rank-1, mpi_size);
     }
 
-    #pragma omp parallel for num_threads(n_threads)
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         int buffer_idx = offsets[rank];
@@ -267,7 +265,6 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
         start_indices[rank] = start_indices[rank-1] + prev_subpop_size;
     }
 
-    #pragma omp parallel for num_threads(n_threads)
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
         int buffer_idx = buffer_offsets[rank];
