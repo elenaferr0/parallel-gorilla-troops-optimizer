@@ -1,5 +1,6 @@
 #import "@preview/glossy:0.9.0": *
 #import "../glossary.typ": defs
+#import "../utils.typ": format
 #show: init-glossary.with(defs)
 
 #let plots-path = "../imgs/plots/"
@@ -9,18 +10,42 @@
 #let exec-timings-table(timings, caption, lbl: none) = [
   #figure(
     table(
-      columns: 4,
-      table.header([CPUs/Problem Size], "256", "512", "1024"),
+      columns: 7,
+      table.header(
+        [CPUs/Problem Size],
+        table.cell([256], colspan: 2),
+        table.cell([512], colspan: 2),
+        table.cell([1024], colspan: 2)
+      ),
+      table.header(
+        [],
+        [_pack_], [_scatter_],
+        [_pack_], [_scatter_],
+        [_pack_], [_scatter_]
+      ),
       ..timings
         .pairs()
         .map(
-          ((cpus, timings)) => {
+          ((cpus, runs)) => {
             (
               cpus,
-              ..timings
+              ..runs
                 .pairs()
                 .map(
-                  ((size, time)) => str(time),
+                  ((size, timings)) => {
+                    (
+                      if "pack" in timings.keys() {
+                        format(timings.at("pack"), 2)
+                      } else {
+                        "-"
+                      },
+                      if "scatter" in timings.keys() {
+                        format(timings.at("scatter"), 2)
+                      } else {
+                        "-"
+                      },
+                    )
+                   },
                 ),
             )
           },
@@ -76,17 +101,6 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 === MPI @im
 #let mpi-im-timings = json(data-path + "mpi_island/mpi_island_timings.json")
 #let mpi-im-ring-timings = mpi-im-timings.ring
-#mpi-im-ring-timings
-
-#let mpi-im-ring-timings = (
-  "1": ("256": (scatter: 0, pack: 0), "512": (scatter: 0, pack: 0), "1024": (scatter: 0, pack: 0)),
-  // "2": ("256": 0, "512": 0, "1024": 0),
-  // "4": ("256": 0, "512": 0, "1024": 0),
-  // "8": ("256": 0, "512": 0, "1024": 0),
-  // "16": ("256": 0, "512": 0, "1024": 0),
-  // "32": ("256": 0, "512": 0, "1024": 0),
-  // "64": ("256": 0, "512": 0, "1024": 0),
-)
 
 #exec-timings-table(
   mpi-im-ring-timings,
@@ -94,15 +108,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   lbl: "tbl:mpi-im-ring-timings",
 )
 
-#let mpi-im-hypercube-timings = (
-  "1": ("256": 0, "512": 0, "1024": 0),
-  "2": ("256": 0, "512": 0, "1024": 0),
-  "4": ("256": 0, "512": 0, "1024": 0),
-  "8": ("256": 0, "512": 0, "1024": 0),
-  "16": ("256": 0, "512": 0, "1024": 0),
-  "32": ("256": 0, "512": 0, "1024": 0),
-  "64": ("256": 0, "512": 0, "1024": 0),
-)
+#let mpi-im-hypercube-timings = mpi-im-timings.hypercube
 
 #exec-timings-table(
   mpi-im-hypercube-timings,
@@ -175,15 +181,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 )
 
 === MPI @ms
-#let mpi-ms-timings = (
-  "1": ("256": 0, "512": 0, "1024": 0),
-  "2": ("256": 0, "512": 0, "1024": 0),
-  "4": ("256": 0, "512": 0, "1024": 0),
-  "8": ("256": 0, "512": 0, "1024": 0),
-  "16": ("256": 0, "512": 0, "1024": 0),
-  "32": ("256": 0, "512": 0, "1024": 0),
-  "64": ("256": 0, "512": 0, "1024": 0),
-)
+#let mpi-ms-timings = json(data-path + "mpi_master_slave/mpi_master_slave_timings.json")
 
 #exec-timings-table(
   mpi-ms-timings,
@@ -220,15 +218,9 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 )
 
 === Hybrid MPI and OpenMP @im
-#let hybrid-im-ring-timings = (
-  "1": ("256": 0, "512": 0, "1024": 0),
-  "2": ("256": 0, "512": 0, "1024": 0),
-  "4": ("256": 0, "512": 0, "1024": 0),
-  "8": ("256": 0, "512": 0, "1024": 0),
-  "16": ("256": 0, "512": 0, "1024": 0),
-  "32": ("256": 0, "512": 0, "1024": 0),
-  "64": ("256": 0, "512": 0, "1024": 0),
-)
+#let hybrid-im-timings = json(data-path + "hybrid_island/hybrid_island_timings.json")
+
+#let hybrid-im-ring-timings = hybrid-im-timings.ring
 
 #exec-timings-table(
   hybrid-im-ring-timings,
@@ -236,14 +228,12 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
   lbl: "tbl:hybrid-im-ring-timings",
 )
 
-#let hybrid-im-hypercube-timings = (
-  "1": ("256": 0, "512": 0, "1024": 0),
-  "2": ("256": 0, "512": 0, "1024": 0),
-  "4": ("256": 0, "512": 0, "1024": 0),
-  "8": ("256": 0, "512": 0, "1024": 0),
-  "16": ("256": 0, "512": 0, "1024": 0),
-  "32": ("256": 0, "512": 0, "1024": 0),
-  "64": ("256": 0, "512": 0, "1024": 0),
+#let hybrid-im-hypercube-timings = hybrid-im-timings.hypercube
+
+#exec-timings-table(
+  hybrid-im-hypercube-timings,
+  [Hybrid MPI and OpenMP @im execution timings (s) - Hypercube topology],
+  lbl: "tbl:hybrid-im-hypercube-timings",
 )
 
 #exec-timings-table(
@@ -283,15 +273,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 // )
 
 === Hybrid MPI and OpenMP @ms
-#let hybrid-ms-timings = (
-  "1": ("256": 0, "512": 0, "1024": 0),
-  "2": ("256": 0, "512": 0, "1024": 0),
-  "4": ("256": 0, "512": 0, "1024": 0),
-  "8": ("256": 0, "512": 0, "1024": 0),
-  "16": ("256": 0, "512": 0, "1024": 0),
-  "32": ("256": 0, "512": 0, "1024": 0),
-  "64": ("256": 0, "512": 0, "1024": 0),
-)
+#let hybrid-ms-timings = json(data-path + "hybrid_master_slave/hybrid_master_slave_timings.json")
 
 #exec-timings-table(
   hybrid-ms-timings,

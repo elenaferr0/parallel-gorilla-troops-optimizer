@@ -42,12 +42,13 @@
 #show table.cell.where(x: 0): strong
 #show table.cell.where(y: 0): strong
 #show table.cell.where(x: 0, y: 0): smallcaps
+#set table.cell(align: horizon + right)
 
 // Set table alternating row colors and frame
 #let frame(stroke) = (x, y) => (
-  left: if x > 0 { 0pt } else { stroke },
+  left: if x > 0 { 0.25pt + rgb("#ddd") } else { stroke },
   right: stroke,
-  top: if y < 2 { stroke } else { 0pt },
+  top: if y < 2 { stroke } else { 0.25pt + rgb("#ddd") },
   bottom: stroke,
 )
 #set table(
