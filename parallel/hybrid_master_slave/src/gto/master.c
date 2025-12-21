@@ -190,33 +190,17 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
         return NULL;
     }
 
-    int *offsets = (int *) malloc(mpi_size * sizeof(int));
-    if (!offsets) {
-        fprintf(stderr, "Memory allocation failed for offsets\n");
-        free(send_buffer);
-        return NULL;
-    }
+    int buffer_idx = 0;
 
-    int *start_indices = (int *) malloc(mpi_size * sizeof(int));
-    if (!start_indices) {
-        fprintf(stderr, "Memory allocation failed for start_indices\n");
-        free(send_buffer);
-        free(offsets);
-        return NULL;
-    }
-    offsets[0] = 0;
-    start_indices[0] = 0;
-    int offset = 0;
-    for (int rank = 1; rank < mpi_size; rank++) {
-        offsets[rank] = offset;
-        offset += compute_buffer_size(compute_subpop_size(pop_size, rank, mpi_size), variables_no);
-        start_indices[rank] = start_indices[rank-1] + compute_subpop_size(pop_size, rank-1, mpi_size);
-    }
-
+    // Pack each rank's data sequentially
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
-        int buffer_idx = offsets[rank];
-        const int start_idx = start_indices[rank];
+
+        // Calculate which portion of X and pop_fit to send to this rank
+        int start_idx = 0;
+        for (int r = 0; r < rank; r++) {
+            start_idx += compute_subpop_size(pop_size, r, mpi_size);
+        }
 
         // Copy gorilla positions for this rank
         memcpy(&send_buffer[buffer_idx], &X[start_idx * variables_no], subpop_size * variables_no * sizeof(double));
@@ -231,12 +215,10 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 
         // Copy silverback position (same for all)
         memcpy(&send_buffer[buffer_idx], silverback, variables_no * sizeof(double));
+        buffer_idx += variables_no;
     }
 
-    free(offsets);
-    free(start_indices);
-
-    *out_packed_size = total_size; // Return the packed size via out parameter
+    *out_packed_size = buffer_idx; // Return the packed size via out parameter
 
     return send_buffer;
 }
@@ -244,31 +226,17 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 // Unpack all subpopulations from gathered buffer (only positions and fitness) back into master's X and pop_fit arrays
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
                                            const int pop_size, const int variables_no, const int mpi_size, int n_threads) {
-    int *buffer_offsets = (int *) malloc(mpi_size * sizeof(int));
-    if (!buffer_offsets) {
-        fprintf(stderr, "Memory allocation failed for buffer_offsets\n");
-        return;
-    }
+    int buffer_idx = 0;
 
-    int *start_indices = (int *) malloc(mpi_size * sizeof(int));
-    if (!start_indices) {
-        fprintf(stderr, "Memory allocation failed for start_indices\n");
-        free(buffer_offsets);
-        return;
-    }
-
-    buffer_offsets[0] = 0;
-    start_indices[0] = 0;
-    for (int rank = 1; rank < mpi_size; rank++) {
-        const int prev_subpop_size = compute_subpop_size(pop_size, rank-1, mpi_size);
-        buffer_offsets[rank] = buffer_offsets[rank-1] + compute_gather_buffer_size(prev_subpop_size, variables_no);
-        start_indices[rank] = start_indices[rank-1] + prev_subpop_size;
-    }
-
+    // Unpack each rank's data sequentially
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
-        int buffer_idx = buffer_offsets[rank];
-        const int start_idx = start_indices[rank];
+
+        // Calculate where to place this rank's data in X and pop_fit
+        int start_idx = 0;
+        for (int r = 0; r < rank; r++) {
+            start_idx += compute_subpop_size(pop_size, r, mpi_size);
+        }
 
         // Copy gorilla positions
         memcpy(&X[start_idx * variables_no], &recv_buffer[buffer_idx], subpop_size * variables_no * sizeof(double));
@@ -276,8 +244,6 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
 
         // Copy gorilla fitness
         memcpy(&pop_fit[start_idx], &recv_buffer[buffer_idx], subpop_size * sizeof(double));
+        buffer_idx += subpop_size;
     }
-
-    free(buffer_offsets);
-    free(start_indices);
 }
