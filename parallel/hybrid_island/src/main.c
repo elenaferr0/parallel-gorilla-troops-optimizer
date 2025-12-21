@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
     // read and print no of omp threads
 
     #ifdef _OPENMP
-        int n_threads = omp_get_num_threads();
+        int n_threads = omp_get_max_threads();
     #else
         int n_threads = 1;
     #endif
