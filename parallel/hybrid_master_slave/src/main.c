@@ -20,13 +20,8 @@ void validate_args(int argc, char **argv,
 
 int main(int argc, char **argv) {
     int size, rank;
-    int provided;
 
-    CHECKED(MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided));
-    if (provided < MPI_THREAD_FUNNELED) {
-        fprintf(stderr, "MPI_THREAD_FUNNELED not supported\n");
-        MPI_Abort(MPI_COMM_WORLD, 1);
-    }
+    CHECKED(MPI_Init(&argc, &argv));
     CHECKED(MPI_Comm_size(MPI_COMM_WORLD, &size));
     CHECKED(MPI_Comm_rank(MPI_COMM_WORLD, &rank));
 
@@ -114,7 +109,7 @@ int main(int argc, char **argv) {
 
 
     #ifdef _OPENMP
-        int n_threads = omp_get_num_threads();
+        int n_threads = omp_get_max_threads();
     #else
         int n_threads = 1;
     #endif
@@ -126,14 +121,14 @@ int main(int argc, char **argv) {
     CHECKED(MPI_Type_free(&mpi_params_type));
 
     // print all params
-    printf("[%d] Evolution Parameters:\n", rank);
-    printf("  dataset_path: %s\n", params.dataset_path);
-    printf("  num_vars: %d\n", params.num_vars);
-    printf("  global_population_size: %d\n", params.global_population_size);
-    printf("  max_iter: %d\n", params.max_iter);
-    printf("  lower_bound: %f\n", params.lower_bound);
-    printf("  upper_bound: %f\n", params.upper_bound);
-    printf("  output_dir: %s\n", params.output_dir);
+    // printf("[%d] Evolution Parameters:\n", rank);
+    // printf("  dataset_path: %s\n", params.dataset_path);
+    // printf("  num_vars: %d\n", params.num_vars);
+    // printf("  global_population_size: %d\n", params.global_population_size);
+    // printf("  max_iter: %d\n", params.max_iter);
+    // printf("  lower_bound: %f\n", params.lower_bound);
+    // printf("  upper_bound: %f\n", params.upper_bound);
+    // printf("  output_dir: %s\n", params.output_dir);
 
     const int variables_no = params.num_vars;
 
