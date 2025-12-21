@@ -68,9 +68,9 @@ PLACEMENTS=("pack" "scatter")
 set_walltime_and_queue() {
     local pop_size=$1
     if [ "$pop_size" -eq 256 ]; then
-        walltime="00:10:00"
-    else
         walltime="00:20:00"
+    else
+        walltime="00:40:00"
     fi
     queue="short_HPC4DS"
 }
