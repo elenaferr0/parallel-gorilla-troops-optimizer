@@ -58,7 +58,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
     }
 
     // Copy initial X to GX
-
+    #pragma omp parallel for num_threads(n_threads)
     for (int i = 0; i < pop_size * variables_no; i++) {
         GX[i] = X[i];
     }
