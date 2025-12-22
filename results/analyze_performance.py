@@ -46,7 +46,7 @@ PROJECTS = {
         "has_topology": False,
         "has_placement": True,
         "name": "MPI Master-Slave",
-        "cpu_counts": [2, 4, 8, 16, 32, 64, 128]
+        "cpu_counts": [2, 4, 8, 16, 32, 64]
     },
     "hybrid_island": {
         "path": PROJECT_ROOT / "parallel" / "hybrid_island" / "output",
@@ -68,7 +68,7 @@ PROJECTS = {
         "has_threads": True,
         "has_placement": True,
         "name": "Hybrid Master-Slave",
-        "cpu_counts": [2, 4, 8, 16, 32, 64, 128]
+        "cpu_counts": [2, 4, 8, 16, 32, 64]
     }
 }
 
@@ -171,34 +171,44 @@ def collect_parallel_times(project_key: str) -> Dict:
         # Initialize nested dictionaries
         if pop_size not in times:
             times[pop_size] = {}
-        
-        if config.get("has_topology"):
+        if cpus not in times[pop_size]:
+            times[pop_size][cpus] = {}
+
+        if config.get("has_threads"):
+            threads = int(groups[2])
+            if threads not in times[pop_size][cpus]:
+                times[pop_size][cpus][threads] = {}
+
+            if config.get("has_topology"):
+                topology = int(groups[3])
+                placement = groups[4]
+                if topology not in times[pop_size][cpus][threads]:
+                    times[pop_size][cpus][threads][topology] = {}
+            else:
+                placement = groups[3]
+        elif config.get("has_topology"):
             topology = int(groups[-2])  # topology is the second to last group
             placement = groups[-1]  # placement is the last group
-            if cpus not in times[pop_size]:
-                times[pop_size][cpus] = {}
             if topology not in times[pop_size][cpus]:
                 times[pop_size][cpus][topology] = {}
-
-            # Count rank files to determine number of processes
-            rank_files = list(run_dir.glob("exec_timings_rank_*.log"))
-            num_ranks = len(rank_files)
-            
-            avg_time = get_parallel_avg_time(run_dir, config["log_file"], num_ranks, is_master_slave)
-            if avg_time is not None:
-                times[pop_size][cpus][topology][placement] = avg_time
         else:
             # No topology dimension
             placement = groups[-1]  # placement is the last group
-            if cpus not in times[pop_size]:
-                times[pop_size][cpus] = {}
 
-            # Count rank files
-            rank_files = list(run_dir.glob("exec_timings_rank_*.log"))
-            num_ranks = len(rank_files)
+        # Count rank files to determine the number of processes
+        rank_files = list(run_dir.glob("exec_timings_rank_*.log"))
+        num_ranks = len(rank_files)
 
-            avg_time = get_parallel_avg_time(run_dir, config["log_file"], num_ranks, is_master_slave)
-            if avg_time is not None:
+        avg_time = get_parallel_avg_time(run_dir, config["log_file"], num_ranks, is_master_slave)
+        if avg_time is not None:
+            if config.get("has_threads"):
+                if config.get("has_topology"):
+                    times[pop_size][cpus][threads][topology][placement] = avg_time
+                else:
+                    times[pop_size][cpus][threads][placement] = avg_time
+            elif config.get("has_topology"):
+                times[pop_size][cpus][topology][placement] = avg_time
+            else:
                 times[pop_size][cpus][placement] = avg_time
 
     return times
@@ -206,7 +216,7 @@ def collect_parallel_times(project_key: str) -> Dict:
 
 def compute_speedup_efficiency(serial_times: Dict[int, float], 
                                parallel_times: Dict,
-                               has_topology: bool) -> Tuple[Dict, Dict]:
+                               has_topology: bool, has_threads: bool) -> Tuple[Dict, Dict]:
     """Compute speedup and efficiency metrics."""
     speedup = {}
     efficiency = {}
@@ -220,7 +230,38 @@ def compute_speedup_efficiency(serial_times: Dict[int, float],
         efficiency[pop_size] = {}
         
         for cpus in parallel_times[pop_size]:
-            if has_topology:
+            if has_threads:
+                speedup[pop_size][cpus] = {}
+                efficiency[pop_size][cpus] = {}
+
+                for threads in parallel_times[pop_size][cpus]:
+                    if has_topology:
+                        speedup[pop_size][cpus][threads] = {}
+                        efficiency[pop_size][cpus][threads] = {}
+
+                        for topology in parallel_times[pop_size][cpus][threads]:
+                            speedup[pop_size][cpus][threads][topology] = {}
+                            efficiency[pop_size][cpus][threads][topology] = {}
+
+                            for placement in parallel_times[pop_size][cpus][threads][topology]:
+                                t_parallel = parallel_times[pop_size][cpus][threads][topology][placement]
+                                s_p = t_serial / t_parallel
+                                e_p = s_p / cpus
+
+                                speedup[pop_size][cpus][threads][topology][placement] = s_p
+                                efficiency[pop_size][cpus][threads][topology][placement] = e_p
+                    else:
+                        speedup[pop_size][cpus][threads] = {}
+                        efficiency[pop_size][cpus][threads] = {}
+
+                        for placement in parallel_times[pop_size][cpus][threads]:
+                            t_parallel = parallel_times[pop_size][cpus][threads][placement]
+                            s_p = t_serial / t_parallel
+                            e_p = s_p / cpus
+
+                            speedup[pop_size][cpus][threads][placement] = s_p
+                            efficiency[pop_size][cpus][threads][placement] = e_p
+            elif has_topology:
                 speedup[pop_size][cpus] = {}
                 efficiency[pop_size][cpus] = {}
                 
@@ -250,7 +291,7 @@ def compute_speedup_efficiency(serial_times: Dict[int, float],
     return speedup, efficiency
 
 
-def format_timings_for_typst(parallel_times: Dict, has_topology: bool, cpu_counts: List[int]) -> Dict:
+def format_timings_for_typst(parallel_times: Dict, has_topology: bool, has_threads: bool, cpu_counts: List[int]) -> Dict:
     """Format timing data in the structure used in the Typst file."""
     formatted = {}
 
@@ -263,21 +304,31 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool, cpu_count
             for cpus in cpu_counts:
                 formatted[top_name][str(cpus)] = {}
                 for pop_size in PROBLEM_SIZES:
-                    if pop_size in parallel_times and cpus in parallel_times[pop_size] and topology in parallel_times[pop_size][cpus]:
-                        times = parallel_times[pop_size][cpus][topology]
-                        formatted[top_name][str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
-                    else:
-                        formatted[top_name][str(cpus)][str(pop_size)] = {}
+                    formatted[top_name][str(cpus)][str(pop_size)] = {}
+                    if pop_size in parallel_times and cpus in parallel_times[pop_size]:
+                        if has_threads:
+                            for threads in parallel_times[pop_size][cpus]:
+                                if topology in parallel_times[pop_size][cpus][threads]:
+                                    times = parallel_times[pop_size][cpus][threads][topology]
+                                    formatted[top_name][str(cpus)][str(pop_size)][str(threads)] = {k: round(v, 2) for k, v in times.items()}
+                        else:
+                            if topology in parallel_times[pop_size][cpus]:
+                                times = parallel_times[pop_size][cpus][topology]
+                                formatted[top_name][str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
     else:
         # No topology dimension
         for cpus in cpu_counts:
             formatted[str(cpus)] = {}
             for pop_size in PROBLEM_SIZES:
+                formatted[str(cpus)][str(pop_size)] = {}
                 if pop_size in parallel_times and cpus in parallel_times[pop_size]:
-                    times = parallel_times[pop_size][cpus]
-                    formatted[str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
-                else:
-                    formatted[str(cpus)][str(pop_size)] = {}
+                    if has_threads:
+                        for threads in parallel_times[pop_size][cpus]:
+                            times = parallel_times[pop_size][cpus][threads]
+                            formatted[str(cpus)][str(pop_size)][str(threads)] = {k: round(v, 2) for k, v in times.items()}
+                    else:
+                        times = parallel_times[pop_size][cpus]
+                        formatted[str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
 
     return formatted
 
@@ -537,7 +588,8 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
     config = PROJECTS[project_key]
     project_name = config["name"]
     has_topology = config.get("has_topology", False)
-    
+    has_threads = config.get("has_threads", False)
+
     print(f"\n{'='*60}")
     print(f"Analyzing: {project_name}")
     print(f"{'='*60}")
@@ -547,7 +599,7 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
     parallel_times = collect_parallel_times(project_key)
     
     # Format timings for Typst
-    formatted_timings = format_timings_for_typst(parallel_times, has_topology, config["cpu_counts"])
+    formatted_timings = format_timings_for_typst(parallel_times, has_topology, has_threads, config["cpu_counts"])
 
     # Create project-specific data directory
     project_data_dir = DATA_DIR / project_key
@@ -561,8 +613,8 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
 
     # Compute speedup and efficiency
     print("Computing speedup and efficiency...")
-    speedup, efficiency = compute_speedup_efficiency(serial_times, parallel_times, has_topology)
-    
+    speedup, efficiency = compute_speedup_efficiency(serial_times, parallel_times, has_topology, has_threads)
+
     if has_topology:
         # Process each topology separately
         for topology in [0, 1]:
@@ -577,10 +629,18 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
                 speedup_top[pop_size] = {}
                 efficiency_top[pop_size] = {}
                 for cpus in speedup[pop_size]:
-                    if topology in speedup[pop_size][cpus]:
-                        speedup_top[pop_size][cpus] = {topology: speedup[pop_size][cpus][topology]}
-                        efficiency_top[pop_size][cpus] = {topology: efficiency[pop_size][cpus][topology]}
-            
+                    if has_threads:
+                        speedup_top[pop_size][cpus] = {}
+                        efficiency_top[pop_size][cpus] = {}
+                        for threads in speedup[pop_size][cpus]:
+                            if topology in speedup[pop_size][cpus][threads]:
+                                speedup_top[pop_size][cpus][threads] = {topology: speedup[pop_size][cpus][threads][topology]}
+                                efficiency_top[pop_size][cpus][threads] = {topology: efficiency[pop_size][cpus][threads][topology]}
+                    else:
+                        if topology in speedup[pop_size][cpus]:
+                            speedup_top[pop_size][cpus] = {topology: speedup[pop_size][cpus][topology]}
+                            efficiency_top[pop_size][cpus] = {topology: efficiency[pop_size][cpus][topology]}
+
             # Save JSON files
             speedup_file = project_data_dir / f"{project_key}_speedup_{top_name}.json"
             efficiency_file = project_data_dir / f"{project_key}_efficiency_{top_name}.json"
@@ -594,12 +654,13 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
             print(f"  ✓ Saved {efficiency_file.relative_to(OUTPUT_DIR)}")
 
             # Generate plots
-            plot_speedup(speedup_top, project_name, topology, config["cpu_counts"], project_key)
-            plot_efficiency(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
-            plot_strong_scalability(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
-            plot_weak_scalability(efficiency_top, project_name, topology, project_key)
+            if "hybrid" not in project_key:
+                plot_speedup(speedup_top, project_name, topology, config["cpu_counts"], project_key)
+                plot_efficiency(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
+                plot_strong_scalability(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
+                plot_weak_scalability(efficiency_top, project_name, topology, project_key)
 
-            print(f"  ✓ Generated all plots for {top_name} topology")
+                print(f"  ✓ Generated all plots for {top_name} topology")
     else:
         # No topology dimension
         # Save JSON files
@@ -615,12 +676,13 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
         print(f"✓ Saved {efficiency_file.relative_to(OUTPUT_DIR)}")
 
         # Generate plots
-        plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
-        plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
-        plot_strong_scalability(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
-        plot_weak_scalability(efficiency, project_name, project_key=project_key)
+        if "hybrid" not in project_key:
+            plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+            plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+            plot_strong_scalability(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+            plot_weak_scalability(efficiency, project_name, project_key=project_key)
 
-        print(f"✓ Generated all plots")
+            print(f"✓ Generated all plots")
 
 
 def main():
