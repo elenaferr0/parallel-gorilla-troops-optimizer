@@ -3,99 +3,99 @@
     "1": {
       "256": {
         "pack": 157.26,
-        "scatter": 184.57
+        "scatter": 185.06
       },
       "512": {
         "pack": 309.03,
-        "scatter": 349.31
+        "scatter": 303.37
       },
       "1024": {
         "pack": 627.39,
-        "scatter": 583.18
+        "scatter": 627.21
       }
     },
     "2": {
       "256": {
-        "scatter": 78.33,
+        "scatter": 88.95,
         "pack": 76.59
       },
       "512": {
         "pack": 155.61,
-        "scatter": 155.24
+        "scatter": 156.98
       },
       "1024": {
         "pack": 310.36,
-        "scatter": 318.69
+        "scatter": 324.67
       }
     },
     "4": {
       "256": {
         "pack": 38.39,
-        "scatter": 40.27
+        "scatter": 44.44
       },
       "512": {
-        "scatter": 73.97,
+        "scatter": 78.66,
         "pack": 81.78
       },
       "1024": {
-        "scatter": 159.87,
+        "scatter": 160.3,
         "pack": 161.12
       }
     },
     "8": {
       "256": {
-        "scatter": 22.47,
+        "scatter": 22.53,
         "pack": 20.0
       },
       "512": {
-        "scatter": 39.1,
+        "scatter": 39.61,
         "pack": 42.9
       },
       "1024": {
-        "scatter": 78.0,
+        "scatter": 81.56,
         "pack": 81.43
       }
     },
     "16": {
       "256": {
-        "scatter": 10.36,
+        "scatter": 10.46,
         "pack": 10.95
       },
       "512": {
         "pack": 21.86,
-        "scatter": 20.48
+        "scatter": 20.49
       },
       "1024": {
         "pack": 41.9,
-        "scatter": 43.15
+        "scatter": 43.37
       }
     },
     "32": {
       "256": {
-        "scatter": 5.78,
+        "scatter": 6.41,
         "pack": 5.54
       },
       "512": {
-        "scatter": 11.07,
+        "scatter": 10.74,
         "pack": 10.56
       },
       "1024": {
         "pack": 21.45,
-        "scatter": 21.03
+        "scatter": 21.99
       }
     },
     "64": {
       "256": {
-        "scatter": 3.03,
+        "scatter": 2.5,
         "pack": 3.06
       },
       "512": {
-        "scatter": 6.15,
+        "scatter": 6.19,
         "pack": 6.01
       },
       "1024": {
         "pack": 13.21,
-        "scatter": 12.11
+        "scatter": 11.41
       }
     }
   },
@@ -103,99 +103,99 @@
     "1": {
       "256": {
         "pack": 174.5,
-        "scatter": 157.84
+        "scatter": 177.55
       },
       "512": {
         "pack": 350.59,
-        "scatter": 320.96
+        "scatter": 309.26
       },
       "1024": {
-        "scatter": 631.3,
+        "scatter": 635.84,
         "pack": 704.95
       }
     },
     "2": {
       "256": {
-        "scatter": 80.09,
+        "scatter": 88.75,
         "pack": 78.44
       },
       "512": {
-        "scatter": 158.97,
+        "scatter": 155.7,
         "pack": 178.09
       },
       "1024": {
-        "scatter": 320.52,
+        "scatter": 318.57,
         "pack": 310.7
       }
     },
     "4": {
       "256": {
-        "scatter": 44.75,
+        "scatter": 44.82,
         "pack": 37.38
       },
       "512": {
-        "scatter": 89.69,
+        "scatter": 89.93,
         "pack": 81.46
       },
       "1024": {
-        "scatter": 179.87,
+        "scatter": 161.75,
         "pack": 157.55
       }
     },
     "8": {
       "256": {
         "pack": 21.43,
-        "scatter": 20.18
+        "scatter": 23.04
       },
       "512": {
         "pack": 42.73,
-        "scatter": 39.57
+        "scatter": 40.46
       },
       "1024": {
-        "scatter": 92.89,
+        "scatter": 85.14,
         "pack": 79.44
       }
     },
     "16": {
       "256": {
         "pack": 11.24,
-        "scatter": 10.53
+        "scatter": 10.7
       },
       "512": {
         "pack": 21.58,
-        "scatter": 20.92
+        "scatter": 22.1
       },
       "1024": {
-        "scatter": 43.12,
+        "scatter": 44.74,
         "pack": 42.88
       }
     },
     "32": {
       "256": {
-        "scatter": 5.64,
+        "scatter": 5.72,
         "pack": 5.63
       },
       "512": {
-        "scatter": 11.05,
+        "scatter": 11.44,
         "pack": 10.96
       },
       "1024": {
-        "scatter": 22.2,
+        "scatter": 26.05,
         "pack": 22.25
       }
     },
     "64": {
       "256": {
         "pack": 3.34,
-        "scatter": 3.12
+        "scatter": 3.15
       },
       "512": {
-        "scatter": 6.59,
+        "scatter": 6.95,
         "pack": 6.48
       },
       "1024": {
         "pack": 11.97,
-        "scatter": 11.94
+        "scatter": 13.32
       }
     }
   }

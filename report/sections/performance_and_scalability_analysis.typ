@@ -7,7 +7,7 @@
 #let data-path = "../data/"
 
 // Helper to create exec timings tables
-#let exec-timings-table(timings, caption, lbl: none) = [
+#let mpi-exec-timings-table(timings, caption, lbl: none) = [
   #figure(
     table(
       columns: 7,
@@ -50,6 +50,57 @@
             )
           },
         )
+        .flatten(),
+    ),
+    caption: caption,
+  )
+  #if lbl != "" {
+    label(lbl)
+  }
+]
+
+#let hybrid-exec-timings-table(timings, caption, lbl: none) = [
+  #show table.cell.where(x: 1): strong
+  #figure(
+    table(
+      columns: (1fr, 1fr, 1fr, 1fr, 1fr),
+      table.header(
+        table.cell([_Resources/Problem Size_], colspan: 2),
+        table.cell([256]),
+        table.cell([512]),
+        table.cell([1024])
+      ),
+      table.header(
+        [_CPUs_],
+        [_Threads_],
+        [_pack_],
+        [_pack_],
+        [_pack_]
+      ),
+      ..timings
+        .pairs()
+        .map(
+          ((cpus, runs-by-cpu)) => {
+            (
+              cpus.split(",").at(0),
+              cpus.split(",").at(1),
+              ..runs-by-cpu
+                .pairs()
+                .map(
+                  ((size, timings)) => {
+                    (
+                      if "pack" in timings.keys() {
+                        format(timings.at("pack"), 2)
+                      } else {
+                        "-"
+                      }
+                    )
+                   },
+                ),
+            )
+          },
+        )
+        .sorted(key: it => int(it.at(0)))
         .flatten(),
     ),
     caption: caption,
@@ -102,7 +153,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 #let mpi-im-timings = json(data-path + "mpi_island/mpi_island_timings.json")
 #let mpi-im-ring-timings = mpi-im-timings.ring
 
-#exec-timings-table(
+#mpi-exec-timings-table(
   mpi-im-ring-timings,
   [MPI @im execution timings (s) - Ring topology],
   lbl: "tbl:mpi-im-ring-timings",
@@ -110,7 +161,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 
 #let mpi-im-hypercube-timings = mpi-im-timings.hypercube
 
-#exec-timings-table(
+#mpi-exec-timings-table(
   mpi-im-hypercube-timings,
   [MPI @im execution timings (s) - Hypercube topology],
   lbl: "tbl:mpi-im-hypercube-timings",
@@ -183,7 +234,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 === MPI @ms
 #let mpi-ms-timings = json(data-path + "mpi_master_slave/mpi_master_slave_timings.json")
 
-#exec-timings-table(
+#mpi-exec-timings-table(
   mpi-ms-timings,
   [MPI @ms execution timings (s)],
   lbl: "tbl:mpi-ms-timings",
@@ -222,7 +273,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 
 #let hybrid-im-ring-timings = hybrid-im-timings.ring
 
-#exec-timings-table(
+#hybrid-exec-timings-table(
   hybrid-im-ring-timings,
   [Hybrid MPI and OpenMP @im execution timings (s) - Ring topology],
   lbl: "tbl:hybrid-im-ring-timings",
@@ -230,13 +281,13 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 
 #let hybrid-im-hypercube-timings = hybrid-im-timings.hypercube
 
-#exec-timings-table(
+#hybrid-exec-timings-table(
   hybrid-im-hypercube-timings,
   [Hybrid MPI and OpenMP @im execution timings (s) - Hypercube topology],
   lbl: "tbl:hybrid-im-hypercube-timings",
 )
 
-#exec-timings-table(
+#hybrid-exec-timings-table(
   hybrid-im-hypercube-timings,
   [Hybrid MPI and OpenMP @im execution timings (s) - Hypercube topology],
   lbl: "tbl:hybrid-im-hypercube-timings",
@@ -275,7 +326,7 @@ Weak scalability is assessed by measuring whether efficiency remains constant by
 === Hybrid MPI and OpenMP @ms
 #let hybrid-ms-timings = json(data-path + "hybrid_master_slave/hybrid_master_slave_timings.json")
 
-#exec-timings-table(
+#hybrid-exec-timings-table(
   hybrid-ms-timings,
   [Hybrid MPI and OpenMP @ms execution timings (s)],
   lbl: "tbl:hybrid-ms-timings",
