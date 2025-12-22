@@ -50,6 +50,7 @@ void GTO(const int pop_size, const EvolutionParams *params, const int variables_
 
         if (pop_fit[i] < *silverback_score) {
             *silverback_score = pop_fit[i];
+            #pragma omp parallel for num_threads(n_threads)
             for (int j = 0; j < variables_no; j++) {
                 silverback[j] = X[i * variables_no + j];
             }
