@@ -57,10 +57,10 @@ TOPOLOGIES=(0 1)
 N_PROCESSORS_I=(1 2 4 8 16 32 64)
 
 # mpi_master_slave, hybrid_master_slave:
-N_PROCESSORS_MS=(2 4 8 16 32 64 128)
+N_PROCESSORS_MS=(2 4 8 16 32 64)
 
 # Hybrid configurations: pairs of (MPI ranks, OMP threads)
-HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2" "64 1")
+HYBRID_CONFIGS=("2 32" "4 16" "8 8" "16 4" "32 2")
 
 PLACEMENTS=("pack" "scatter")
 
