@@ -140,6 +140,7 @@ for PROJECT in "${PROJECTS[@]}"; do
     done
   elif [[ "$DIR_NAME" == "hybrid_island" ]]; then
     echo "Checking hybrid_island:"
+    PLACE="pack"
     for POP_SIZE in "${POP_SIZES[@]}"; do
       for TOPOLOGY in "${TOPOLOGIES[@]}"; do
         for config in "${HYBRID_CONFIGS[@]}"; do
@@ -161,6 +162,7 @@ for PROJECT in "${PROJECTS[@]}"; do
     done
   elif [[ "$DIR_NAME" == "hybrid_master_slave" ]]; then
     echo "Checking hybrid_master_slave:"
+    PLACE="pack"
     for POP_SIZE in "${POP_SIZES[@]}"; do
       for config in "${HYBRID_CONFIGS[@]}"; do
         IFS=' ' read -r N_PROCESSOR N_THREADS <<< "$config"
