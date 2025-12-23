@@ -561,7 +561,7 @@ def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = N
     plt.ylabel('Efficiency')
     plt.title(f'{project_name} - Weak Scalability' +
               (f' ({TOPOLOGY_NAMES[topology].capitalize()})' if topology is not None else ''))
-    plt.xticks([1, 2, 3], ['Low', 'Medium', 'High'])
+    plt.xticks([1, 2, 3], [1, 2, 3])
     plt.legend()
     plt.grid(True, alpha=0.3)
     
