@@ -300,33 +300,44 @@ def format_timings_for_typst(parallel_times: Dict, has_topology: bool, has_threa
         for topology in [0, 1]:
             top_name = TOPOLOGY_NAMES[topology]
             formatted[top_name] = {}
-            
-            for cpus in cpu_counts:
-                formatted[top_name][str(cpus)] = {}
+            if has_threads:
                 for pop_size in PROBLEM_SIZES:
-                    formatted[top_name][str(cpus)][str(pop_size)] = {}
-                    if pop_size in parallel_times and cpus in parallel_times[pop_size]:
-                        if has_threads:
+                    if pop_size in parallel_times:
+                        for cpus in parallel_times[pop_size]:
                             for threads in parallel_times[pop_size][cpus]:
                                 if topology in parallel_times[pop_size][cpus][threads]:
                                     times = parallel_times[pop_size][cpus][threads][topology]
-                                    formatted[top_name][str(cpus)][str(pop_size)][str(threads)] = {k: round(v, 2) for k, v in times.items()}
-                        else:
+                                    key = f"{cpus},{threads}"
+                                    if key not in formatted[top_name]:
+                                        formatted[top_name][key] = {}
+                                    formatted[top_name][key][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
+            else:
+                for cpus in cpu_counts:
+                    formatted[top_name][str(cpus)] = {}
+                    for pop_size in PROBLEM_SIZES:
+                        formatted[top_name][str(cpus)][str(pop_size)] = {}
+                        if pop_size in parallel_times and cpus in parallel_times[pop_size]:
                             if topology in parallel_times[pop_size][cpus]:
                                 times = parallel_times[pop_size][cpus][topology]
                                 formatted[top_name][str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
     else:
         # No topology dimension
-        for cpus in cpu_counts:
-            formatted[str(cpus)] = {}
+        if has_threads:
             for pop_size in PROBLEM_SIZES:
-                formatted[str(cpus)][str(pop_size)] = {}
-                if pop_size in parallel_times and cpus in parallel_times[pop_size]:
-                    if has_threads:
+                if pop_size in parallel_times:
+                    for cpus in parallel_times[pop_size]:
                         for threads in parallel_times[pop_size][cpus]:
                             times = parallel_times[pop_size][cpus][threads]
-                            formatted[str(cpus)][str(pop_size)][str(threads)] = {k: round(v, 2) for k, v in times.items()}
-                    else:
+                            key = f"{cpus},{threads}"
+                            if key not in formatted:
+                                formatted[key] = {}
+                            formatted[key][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
+        else:
+            for cpus in cpu_counts:
+                formatted[str(cpus)] = {}
+                for pop_size in PROBLEM_SIZES:
+                    formatted[str(cpus)][str(pop_size)] = {}
+                    if pop_size in parallel_times and cpus in parallel_times[pop_size]:
                         times = parallel_times[pop_size][cpus]
                         formatted[str(cpus)][str(pop_size)] = {k: round(v, 2) for k, v in times.items()}
 
