@@ -103,8 +103,6 @@ For what concerns the migration policy, a synchronous approach has been adopted,
 
 The @im model is regarded as highly scalable given that communication is infrequent and limited in size, making it suitable to be executed on large-scale distributed systems.
 
-
-// mention why the merge approach was not implemented
 === @ms
 The @ms, also known as a _fine-grained_ parallelization approach, involves a single population managed by a master process, which delegates computationally-expensive tasks to multiple slave processes @DubreuilMasterSlave. The master process acts as an orchestrator, keeping track of the best global solution found and distributing at each iteration individuals to slave processes for the exploration and exploitation phases.
 
@@ -218,6 +216,8 @@ In this work, hybrid parallel implementations combining @mpi with @omp have also
 
 ==== Island model
 #text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
+// exploration loop data dependency
 
 ==== Master-slave model
 #text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
+// discuss data dependencies in the pack/unpack operations
