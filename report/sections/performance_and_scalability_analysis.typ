@@ -15,14 +15,9 @@
         [CPUs/Problem Size],
         table.cell([256], colspan: 2),
         table.cell([512], colspan: 2),
-        table.cell([1024], colspan: 2)
+        table.cell([1024], colspan: 2),
       ),
-      table.header(
-        [],
-        [_pack_], [_scatter_],
-        [_pack_], [_scatter_],
-        [_pack_], [_scatter_]
-      ),
+      table.header([], [_pack_], [_scatter_], [_pack_], [_scatter_], [_pack_], [_scatter_]),
       ..timings
         .pairs()
         .map(
@@ -45,7 +40,7 @@
                         "-"
                       },
                     )
-                   },
+                  },
                 ),
             )
           },
@@ -68,15 +63,9 @@
         table.cell([_Resources/Problem Size_], colspan: 2),
         table.cell([256]),
         table.cell([512]),
-        table.cell([1024])
+        table.cell([1024]),
       ),
-      table.header(
-        [_CPUs_],
-        [_Threads_],
-        [_pack_],
-        [_pack_],
-        [_pack_]
-      ),
+      table.header([_CPUs_], [_Threads_], [_pack_], [_pack_], [_pack_]),
       ..timings
         .pairs()
         .map(
@@ -95,7 +84,7 @@
                         "-"
                       }
                     )
-                   },
+                  },
                 ),
             )
           },
@@ -133,7 +122,7 @@
 This section presents the experimental setup and the results of the performance and scalability analysis of the parallel @gto implementations described in the previous sections.
 
 == Experimental setup
-In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster. 
+In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster.
 
 Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and problem sizes (population sizes of 512, 1024, and 2048). It is worth noting that the @mpi @ms implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.
 
@@ -149,7 +138,36 @@ The performance of the developed implementations is evaluated in terms of execut
 
 Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors.
 
-Weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors.
+Weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors. More specifically, the following configurations are utilized to evaluate weak scalability:
+
+#let series = (
+  "A": ((2, 256), (4, 512), (8, 1024)),
+  "B": ((4, 256), (8, 512), (16, 1024)),
+  "C": ((8, 256), (16, 512), (32, 1024)),
+  "D": ((16, 256), (32, 512), (64, 1024)),
+)
+
+#figure(
+  table(
+    columns: (0.5fr, 1fr, 1fr, 1fr),
+    table.header([_Series_], table.cell([_Configs (CPUs, Problem Size)_], colspan: 3)),
+    table.header([], [_Step 1_], [_Step 2_], [_Step 3_]),
+    ..series
+      .pairs()
+      .map(
+        ((series_name, configs)) => {
+          (
+            series_name,
+            configs.map(
+              it => str(it.at(0)) + ", " + str(it.at(1)),
+            ),
+          )
+        },
+      )
+      .flatten(),
+  ),
+  caption: [Configurations used for weak scalability evaluation],
+)
 
 == Results and discussion
 
