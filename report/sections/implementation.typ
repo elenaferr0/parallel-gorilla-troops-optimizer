@@ -6,7 +6,7 @@
 // - A link to the repo must be provided too
 This section describes implementation details of the parallel @gto algorithm, starting from the data sources and objective function used for testing, and then discussing the specifics of each parallel implementation developed: the @mpi @im, the @mpi @ms, and the respective hybrid @mpi and @omp versions.
 
-== Datasets
+== Datasets <sec:datasets>
 // talk about random dataset, which population sizes have been used, how they have been generated
 To evaluate the performance and scalability of the parallel @gto implementations, three synthetic random datasets have been generated. Each consists of a set of uniformly-distributed points in an 100-dimensional search space, with population sizes of 512, 1024, and 2048 individuals, respectively. In other words, in this work the optimization problems solved by @gto operate on 100 variables and involve evaluating 512, 1024, or 2048 candidate solutions per iteration.
 

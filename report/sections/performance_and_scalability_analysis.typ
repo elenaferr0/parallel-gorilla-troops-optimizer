@@ -133,7 +133,12 @@
 This section presents the experimental setup and the results of the performance and scalability analysis of the parallel @gto implementations described in the previous sections.
 
 == Experimental setup
-// talk about which params (e.g. PBS parameters) have been used for the runs
+In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster. 
+
+Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and problem sizes (population sizes of 512, 1024, and 2048). It is worth noting that the @mpi @ms implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.
+
+Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run for each @mpi implementation; for what concerns hybrid @mpi and @omp versions instead, only the _pack:excl_ strategy has been employed.
+The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
 
 == Evaluation metrics
 The performance of the developed implementations is evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability are assessed. These metrics are defined as follows:
