@@ -44,7 +44,7 @@
 // Table styles
 #show table.cell.where(x: 0): strong
 #show table.cell.where(y: 0): strong
-#show table.cell.where(x: 0, y: 0): smallcaps
+#show table.cell.where(y: 0): smallcaps
 #set table.cell(align: horizon + right)
 
 // Set table alternating row colors and frame

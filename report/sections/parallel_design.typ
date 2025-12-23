@@ -5,8 +5,53 @@
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
 
-#import "@preview/chronos:0.2.1"
+#let data-deps-table(data, lbl) = {
+  set table(
+    fill: (_, y) => if  y > 0 and calc.rem(y, 5) < 3 { rgb("#f9f9f9") },
+    // fill: (_, y) => if calc.floor(calc.rem(y, 4) / 2) == 0 { rgb("#f9f9f9") },
+  )
+  set table.cell(align: horizon + center)
+  figure(
+    table(
+    // columns: (1fr, auto, auto, auto, auto, auto, auto, auto),
+    columns: (2fr, 1.5fr, 2fr, 0.75fr, 1fr, 1fr),
+    table.header(
+      table.cell([Variable]),
+      table.cell[Line],
+      table.cell[Iteration],
+      table.cell[R/W],
+      table.cell([Loop Carried]),
+      table.cell([Type]),
+    ),
+    ..data
+      .map(((var, early, late, carr)) => {
+        let type = if early.rw == "R" and late.rw == "W" {
+          "anti"
+        } else if early.rw == "W" and late.rw == "R" {
+          "flow"
+        } else {
+          "output"
+        }
 
+        (
+          table.cell(var, rowspan: 2),
+          early.lines,
+          early.it,
+          str(early.rw),
+          table.cell(if carr { "Y" } else { "N" }, rowspan: 2),
+          table.cell(type, rowspan: 2),
+        )
+        (
+          late.lines,
+          late.it,
+          str(late.rw)
+        )
+      })
+      .flatten(),
+  ),
+    caption: lbl
+  )
+}
 
 = Parallel design
 This section discusses the parallelization strategies adopted to implement the @gto algorithm. After a preliminary analysis of the opportunities for parallelism inherent in the sequential algorithm, two main parallelization models have been identified: the master-slave model and the island model. Both models have been implemented using @mpi for inter-process communication; moreover, hybrid implementations combining @mpi with @omp for intra-process parallelism have also been developed.
@@ -126,23 +171,23 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
       {
         Init("")
         LineComment(
-            Assign[$"Subpop"$][$X \/ N$],
-            "Individuals per slave",
+          Assign[$"Subpop"$][$X \/ N$],
+          "Individuals per slave",
         )
         LineBreak
         LineComment(
           For(
             $t <- 1 "to" T$,
             {
-                DelegateComputation([$X["Subpop"]$])
-                Assign(
-                    $"X[Subpop]","Scores"$,
-                    GatherResults([]),
-                )
-                Assign(
-                    $"GlobalSilverback"$,
-                    UpdateSvb([$X$]),
-                )
+              DelegateComputation([$X["Subpop"]$])
+              Assign(
+                $"X[Subpop]","Scores"$,
+                GatherResults([]),
+              )
+              Assign(
+                $"GlobalSilverback"$,
+                UpdateSvb([$X$]),
+              )
             },
           ),
           "Main evolution loop",
@@ -175,23 +220,23 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
           For(
             $t <- 1 "to" T$,
             {
-                Assign[$C$][@eq:explr-c]
-                Assign[$L$][@eq:explr-l]
-                Assign($X$, RecvIndividuals([]))
-                LineBreak
-                Exploration([$X$, $L B$, $U B$])
-                Assign(
-                    $"Silverback","Score"$,
-                    ObjFun([$X$])
-                )
-                LineBreak
-                Exploitation([$X$, $L B$, $U B$])
-                Assign(
-                    $"Silverback","Scores"$,
-                    ObjFun([$X$])
-                )
-                LineBreak
-                SendResults([$X$, $"Silverback"$, $"Scores"$])
+              Assign[$C$][@eq:explr-c]
+              Assign[$L$][@eq:explr-l]
+              Assign($X$, RecvIndividuals([]))
+              LineBreak
+              Exploration([$X$, $L B$, $U B$])
+              Assign(
+                $"Silverback","Score"$,
+                ObjFun([$X$]),
+              )
+              LineBreak
+              Exploitation([$X$, $L B$, $U B$])
+              Assign(
+                $"Silverback","Scores"$,
+                ObjFun([$X$]),
+              )
+              LineBreak
+              SendResults([$X$, $"Silverback"$, $"Scores"$])
             },
           ),
           "Main evolution loop",
@@ -214,46 +259,16 @@ Conversely, the @mgc maintains multiple groups that evolve independently but per
 === Hybrid parallelization
 In this work, hybrid parallel implementations combining @mpi with @omp have also been developed for both the @im and @ms models. In these hybrid approaches, @mpi is employed for inter-process communication across different computing nodes, while @omp is utilized for intra-process parallelism within each node.
 
-==== Island model
-// loop carried -> dependence between statements executed in different iterations of the loop 
-// non-loop carried -> dependence between statements executed in the same iteration of the loop
+@sec:explr-loop-data-deps and @sec:ms-model-data-deps below discuss the data dependencies present in two selected code segments of the hybrid implementations.
+For the sake of clarity and brevity, these sections are presented through pseudo-code snippets, that anyway accurately and closely reflect the actual code structure and logic.
 
-// classification
-// statement 1 -> statement 2
-// s1 writes and s2 reads -> flow dependence/true dependence (hard to remove)
-// s1 reads and s2 writes -> anti dependence
-// s1 writes and s2 writes -> output dependence
-// #algorithm-figure(
-//   [@gto - @im Exploration phase],
-//   vstroke: .5pt + luma(200),
-//   {
-//     import algorithmic: *
-//     let Init = Call.with("init")
-//     let RecvIndividuals = Call.with("recv_individuals")
-//     let Exploration = Call.with("exploration")
-//     let Exploitation = Call.with("exploitation")
-//     let SendResults = Call.with("send_results")
-//     let ObjFun = Call.with("objective_function")
-//     Function(
-//       "GTO_Exploration",
-//       ($X$, $G X$, $L B$, $U B$),
-//       {
-//         LineComment(
-//           For(
-//             $t <- 1 "to" T$,
-//             {
-//               Assign[$C$][1]
-//             },
-//           ),
-//           "Main evolution loop",
-//         )
-//       },
-//     )
-//   },
-// ) <alg:im-data-deps>
- 
+Further details on the hybrid implementations are provided in @sec:implementation.
+
+==== Exploration loop data dependency <sec:explr-loop-data-deps>
+The exploration phase loop dependency is particularly relevant and is present both in the @im and @ms hybrid implementations; it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-data-deps simply depicts a more detailed version of the exploration phase algorithm previously illustrated in @alg:explr-phase.
+
 #algorithm-figure(
-  [@gto - @im Exploration phase],
+  [@gto - @im Exploration phase (detailed version)],
   vstroke: .5pt + luma(200),
   {
     import algorithmic: *
@@ -288,8 +303,7 @@ In this work, hybrid parallel implementations combining @mpi with @omp have also
                     For(
                       $j <- 1 "to" "len"(G X[i])$,
                       {
-                        Assign[$"RandIndividual"$][$G X[U(1, N), j]$]
-                        Assign[$"diff"$][$X[i, j] - "RandIndividual"$]
+                        Assign[$"diff"$][$X[i, j] - G X[U(1, N), j]$]
                         Assign[$"term"$][$L * "diff" + U(0, "diff")$]
                         Assign[$G X[i,j]$][$X[i,j] - L * "term"$]
                       },
@@ -301,17 +315,34 @@ In this work, hybrid parallel implementations combining @mpi with @omp have also
           ),
           "For each individual",
         )
-
       },
     )
   },
-) <alg:data-deps>
+) <alg:exploration-data-deps>
+
+#let explr-loop-data-deps = (
+  (
+    "var": [$"G X"[i, j]$],
+    "early": (lines: "5, 12 or 18", it: "r", rw: "W"),
+    "late": (lines: "16", it: [$i$ with $i > r$], rw: "R"),
+    "carr": true,
+  ),
+  (
+    "var": [$"G X"[i, j]$],
+    "early": (lines: "16", it: $i$, rw: "R"),
+    "late": (lines: "5, 12 or 18", it: [$r$ with $r > i$], rw: "W"),
+    "carr": true,
+  ),
+  (
+    "var": [$"G X"[i, i]$],
+    "early": (lines: "16", it: $r$, rw: "R"),
+    "late": (lines: "18", it: $i$, rw: "W"),
+    "carr": false,
+  ),
+)
+#data-deps-table(explr-loop-data-deps, [Data dependencies in the exploration phase loop. $r$ denotes a random index different from $i$.])
 
 
-
-#text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
-// exploration loop data dependency
-
-==== Master-slave model
+==== Master-slave specific data dependency <sec:ms-model-data-deps>
 #text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
 // discuss data dependencies in the pack/unpack operations

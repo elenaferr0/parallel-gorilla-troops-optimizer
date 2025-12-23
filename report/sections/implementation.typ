@@ -2,7 +2,7 @@
 #import "../glossary.typ": defs
 #show: init-glossary.with(defs)
 
-= Implementation
+= Implementation <sec:implementation>
 // - A link to the repo must be provided too
 This section describes implementation details of the parallel @gto algorithm, starting from the data sources and objective function used for testing, and then discussing the specifics of each parallel implementation developed: the @mpi @im, the @mpi @ms, and the respective hybrid @mpi and @omp versions.
 
