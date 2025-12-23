@@ -103,12 +103,10 @@ For what concerns the migration policy, a synchronous approach has been adopted,
 
 The @im model is regarded as highly scalable given that communication is infrequent and limited in size, making it suitable to be executed on large-scale distributed systems.
 
-
-// mention why the merge approach was not implemented
 === @ms
 The @ms, also known as a _fine-grained_ parallelization approach, involves a single population managed by a master process, which delegates computationally-expensive tasks to multiple slave processes @DubreuilMasterSlave. The master process acts as an orchestrator, keeping track of the best global solution found and distributing at each iteration individuals to slave processes for the exploration and exploitation phases.
 
-The @ms is more suitable for scenarios where the fitness evaluation is particularly time-consuming, as it allows for a more efficient distribution of this workload across multiple processors. However, the master process can intuitively become a bottleneck if the population size is very large, due to the substantial communication overhead. Being aware of this shortcoming, this work tries to verify that the @im indeed performs better in terms of efficiency and scalability compared to the @ms in the context of the @gto algorithm.
+The @ms is more suitable for scenarios where the fitness evaluation is particularly time-consuming, as it allows for a more efficient distribution of this workload across multiple processors. However, the master process can intuitively become a bottleneck if the population size is very large, due to the substantial communication overhead. Being aware of this shortcoming, this work tries to verify that the @im performs better in terms of efficiency and scalability compared to the @ms in the context of the @gto algorithm.
 
 @alg:ms-master and @alg:ms-slave illustrate the pseudo-code of the @gto algorithm implemented using the @ms with @mpi for inter-process communication. The master process initializes the population and, at each iteration, delegates subsets of individuals to slave processes for evaluation. After receiving the computed scores from slaves, the master updates the global silverback. It is important to note that the master process does not compute any fitness scores itself: it solely receives them from the slaves and updates the silverback accordingly.
 
@@ -218,6 +216,8 @@ In this work, hybrid parallel implementations combining @mpi with @omp have also
 
 ==== Island model
 #text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
+// exploration loop data dependency
 
 ==== Master-slave model
 #text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
+// discuss data dependencies in the pack/unpack operations

@@ -79,22 +79,23 @@ PROBLEM_SIZES = [256, 512, 1024]
 PLACEMENT_SIZE_COLORS = {
     ("pack", 256): "#1f77b4",  # blue
     ("pack", 512): "#aec7e8",  # light blue
-    ("pack", 1024): "#17becf", # cyan
+    ("pack", 1024): "#2fcdde", # cyan
     ("scatter", 256): "#d62728", # red
-    ("scatter", 512): "#ff9896", # light red
-    ("scatter", 1024): "#9467bd" # purple
+    ("scatter", 512): "#f59e42", # orange
+    ("scatter", 1024): "#f7c931" # yellow
 }
 
 # Define colors for weak scalability series (distinct colors)
 WEAK_COLORS = {
     ('A', 'pack'): '#1f77b4',  # blue
-    ('A', 'scatter'): '#d62728', # red
     ('B', 'pack'): '#aec7e8',  # light blue
-    ('B', 'scatter'): '#ff9896', # light red
-    ('C', 'pack'): '#17becf',  # cyan
-    ('C', 'scatter'): '#9467bd', # purple
-    ('D', 'pack'): '#ff7f0e',  # orange
-    ('D', 'scatter'): '#e377c2'  # pink
+    ('C', 'pack'): '#2fcdde',  # cyan
+    ('D', 'pack'): "#26c949",  # green
+
+    ('A', 'scatter'): '#e377c2', # red
+    ('B', 'scatter'): '#d62728', # light red
+    ('C', 'scatter'): '#f59e42', # yellow
+    ('D', 'scatter'): '#f7c931'  # pink
 }
 
 
@@ -572,7 +573,7 @@ def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = N
     plt.ylabel('Efficiency')
     plt.title(f'{project_name} - Weak Scalability' +
               (f' ({TOPOLOGY_NAMES[topology].capitalize()})' if topology is not None else ''))
-    plt.xticks([1, 2, 3], ['Low', 'Medium', 'High'])
+    plt.xticks([1, 2, 3], [1, 2, 3])
     plt.legend()
     plt.grid(True, alpha=0.3)
     

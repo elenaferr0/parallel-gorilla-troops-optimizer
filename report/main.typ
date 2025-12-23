@@ -30,6 +30,9 @@
   figure-supplement: [Fig.],
 )
 
+#set list(spacing: 1em)
+#set enum(spacing: 1em)
+
 #show math.equation.where(block: true): set block(spacing: 1.25em)
 #set math.equation(supplement: [Eq.])
 

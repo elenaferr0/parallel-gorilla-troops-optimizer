@@ -38,6 +38,10 @@
     mgc: (
       short: "Multi-Group Competition Model",
     ),
+    hpc: (
+      short: "HPC",
+      long: "High-Performance Computing",
+    ),
 )
 
 #show: init-glossary.with(defs)
