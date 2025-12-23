@@ -215,6 +215,100 @@ Conversely, the @mgc maintains multiple groups that evolve independently but per
 In this work, hybrid parallel implementations combining @mpi with @omp have also been developed for both the @im and @ms models. In these hybrid approaches, @mpi is employed for inter-process communication across different computing nodes, while @omp is utilized for intra-process parallelism within each node.
 
 ==== Island model
+// loop carried -> dependence between statements executed in different iterations of the loop 
+// non-loop carried -> dependence between statements executed in the same iteration of the loop
+
+// classification
+// statement 1 -> statement 2
+// s1 writes and s2 reads -> flow dependence/true dependence (hard to remove)
+// s1 reads and s2 writes -> anti dependence
+// s1 writes and s2 writes -> output dependence
+// #algorithm-figure(
+//   [@gto - @im Exploration phase],
+//   vstroke: .5pt + luma(200),
+//   {
+//     import algorithmic: *
+//     let Init = Call.with("init")
+//     let RecvIndividuals = Call.with("recv_individuals")
+//     let Exploration = Call.with("exploration")
+//     let Exploitation = Call.with("exploitation")
+//     let SendResults = Call.with("send_results")
+//     let ObjFun = Call.with("objective_function")
+//     Function(
+//       "GTO_Exploration",
+//       ($X$, $G X$, $L B$, $U B$),
+//       {
+//         LineComment(
+//           For(
+//             $t <- 1 "to" T$,
+//             {
+//               Assign[$C$][1]
+//             },
+//           ),
+//           "Main evolution loop",
+//         )
+//       },
+//     )
+//   },
+// ) <alg:im-data-deps>
+ 
+#algorithm-figure(
+  [@gto - @im Exploration phase],
+  vstroke: .5pt + luma(200),
+  {
+    import algorithmic: *
+    let Init = Call.with("init")
+    Function(
+      "GTO_Island_Exploration",
+      ($X$, $G X$, $L B$, $U B$),
+      {
+        LineComment(
+          For(
+            $i <- 1 "to" N$,
+            {
+              IfElseChain(
+                $U(0, 1) < p$,
+                For(
+                  $j <- 1 "to" "len"(G X[i])$,
+                  {
+                    Assign[$G X[i,j]$][$"U"(L B, U B)$]
+                  },
+                ),
+                {
+                  IfElseChain(
+                    $U(0, 1) >= 0.5$,
+                    For(
+                      $j <- 1 "to" "len"(G X[i])$,
+                      {
+                        Assign[$H j$][$U(-C, C) * X[i,j]$]
+                        Assign[$c$][$U(-C, 1 - C)$]
+                        Assign[$G X[i,j]$][$c * X[i,j] + L times H j$]
+                      },
+                    ),
+                    For(
+                      $j <- 1 "to" "len"(G X[i])$,
+                      {
+                        Assign[$"RandIndividual"$][$G X[U(1, N), j]$]
+                        Assign[$"diff"$][$X[i, j] - "RandIndividual"$]
+                        Assign[$"term"$][$L * "diff" + U(0, "diff")$]
+                        Assign[$G X[i,j]$][$X[i,j] - L * "term"$]
+                      },
+                    ),
+                  )
+                },
+              )
+            },
+          ),
+          "For each individual",
+        )
+
+      },
+    )
+  },
+) <alg:data-deps>
+
+
+
 #text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
 // exploration loop data dependency
 

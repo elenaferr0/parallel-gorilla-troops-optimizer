@@ -7,7 +7,6 @@
 This section describes implementation details of the parallel @gto algorithm, starting from the data sources and objective function used for testing, and then discussing the specifics of each parallel implementation developed: the @mpi @im, the @mpi @ms, and the respective hybrid @mpi and @omp versions.
 
 == Datasets <sec:datasets>
-// talk about random dataset, which population sizes have been used, how they have been generated
 To evaluate the performance and scalability of the parallel @gto implementations, three synthetic random datasets have been generated. Each consists of a set of uniformly-distributed points in an 100-dimensional search space, with population sizes of 512, 1024, and 2048 individuals, respectively. In other words, in this work the optimization problems solved by @gto operate on 100 variables and involve evaluating 512, 1024, or 2048 candidate solutions per iteration.
 
 == Objective function
@@ -40,6 +39,9 @@ It is also worth mentioning that attempts to parallelize other sections of the c
 Finally, the exploration phase loop has not been parallelized with @omp: the _Move to other gorillas operator_ described in @eq:explr-move-to-others introduces a data dependency, as each gorilla's position update relies on the position of another randomly selected one. One option to parallelize this section involves creating a temporary copy of the gorillas' positions before entering the loop, allowing each thread to read from this copy while updating the original positions. While this approach could enable parallelization and improve the overall performance—as confirmed by tests run on this implementation—it would also alter the algorithm's behavior, as all gorillas would base their updates on the previous iteration's position rather than the most recent ones. Even though this modification might not significantly impact the optimization results, it has been decided to maintain the original algorithm's structure to preserve correctness and intended behavior.
 
 #text("TODO: reference to data dep section", red)
+
+=== Random number generation
+#text("TODO: random number generator with static var", red)
 
 == Hybrid MPI and OpenMP @ms
 Analogously to the hybrid @mpi and @omp implementation of the @gto @im, the multi-threading opportunities within each @mpi process have been explored for the @ms version as well. The final implementation includes @omp parallelization in the following sections of the master process' code:
