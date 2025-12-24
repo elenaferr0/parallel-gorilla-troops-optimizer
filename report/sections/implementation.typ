@@ -19,11 +19,11 @@ $
 
 #figure(image("../imgs/rosenbrock_function.png", width: 60%), caption: [Rosenbrock function in 3D]) <fig:rosenbrock-func>
 
-== MPI @im implementation
+== MPI @im implementation <sec:implementation-im>
 #lorem(2)
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 
-== MPI @ms implementation
+== MPI @ms implementation <sec:implementation-ms>
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 #lorem(2)
 

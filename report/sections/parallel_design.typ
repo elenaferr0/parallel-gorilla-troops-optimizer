@@ -358,5 +358,113 @@ One option to parallelize this section involves creating a temporary copy of the
 
 
 ==== Master-slave specific data dependency <sec:ms-model-data-deps>
-#text("DATA DEPENDENCIES MUST BE DISCUSSED", red)
-// discuss data dependencies in the pack/unpack operations
+Another noteworthy data dependency arises in the @ms implementation when the master process splits the population into subpopulations to send to each slave process. This operation is performed within a loop, as illustrated in @alg:ms-pack-subpops below. The overall idea is to copy the positions and fitness values of the gorillas assigned to each slave into a contiguous buffer, which is then sent to the respective slave process; further implementation details are provided in @sec:implementation-ms.
+
+@tbl:ms-pack-subpops-deps summarizes the identified data dependencies within the loop.
+
+
+// explain where this code comes from and where it is located in the actual implementation
+// say that details are better explained in the implementation section
+
+#import algorithmic: arraify
+#let IncrementAssign(var, val) = (var + $space$ + "+=" + $space$ + arraify(val).join(", "),)
+
+#algorithm-figure(
+  [@gto - @ms Pack subpopulations for sending],
+  vstroke: .5pt + luma(200),
+  {
+    import algorithmic: *
+    let ComputeSubPopSize = Call.with("subpop_size")
+    let BufferSize = Call.with("buffer_size")
+    let Allocate = Call.with("allocate")
+    Function(
+      [GTO_Master_Pack #linebreak()],
+      (
+        $X$,
+        $"PopFit"$,
+        $"Silverback"$,
+        $"SilverbackFit"$,
+      ),
+      {
+        Assign[$"VarNo"$][$"len"(X[0])$]
+        Assign[$"PopSize"$][$"len"(X)$]
+        Assign[$"BufferIdx"$][0]
+        Assign($"Buffer"$, Allocate([]))
+        LineBreak
+        For(
+          $"Rank" <- 1 "to" "MpiSize" - 1$,
+          {
+            Assign(
+              $"SubpopSize"$,
+              ComputeSubPopSize[$"PopSize"$, $"Rank"$, $"MpiSize"$],
+            )
+            Comment[Compute portion of $X$ and $"PopFit"$ for $"Rank"$]
+            Assign[$"StartIdx"$][0]
+            For(
+              $"r" <- 0 "to" "Rank" - 1$,
+              {
+                IncrementAssign(
+                  $"SubpopSize"$,
+                  ComputeSubPopSize[$"PopSize"$, $"Rank"$, $"MpiSz"$],
+                )
+              },
+            )
+            LineBreak
+            Comment[Copy gorilla positions for $"Rank"$]
+            Line(
+              $"Buffer"[\
+                quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" * "VarNo" - 1
+                \
+              ] <-
+              X[\
+                quad "StartIdx" * "VarNo" : \ quad ("StartIdx" + "SubpopSize") * "VarNo" - 1\
+              ]$,
+            )
+            IncrementAssign(
+              $"BufferIdx"$,
+              $"SubpopSize" * "VarNo"$,
+            )
+            LineBreak
+            Comment[Copy gorilla fitness for $"Rank"$]
+            Line(
+              $"Buffer"[\
+                quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" - 1\
+              ] <-
+              "PopFit"[\
+                quad "StartIdx" : \ quad "StartIdx" + "SubpopSize" - 1\
+              ]$,
+            )
+            IncrementAssign($"BufferIdx"$, $"SubpopSize"$)
+            LineBreak
+            Comment[Copy silverback score]
+            Assign(
+              $"Buffer"["BufferIdx"]$,
+              $"SilverbackFit"$,
+            )
+            IncrementAssign($"BufferIdx"$, $1$)
+            LineBreak
+            Comment[Copy silverback position]
+            Line(
+              $"Buffer"[\
+                quad "BufferIdx" : \ quad "BufferIdx" + "VarNo" - 1\
+              ] <-
+              "Silverback"[\
+                quad 0 : \ quad "VarNo" - 1\              ]$,
+            )
+            IncrementAssign($"BufferIdx"$, $"VarNo"$)
+          },
+        )
+        Return([$"Buffer"$])
+      },
+    )
+  },
+) <alg:ms-pack-subpops>
+
+#let ms-pack-subpops-deps = (
+  
+)
+#data-deps-table(
+  ms-pack-subpops-deps,
+  [Data dependencies in the subpopulation packing loop for the master process.],
+  "tbl:ms-pack-subpops-deps",
+)

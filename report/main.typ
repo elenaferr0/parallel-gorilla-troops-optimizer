@@ -37,8 +37,8 @@
 #set math.equation(supplement: [Eq.])
 
 #show: style-algorithm.with(
-  breakable: false,
-  placement: auto,
+  breakable: true,
+  // placement: auto,
 )
 
 // Table styles
