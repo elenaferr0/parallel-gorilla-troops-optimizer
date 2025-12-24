@@ -38,7 +38,7 @@
 
 #show: style-algorithm.with(
   breakable: true,
-  // placement: auto,
+  placement: auto,
 )
 
 // Table styles

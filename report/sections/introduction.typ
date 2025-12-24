@@ -21,18 +21,12 @@
 //   - include a flow-chart
 
 
-Optimization is a branch of mathematics and computer science focused on finding the best possible solution to a given problem, by maximizing or minimizing a given objective function. It finds applications in numerous fields, such as logistics, economics and engineering. Traditional optimization techniques are capable of finding the overall best solution; however, their execution time is often intractable for large real-life problems.
+Optimization is the process of finding the best solution to a problem by maximizing or minimizing an objective function; traditional optimization techniques can identify the optimal solution but often require intractable execution times for large-scale real-world problems.
 
-For this reason, heuristic techniques have emerged as an alternative: these methods indeed trade-off precision of the solution for speed, thus providing approximate results within a reasonable timeframe. Meta-heuristics, in particular, are higher-level heuristic strategies that only define a set of rules to explore the search space of solutions, without requiring any assumption on the objective function. They are indeed applicable to any optimization problem and constitute a powerful and flexible alternative to traditional methods. Several meta-heuristic techniques draw inspiration from natural processes or animals' movement patterns.
+Heuristic methods have emerged as an alternative, sacrificing solution precision for computational speed to deliver approximate results within reasonable timeframes. Meta-heuristics, in particular, are high-level strategies that define rules for exploring the solution search space without assumptions about the objective function. They are applicable to any optimization problem and offer a powerful, flexible alternative to traditional methods. Many meta-heuristic techniques draw inspiration from natural processes or animal movement patterns.
 
-Differently from exact algorithms, where mathematical techniques are employed to guarantee convergence to the optimal solution, meta-heuristics need to balance between exploration, that is the ability to investigate different areas of the search space, and exploitation, namely the ability to refine solutions in promising areas.
+In contrast to exact algorithms, which employ mathematical techniques to ensure convergence to the optimal solution, meta-heuristics must balance exploration—the ability to investigate diverse areas of the search space—and exploitation—the capacity to refine solutions in promising regions.
 
 The @gto is a nature-inspired meta-heuristic algorithm proposed by Abdollahzadeh et al. that mimics the social behavior and movement patterns of gorillas in the wild @Abdollahzadeh2021GTO. Given that this algorithm evolves a population of candidate solutions over several iterations, it is well-suited for parallelization. For this reason, in this paper different parallelization strategies of the @gto are investigated and evaluated in terms of scalability and efficiency.
 
-The main contributions of this work can be summarized as follows:
-- An @mpi\-based implementation that utilizes the master-slave communication paradigm;
-- An @mpi and @omp based implementation that extends the master-slave model with hybrid parallelization;
-- An @mpi\-based implementation that leverages the island model communication scheme, with two different topologies: ring and hypercube;
-- An @mpi and @omp based implementation that combines the island model with hybrid parallelization.
-
-This work is based on the serial implementation of the @gto proposed by the original paper's authors @Abdollahzadeh2021SerialCode.
+This work presents two parallel implementations of the @gto using @mpi and hybrid @mpi and @omp paradigms starting from the serial implementation of the @gto proposed by the original paper's authors @Abdollahzadeh2021SerialCode. 
