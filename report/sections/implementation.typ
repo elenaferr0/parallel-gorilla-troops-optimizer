@@ -26,6 +26,12 @@ $
 == MPI @ms implementation <sec:implementation-ms>
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 #lorem(2)
+/*
+Gorilla positions: subpop size * var no
+Gorilla Fitness values: subpop size
+Silverback score: 1
+Silverback position: var no
+*/
 
 == Hybrid MPI and OpenMP @im
 The hybrid @mpi and @omp implementation of the @gto algorithm combines distributed memory parallelism using @mpi with shared memory parallelism using @omp. Several opportunities for multi-threading within each @mpi process have been identified; in order to assess which sections of the code would benefit most from this parallelization, @omp directives have been incrementally added to different parts of the code, and the resulting performance improvements have been measured. 
