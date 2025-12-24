@@ -130,15 +130,15 @@ Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run 
 The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
 
 == Evaluation metrics
-The performance of the developed implementations is evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability are assessed. These metrics are defined as follows:
-- Serial execution time ($T_S$): the time taken to execute the algorithm on a single processor;
-- Parallel execution time ($T_P$): the time taken to execute the algorithm on P processors;
-- Speedup ($S_P$): the ratio of serial execution time to parallel execution time, defined as $ S_P = T_S / T_P $
-- Efficiency ($E_P$): the ratio of speedup to the number of processors, defined as $ E_P = S_P / P $
+The performance of the developed implementations is evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability are assessed. //These metrics are defined as follows:
+// - Serial execution time ($T_S$): the time taken to execute the algorithm on a single processor;
+// - Parallel execution time ($T_P$): the time taken to execute the algorithm on P processors;
+// - Speedup ($S_P$): the ratio of serial execution time to parallel execution time, defined as $ S_P = T_S / T_P $
+// - Efficiency ($E_P$): the ratio of speedup to the number of processors, defined as $ E_P = S_P / P $
 
-Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors.
+Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors. 
 
-Weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors. More specifically, the following configurations are utilized to evaluate weak scalability:
+Conversely, weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors. More specifically, the following configurations are utilized to evaluate weak scalability:
 
 #let series = (
   "A": ((2, 256), (4, 512), (8, 1024)),

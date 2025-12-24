@@ -44,8 +44,9 @@ Finally, the exploration phase loop has not been parallelized with @omp because 
 == Hybrid MPI and OpenMP @ms
 Analogously to the hybrid @mpi and @omp implementation of the @gto @im, the multi-threading opportunities within each @mpi process have been explored for the @ms version as well. The final implementation includes @omp parallelization in the following sections of the master process' code:
 + To compute the total size of all @subpop:pl to be gathered from all the worker processes, through a parallel reduction operation;
-+ To split the entire population into the different @subpop:pl for each slave process and compute the corresponding displacements;
++ To split the entire population into the different @subpop:pl for each slave process and compute the corresponding displacements, as previously described in @sec:ms-model-data-deps;
 + To unpack the @subpop:pl received from all the slave processes and update the global population accordingly.
-#text("TODO: reference to data dep section, discuss modifications", red)
 
 For what concerns the slave processes instead, the exploitation phase's main loop has been parallelized with @omp, similarly to the hybrid @im version described previously.
+
+#text("TODO: discuss modifications", red)
