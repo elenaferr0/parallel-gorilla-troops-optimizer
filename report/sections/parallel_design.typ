@@ -430,9 +430,7 @@ Another noteworthy data dependency arises in the @ms implementation when the mas
               $"Buffer"[\
                 quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" - 1\
               ] <-
-              "PopFit"[\
-                quad "StartIdx" : \ quad "StartIdx" + "SubpopSize" - 1\
-              ]$,
+              "PopFit"["StartIdx" : "StartIdx" + "SubpopSize" - 1]$,
             )
             IncrementAssign($"BufferIdx"$, $"SubpopSize"$)
             LineBreak
@@ -448,8 +446,7 @@ Another noteworthy data dependency arises in the @ms implementation when the mas
               $"Buffer"[\
                 quad "BufferIdx" : \ quad "BufferIdx" + "VarNo" - 1\
               ] <-
-              "Silverback"[\
-                quad 0 : \ quad "VarNo" - 1\              ]$,
+              "Silverback"[0 : "VarNo" - 1]$,
             )
             IncrementAssign($"BufferIdx"$, $"VarNo"$)
           },
