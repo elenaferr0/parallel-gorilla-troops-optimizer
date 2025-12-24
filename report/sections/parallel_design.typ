@@ -264,8 +264,12 @@ For the sake of clarity and brevity, these sections are presented through pseudo
 
 Further details on the hybrid implementations are provided in @sec:implementation.
 
-==== Exploration loop data dependency <sec:explr-loop-data-deps>
-The exploration phase loop dependency is particularly relevant and is present both in the @im and @ms hybrid implementations; it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-data-deps simply depicts a more detailed version of the exploration phase algorithm previously illustrated in @alg:explr-phase.
+==== Exploration loop data dependencies <sec:explr-loop-data-deps>
+The exploration phase loop dependencies have been chosen as a significant example  
+
+
+and are present both in the @im and @ms hybrid implementations; the related pseudo-code
+it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-data-deps simply depicts a more detailed version of the exploration phase algorithm previously illustrated in @alg:explr-phase.
 
 #algorithm-figure(
   [@gto - @im Exploration phase (detailed version)],
@@ -303,6 +307,7 @@ The exploration phase loop dependency is particularly relevant and is present bo
                     For(
                       $j <- 1 "to" "len"(G X[i])$,
                       {
+                        Comment[Difference between the current position and a random gorilla]
                         Assign[$"diff"$][$X[i, j] - G X[U(1, N), j]$]
                         Assign[$"term"$][$L * "diff" + U(0, "diff")$]
                         Assign[$G X[i,j]$][$X[i,j] - L * "term"$]
@@ -323,20 +328,20 @@ The exploration phase loop dependency is particularly relevant and is present bo
 #let explr-loop-data-deps = (
   (
     "var": [$"G X"[i, j]$],
-    "early": (lines: "5, 12 or 18", it: "r", rw: "W"),
-    "late": (lines: "16", it: [$i$ with $i > r$], rw: "R"),
+    "early": (lines: "5, 12 or 19", it: "r", rw: "W"),
+    "late": (lines: "17", it: [$i$ with $i > r$], rw: "R"),
     "carr": true,
   ),
   (
     "var": [$"G X"[i, j]$],
-    "early": (lines: "16", it: $i$, rw: "R"),
-    "late": (lines: "5, 12 or 18", it: [$r$ with $r > i$], rw: "W"),
+    "early": (lines: "17", it: $i$, rw: "R"),
+    "late": (lines: "5, 12 or 19", it: [$r$ with $r > i$], rw: "W"),
     "carr": true,
   ),
   (
     "var": [$"G X"[i, i]$],
-    "early": (lines: "16", it: $r$, rw: "R"),
-    "late": (lines: "18", it: $i$, rw: "W"),
+    "early": (lines: "17", it: $r$, rw: "R"),
+    "late": (lines: "19", it: $i$, rw: "W"),
     "carr": false,
   ),
 )
