@@ -40,14 +40,14 @@ Each iteration consists of an exploration phase and an exploitation phase that a
         label-size: 0.85em,
 
         blob((0.6, 0), [Migrate to unknown places], tint: white, shape: rect, fill: blue.lighten(90%)),
-        edge("<|-", label: [$"rand" < "p"$], label-side: left),
+        edge("<|-", label: [$U(0, 1) < p$], label-side: left),
 
         blob((0.6, 1.5), [Exploration], tint: blue, shape: pill),
 
-        edge("-|>", label: $"rand" < 0.5$, label-side: right),
+        edge("-|>", label: $U(0, 1) < 0.5$, label-side: right),
         blob((0, 3), [Migrate around known places], tint: white, shape: rect, fill: blue.lighten(90%)),
 
-        edge((0.6, 1.3), (1.3, 3), "-|>", label: $"rand" >= 0.5$, label-side: left),
+        edge((0.6, 1.3), (1.3, 3), "-|>", label: $U(0, 1) >= 0.5$, label-side: left),
         blob((1.1, 3), [Move to the other gorillas], tint: white, shape: rect, fill: blue.lighten(90%)),
 
         edge((0.6, 1.5), (2.8, 1.5), "-|>", label-side: left, shift: 5pt),
@@ -74,6 +74,7 @@ Throughout this paper the following notation is used:
 - $r_i$ are random numbers drawn uniformly in the range $[0, 1]$;
 - $l$ is a random number drawn uniformly in the range $[-1, 1]$;
 - $X_r$ and $G X_r$ are randomly selected gorilla and silverback position vectors, respectively;
+- $U(a, b)$ denotes a random number drawn uniformly in the range $[a, b]$;
 - $C$, $L$ and $H$ are computed according to @eq:explr-c, and @eq:explr-l and @eq:explr-h.
 $ C = F times (1 - t / T) $ <eq:explr-c>
 
@@ -95,11 +96,11 @@ $ <eq:explr-h>
 
 == Exploration phase <sec:explr-phase>
 Three of these operators are utilized in the exploration phase: migrate to unknown places, migrate around known places, and move to the other gorilla. The choice of which to apply is made probabilistically: a random number _rand_ is drawn uniformly in the range [0, 1] and compared to a parameter _p_ that is set to $0.03$ in the original paper. The three operators are mathematically defined as follows:
-- _Migrate to unknown places_: applied when $"rand" < p$
+- _Migrate to unknown places_: applied when $U(0, 1) < p$
 $ G X (t + 1) = (U B - L B) times r_1 + L B $ <eq:explr-migrate-unknown>
-- _Migrate around known places_: applied when $"rand" >= 0.5$
+- _Migrate around known places_: applied when $U(0, 1) >= 0.5$
 $ G X (t + 1) = (r_2 - C) times X_r (t) + L times H $ <eq:explr-migrate-known>
-- _Move to other gorillas_: applied when $"rand" < 0.5$
+- _Move to other gorillas_: applied when $U(0, 1) < 0.5$
 $
   G X (t + 1) = X(t) - L times (L times (X(t) - G X_r (t))) \
   + r_3 times (X(t) - G X_r (t))
@@ -134,13 +135,13 @@ $
 
 $
   E = cases(
-    N_1 quad "rand" >= 0.5,
-    N_2 quad "rand" < 0.5,
+    N_1 quad U(0, 1) >= 0.5,
+    N_2 quad U(0, 1) < 0.5,
   )
 $
 
 $Q$ is seen to simulate impact forces during competition, while $A$ represents the degree of violence in conflicts. $beta$ is a constant set to $3$ in the original paper.
-If $"rand" >= 0.5$ $E$ will be equal to random values drawn from the normal distribution and problem dimension, denoted as $N_1$; otherwise, it will be equal to random values drawn from the normal distribution, denoted as $N_2$.
+If $U(0, 1) >= 0.5$ $E$ will be equal to random values drawn from the normal distribution and problem dimension, denoted as $N_1$; otherwise, it will be equal to random values drawn from the normal distribution, denoted as $N_2$.
 
 
 == The serial algorithm
@@ -208,14 +209,14 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
               Assign[$C$][@eq:explr-c]
               Assign[$L$][@eq:explr-l]
               IfElseChain(
-                $"rand" < p$,
+                $U(0, 1) < p$,
                 LineComment(
                   Assign[$G X[i]$][@eq:explr-migrate-unknown],
                   "Migrate to unknown places"
                 ),
                 {
                   IfElseChain(
-                    $"rand" >= 0.5$,
+                    $U(0, 1) >= 0.5$,
                     LineComment(
                       Assign[$G X[i]$][@eq:explr-migrate-known],
                       "Migrate to known places"
