@@ -5,52 +5,54 @@
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
 
-#let data-deps-table(data, lbl) = {
+#let data-deps-table(data, caption, lbl) = {
   set table(
-    fill: (_, y) => if  y > 0 and calc.rem(y, 5) < 3 { rgb("#f9f9f9") },
+    fill: (_, y) => if y > 0 and calc.rem(y, 5) < 3 { rgb("#f9f9f9") },
     // fill: (_, y) => if calc.floor(calc.rem(y, 4) / 2) == 0 { rgb("#f9f9f9") },
   )
   set table.cell(align: horizon + center)
-  figure(
-    table(
-    // columns: (1fr, auto, auto, auto, auto, auto, auto, auto),
-    columns: (2fr, 1.5fr, 2fr, 0.75fr, 1fr, 1fr),
-    table.header(
-      table.cell([Variable]),
-      table.cell[Line],
-      table.cell[Iteration],
-      table.cell[R/W],
-      table.cell([Loop Carried]),
-      table.cell([Type]),
-    ),
-    ..data
-      .map(((var, early, late, carr)) => {
-        let type = if early.rw == "R" and late.rw == "W" {
-          "anti"
-        } else if early.rw == "W" and late.rw == "R" {
-          "flow"
-        } else {
-          "output"
-        }
+  [
+    #figure(
+      table(
+        // columns: (1fr, auto, auto, auto, auto, auto, auto, auto),
+        columns: (2fr, 1.5fr, 2fr, 0.75fr, 1fr, 1fr),
+        table.header(
+          table.cell([Variable]),
+          table.cell[Line],
+          table.cell[Iteration],
+          table.cell[R/W],
+          table.cell([Loop Carried]),
+          table.cell([Type]),
+        ),
+        ..data
+          .map(((var, early, late, carr)) => {
+            let type = if early.rw == "R" and late.rw == "W" {
+              "anti"
+            } else if early.rw == "W" and late.rw == "R" {
+              "flow"
+            } else {
+              "output"
+            }
 
-        (
-          table.cell(var, rowspan: 2),
-          early.lines,
-          early.it,
-          str(early.rw),
-          table.cell(if carr { "Y" } else { "N" }, rowspan: 2),
-          table.cell(type, rowspan: 2),
-        )
-        (
-          late.lines,
-          late.it,
-          str(late.rw)
-        )
-      })
-      .flatten(),
-  ),
-    caption: lbl
-  )
+            (
+              table.cell(var, rowspan: 2),
+              early.lines,
+              early.it,
+              str(early.rw),
+              table.cell(if carr { "Y" } else { "N" }, rowspan: 2),
+              table.cell(type, rowspan: 2),
+            )
+            (
+              late.lines,
+              late.it,
+              str(late.rw),
+            )
+          })
+          .flatten(),
+      ),
+      caption: caption,
+    ) #label(lbl)
+  ]
 }
 
 = Parallel design
@@ -266,7 +268,13 @@ Further details on the hybrid implementations are provided in @sec:implementatio
 
 ==== Exploration loop data dependencies <sec:explr-loop-data-deps>
 The exploration phase loop dependencies have been chosen as a significant example to illustrate the data dependencies that arise in parallel regions. These are present both in the @im and @ms hybrid implementations; the related pseudo-code
-it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-data-deps simply depicts a more detailed version of the exploration phase algorithm previously illustrated in @alg:explr-phase.
+it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-data-deps simply depicts a more detailed version of the exploration phase algorithm previously illustrated in @alg:explr-phase. @tbl:explr-loop-data-deps summarizes the identified data dependencies within the loop.
+
+The major issue arises from the shared use of the $G X$ variable; although each iteration writes to a distinct segment of this array, line 17 selects a random gorilla from the entire population, which may or may not have been updated yet by another iteration running in parallel. This situation can potentially create both flow and anti dependencies, depending on the random index selected.
+
+One option to parallelize this section involves creating a temporary copy of the gorillas' positions before entering the loop, allowing each thread to read from this copy while updating the original positions. While this approach could enable parallelization and improve the overall performance, it would also alter the algorithm's behavior, as all gorillas would base their updates on the previous iteration's position rather than the most recent ones. Even though this modification might not significantly impact the optimization results, it would alter the algorithm's intended behavior.
+
+#text("TODO: discuss possible solutions to data deps, pros and cons", red)
 
 #algorithm-figure(
   [@gto - @im Exploration phase (detailed version)],
@@ -342,7 +350,11 @@ it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-
     "carr": false,
   ),
 )
-#data-deps-table(explr-loop-data-deps, [Data dependencies in the exploration phase loop. $r$ denotes a random index different from $i$.])
+#data-deps-table(
+  explr-loop-data-deps,
+  [Data dependencies in the exploration phase loop. $r$ denotes a random index different from $i$.],
+  "tbl:explr-loop-data-deps",
+)
 
 
 ==== Master-slave specific data dependency <sec:ms-model-data-deps>

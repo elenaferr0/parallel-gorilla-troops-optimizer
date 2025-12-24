@@ -36,9 +36,7 @@ The final implementation includes @omp parallelization in the following sections
 
 It is also worth mentioning that attempts to parallelize other sections of the code have been made, such as the objective function's computation or the group formation operation. However, these efforts did not yield significant performance improvements, possibly due to the overhead introduced by thread management and synchronization outweighing the benefits of parallel execution in those specific sections.
 
-Finally, the exploration phase loop has not been parallelized with @omp: the _Move to other gorillas operator_ described in @eq:explr-move-to-others introduces a data dependency, as each gorilla's position update relies on the position of another randomly selected one. One option to parallelize this section involves creating a temporary copy of the gorillas' positions before entering the loop, allowing each thread to read from this copy while updating the original positions. While this approach could enable parallelization and improve the overall performance—as confirmed by tests run on this implementation—it would also alter the algorithm's behavior, as all gorillas would base their updates on the previous iteration's position rather than the most recent ones. Even though this modification might not significantly impact the optimization results, it has been decided to maintain the original algorithm's structure to preserve correctness and intended behavior.
-
-#text("TODO: reference to data dep section", red)
+Finally, the exploration phase loop has not been parallelized with @omp because of the data dependency issue detailed in @sec:explr-loop-data-deps; to avoid modifying the algorithm's behavior, this section has been left as a sequential region.
 
 === Random number generation
 #text("TODO: random number generator with static var", red)
