@@ -112,7 +112,7 @@
 
 #let graph(image_path, caption, lbl: str) = [
   #figure(
-    image(image_path, width: 75%),
+    image(image_path, width: 72%),
     caption: caption,
   )
   #label(lbl)
