@@ -295,7 +295,7 @@ One option to parallelize this section involves creating a temporary copy of the
                 For(
                   $j <- 1 "to" "len"(G X[i])$,
                   {
-                    Assign[$G X[i,j]$][$"U"(L B, U B)$]
+                    Assign[$G X[i,j]$][$U(L B, U B)$]
                   },
                 ),
                 {
