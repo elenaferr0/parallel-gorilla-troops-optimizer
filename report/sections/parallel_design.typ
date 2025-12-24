@@ -61,7 +61,7 @@ The @gto is a population-based algorithm, implying that a set of solutions is co
 
 It is also worth noting that the population can be split into different independent @subpop:pl, each maintaining its own silverback; once the entire evolution is terminated, the overall best can be identified by comparing silverbacks from all @subpop:pl.
 
-Furthermore, the computation of the fitness function that evaluates the quality of each individual is also fully-parallelizable, as it does not depend on other individuals' scores.
+Furthermore, the computation of the fitness function that evaluates the quality of each individual is also fully-parallelizable, as it does not depend on other individuals' PopFit.
 
 == Parallelization strategies
 In the literature, population-based algorithms are frequently parallelized through two main patterns: the @im and the @ms @DubreuilMasterSlave @Shinde2011ParallelizingMOGA.
@@ -112,7 +112,7 @@ For what concerns the migration policy, a synchronous approach has been adopted,
       {
         Init("")
         Assign(
-          $"Silverback", "Scores"$,
+          $"Silverback", "PopFit"$,
           ObjFun([$X$]),
         )
         LineComment(
@@ -121,13 +121,13 @@ For what concerns the migration policy, a synchronous approach has been adopted,
             {
               Exploration([$X$, $L B$, $U B$])
               Assign(
-                $"Silverback", "Scores"$,
+                $"Silverback", "PopFit"$,
                 ObjFun([$X$]),
               )
               LineBreak
               Exploitation([$X$, $L B$, $U B$])
               Assign(
-                $"Silverback", "Scores"$,
+                $"Silverback", "PopFit"$,
                 ObjFun([$X$]),
               )
               LineBreak
@@ -139,8 +139,8 @@ For what concerns the migration policy, a synchronous approach has been adopted,
           ),
           "Main evolution loop",
         )
-        Assign[$"SilverbackScore"$][$"Scores"["Silverback"]$]
-        Return([$"Silverback"$, $"SilverbackScore"$])
+        Assign[$"SilverbackFit"$][$"PopFit"["Silverback"]$]
+        Return([$"Silverback"$, $"SilverbackFit"$])
       },
     )
   },
@@ -153,7 +153,7 @@ The @ms, also known as a _fine-grained_ parallelization approach, involves a sin
 
 The @ms is more suitable for scenarios where the fitness evaluation is particularly time-consuming, as it allows for a more efficient distribution of this workload across multiple processors. However, the master process can intuitively become a bottleneck if the population size is very large, due to the substantial communication overhead. Being aware of this shortcoming, this work tries to verify that the @im performs better in terms of efficiency and scalability compared to the @ms in the context of the @gto algorithm.
 
-@alg:ms-master and @alg:ms-slave illustrate the pseudo-code of the @gto algorithm implemented using the @ms with @mpi for inter-process communication. The master process initializes the population and, at each iteration, delegates subsets of individuals to slave processes for evaluation. After receiving the computed scores from slaves, the master updates the global silverback. It is important to note that the master process does not compute any fitness scores itself: it solely receives them from the slaves and updates the silverback accordingly.
+@alg:ms-master and @alg:ms-slave illustrate the pseudo-code of the @gto algorithm implemented using the @ms with @mpi for inter-process communication. The master process initializes the population and, at each iteration, delegates subsets of individuals to slave processes for evaluation. After receiving the computed PopFit from slaves, the master updates the global silverback. It is important to note that the master process does not compute any fitness PopFit itself: it solely receives them from the slaves and updates the silverback accordingly.
 
 #algorithm-figure(
   [@gto - MPI @ms (Master)],
@@ -181,7 +181,7 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
             {
               DelegateComputation([$X["Subpop"]$])
               Assign(
-                $"X[Subpop]","Scores"$,
+                $"X[Subpop]","PopFit"$,
                 GatherResults([]),
               )
               Assign(
@@ -192,8 +192,8 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
           ),
           "Main evolution loop",
         )
-        Assign[$"SilverbackScore"$][$"Scores"["GlobalSilverback"]$]
-        Return([$"GlobalSilverback"$, $"SilverbackScore"$])
+        Assign[$"SilverbackFit"$][$"PopFit"["GlobalSilverback"]$]
+        Return([$"GlobalSilverback"$, $"SilverbackFit"$])
       },
     )
   },
@@ -226,17 +226,17 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
               LineBreak
               Exploration([$X$, $L B$, $U B$])
               Assign(
-                $"Silverback","Score"$,
+                $"Silverback","PopFit"$,
                 ObjFun([$X$]),
               )
               LineBreak
               Exploitation([$X$, $L B$, $U B$])
               Assign(
-                $"Silverback","Scores"$,
+                $"Silverback","PopFit"$,
                 ObjFun([$X$]),
               )
               LineBreak
-              SendResults([$X$, $"Silverback"$, $"Scores"$])
+              SendResults([$X$, $"Silverback"$, $"PopFit"$])
             },
           ),
           "Main evolution loop",
