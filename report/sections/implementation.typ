@@ -17,7 +17,10 @@ $
 
 @fig:rosenbrock-func illustrates the Rosenbrock function in a 3-dimensional space, where the global minimum is located at the point (1, 1, 1) with a function value of 0.
 
-#figure(image("../imgs/rosenbrock_function.png", width: 60%), caption: [Rosenbrock function in 3D]) <fig:rosenbrock-func>
+#figure(
+  image("../imgs/rosenbrock_function.png", width: 60%),
+  caption: [Rosenbrock function in 3D],
+) <fig:rosenbrock-func>
 
 == MPI @im implementation <sec:implementation-im>
 #lorem(2)
@@ -26,15 +29,93 @@ $
 == MPI @ms implementation <sec:implementation-ms>
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 #lorem(2)
-/*
-Gorilla positions: subpop size * var no
-Gorilla Fitness values: subpop size
-Silverback score: 1
-Silverback position: var no
-*/
+
+#{
+  let gorilla_perc = 70%
+  let fitness_perc = 20%
+  let silverback_pos_perc = 8%
+  let silverback_perc = 2%
+
+  let part(col) = box(height: 20pt, width: 100%, fill: col)
+
+  let row(children: array, align: none, col-gutter: 0pt, row-gutter: 0pt) = grid(
+    columns: children.len(),
+    column-gutter: col-gutter,
+    row-gutter: row-gutter,
+    ..children,
+  )
+
+  let col(children: array, align: none, row-gutter: 0pt) = grid(
+    rows: children.len(),
+    align: if align != none { align } else { center },
+    column-gutter: 0pt,
+    row-gutter: row-gutter,
+    ..children,
+  )
+
+  figure(
+    [
+      #grid(
+        inset: 0pt,
+        column-gutter: 0pt,
+        row-gutter: 0pt,
+        columns: (gorilla_perc, fitness_perc,  silverback_pos_perc, silverback_perc),
+        stroke: 0.5pt + black,
+        part(blue), part(green), part(red),part(yellow)
+      )
+      #col(
+        align: start,
+        row-gutter: 5pt,
+        children: (
+          row(
+            col-gutter: 5pt,
+            children: (
+              square(width: 8pt, fill: blue),
+              [
+                Gorilla positions:
+                $"SubPopSize" * "VarNo"$
+              ]
+            ),
+          ),
+          row(
+            col-gutter: 5pt,
+            children: (
+              square(width: 8pt, fill: green),
+              [
+                Gorilla fitnesses:
+                $"SubPopSize"$
+              ]
+            ),
+          ),
+          row(
+            col-gutter: 5pt,
+            children: (
+              square(width: 8pt, fill: red),
+              [
+                Silverback position:
+                $"VarNo"$
+              ]
+            ),
+          ),
+          row(
+            col-gutter: 5pt,
+            children: (
+              square(width: 8pt, fill: yellow),
+              [
+                Silverback fitness:
+                1
+              ]
+            ),
+          ),
+        ),
+      )
+    ],
+    caption: [Data layout of the buffer used to send subpopulations from the master to the slave processes in the @ms implementation.],
+  )
+}
 
 == Hybrid MPI and OpenMP @im
-The hybrid @mpi and @omp implementation of the @gto algorithm combines distributed memory parallelism using @mpi with shared memory parallelism using @omp. Several opportunities for multi-threading within each @mpi process have been identified; in order to assess which sections of the code would benefit most from this parallelization, @omp directives have been incrementally added to different parts of the code, and the resulting performance improvements have been measured. 
+The hybrid @mpi and @omp implementation of the @gto algorithm combines distributed memory parallelism using @mpi with shared memory parallelism using @omp. Several opportunities for multi-threading within each @mpi process have been identified; in order to assess which sections of the code would benefit most from this parallelization, @omp directives have been incrementally added to different parts of the code, and the resulting performance improvements have been measured.
 The final implementation includes @omp parallelization in the following sections of the algorithm:
 + Updating the silverback variables when a better individual is found during the initial fitness evaluation loop. Note that exclusively the internal loop updating the silverback's variables has been parallelized with @omp, while the outer loop over the population remains sequential. This choice resulted in a more significant performance improvement compared to parallelizing the whole evaluation loop, likely due to not needing a critical section when updating the silverback's position and fitness value;
 + Copying the initial $X$ variables to the corresponding $G X$ variables;
