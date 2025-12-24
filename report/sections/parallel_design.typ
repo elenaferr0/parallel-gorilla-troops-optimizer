@@ -265,10 +265,7 @@ For the sake of clarity and brevity, these sections are presented through pseudo
 Further details on the hybrid implementations are provided in @sec:implementation.
 
 ==== Exploration loop data dependencies <sec:explr-loop-data-deps>
-The exploration phase loop dependencies have been chosen as a significant example  
-
-
-and are present both in the @im and @ms hybrid implementations; the related pseudo-code
+The exploration phase loop dependencies have been chosen as a significant example to illustrate the data dependencies that arise in parallel regions. These are present both in the @im and @ms hybrid implementations; the related pseudo-code
 it is presented in @alg:exploration-data-deps below. Note that @alg:exploration-data-deps simply depicts a more detailed version of the exploration phase algorithm previously illustrated in @alg:explr-phase.
 
 #algorithm-figure(
