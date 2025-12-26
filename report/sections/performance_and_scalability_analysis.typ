@@ -93,15 +93,15 @@ This section presents the experimental setup and the results of the performance 
 == Experimental setup
 In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster.
 
-Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and population sizes (512, 1024, and 2048). It is worth noting that the @mpi @ms implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.
+Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and population sizes (512, 1024, and 2048).#footnote[It is worth noting that the MPI Master-Slave implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.]
 
 Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run for each @mpi implementation; for what concerns hybrid @mpi and @omp versions instead, only the _pack:excl_ strategy has been employed.
-The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
+// The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
 
-For the hybrid benchmarks, the following configurations have been used:
+@tbl:hybrid-configurations lists the combinations of @mpi processes and @omp threads utilized in the hybrid benchmarks.
 
 #{
-  align(center, figure(table(
+  align(center, [#figure(table(
     columns: (30%, 30%),
     table.header([_MPI Processes_], [_OpenMP Threads_]),
     [2], [32],
@@ -110,13 +110,15 @@ For the hybrid benchmarks, the following configurations have been used:
     [16], [4],
     [32], [2],
     [64], [1],
-  ), caption: [Hybrid MPI and OpenMP configurations],))
+  ), caption: [Hybrid MPI and OpenMP configurations],) <tbl:hybrid-configurations>])
 }
 
-All subsequent reported timings consider the execution time after having read the dataset from file.
+All timings in the following sections consider the execution time after having read the dataset from file.
 
 == Evaluation metrics
-The performance of the developed implementations is evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability are assessed. //These metrics are defined as follows:
+The performance of the developed implementations has been evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability have been assessed. 
+
+//These metrics are defined as follows:
 // - Serial execution time ($T_S$): the time taken to execute the algorithm on a single processor;
 // - Parallel execution time ($T_P$): the time taken to execute the algorithm on P processors;
 // - Speedup ($S_P$): the ratio of serial execution time to parallel execution time, defined as $ S_P = T_S / T_P $
@@ -178,7 +180,7 @@ Results from the performance and scalability analysis of the developed parallel 
   lbl: "tbl:mpi-im-hypercube-timings",
 )
 ==== Speedup
-As shown in @fig:mpi-im-speedup-ring and @fig:mpi-im-speedup-hypercube, the speedup achieved by the @mpi @im implementation is nearly linear for both Ring and Hypercube topologies; this result is likely to be attributed to the low communication overhead of the algorithm, which only requires limited-size messages to be exchanged between islands only every 100 iterations.
+As shown in @fig:mpi-im-speedup-ring and @fig:mpi-im-speedup-hypercube, the speedup achieved by the @mpi @im implementation is almost linear for both Ring and Hypercube topologies; this result is likely to be attributed to the low communication overhead of the algorithm, which only requires limited-size messages to be exchanged between islands only every 100 iterations.
 
 As expected, the Ring topology exhibits slightly better speedup compared to the Hypercube topology: the former requires each island to communicate with only one neighbor, while the latter involves an increasing number of connections as the number of islands grows, leading to higher communication overhead.
 
@@ -236,7 +238,7 @@ For what concerns efficiency, the Ring topology initially shows a more stable an
 )
 
 ==== Speedup
-While the speedup achieved for less than 32 is super-linear, as shown in @fig:mpi-ms-speedup, a marked decrease is observed when executing the algorithm on 32 and 64 processors. This behaviour can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases. The master must handle communication with all slaves, leading to increased delays that negate the benefits of adding more processors.
+While the speedup achieved for less than 32 is super-linear, as shown in @fig:mpi-ms-speedup, a marked decrease is observed when executing the algorithm on 32 and 64 processors. This behaviour can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases. 
 
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-speedup.png",
@@ -284,7 +286,7 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
 For the sake of brevity, speedup, efficiency, and weak scalability plots are provided for the Ring topology only; the Hypercube topology exhibits similar trends.
 
 ==== Speedup
-@fig:hybrid-im-speedup-ring illustrates the speedup achieved by the hybrid @mpi and @omp @im implementation. The speedup is super-linear for lower processor counts, however it plateaues as the number of processors increases after 16 and seems to become sublinear at 64 processors. This behaviour might be tied to the fact that the configurations tested with higher number of processors also have a lower number of OpenMP threads, which could limit the benefits of shared memory parallelism.
+@fig:hybrid-im-speedup-ring illustrates the speedup achieved by the hybrid @mpi and @omp @im implementation. The speedup is super-linear for lower processor counts, however it plateaues as the number of processors increases after 16 and seems to become sublinear at 64 processors. This behaviour might be tied to the fact that the configurations tested with higher number of processors also have a lower number of OpenMP threads, which most likely limit the benefits of shared memory parallelism.
 
 #graph(
   plots-path + "hybrid_island/hybrid-island-model-speedup-ring.png",
@@ -310,7 +312,7 @@ For the sake of brevity, speedup, efficiency, and weak scalability plots are pro
 )
 
 === Hybrid MPI and OpenMP @ms
-@tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. The hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance, likely due to increased overhead.
+@tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. In terms of running time, the hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance, likely due to increased overhead.
 
 
 #let hybrid-ms-timings = csv(data-path + "master_slave_comparison.csv")

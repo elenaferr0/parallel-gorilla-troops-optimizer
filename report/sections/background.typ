@@ -21,8 +21,9 @@
 )
 
 = Background
+This section provides an overview of the @gto algorithm, including its inspiration, main mechanisms, and serial implementation.
 
-The proposed @gto approach evolves a set of candidate solutions, each metaphorically representing a gorilla, for a predefined number of iterations. Each gorilla troop is guided by an adult male leader, dubbed a _silverback_, who plays a crucial role in the group's decision-making process. Analogously, in the context of this algorithm the silverback represents the best solution found in each iteration.
+The @gto algorithm evolves a set of candidate solutions, each metaphorically representing a gorilla, for a predefined number of iterations. Each gorilla troop is guided by an adult male leader, dubbed a _silverback_, who plays a crucial role in the group's decision-making process. Analogously, in the context of this algorithm the silverback represents the best solution found in each iteration.
 
 Each iteration consists of an exploration phase and an exploitation phase that aim to enhance the diversity of solutions and refine the best ones, respectively. Five different operators define rules to perturb the candidate solutions in a way that reflects gorillas' actions in the wild; these are illustrated in @fig:explr-and-exploitation.
 
@@ -71,11 +72,11 @@ Throughout this paper the following notation is used:
 - $t$ represents the current iteration number and $T$ is the maximum number of iterations;
 - $G X (t + 1)$ is the gorilla candidate position vector in the next iteration $t$;
 - $X (t)$ is the current position vector;
-- $U B$ and $L B$ are the upper and lower bounds of the search space;
-- $r_i$ are random numbers drawn uniformly in the range $[0, 1]$;
-- $l$ is a random number drawn uniformly in the range $[-1, 1]$;
-- $X_r$ and $G X_r$ are randomly selected gorilla and silverback position vectors, respectively;
 - $U(a, b)$ denotes a random number drawn uniformly in the range $[a, b]$;
+- $U B$ and $L B$ are the upper and lower bounds of the search space;
+- $r_i$ are random numbers drawn from $U[0, 1]$;
+- $l$ is a random number drawn from $U[-1, 1]$;
+- $X_r$ and $G X_r$ are randomly selected gorilla and silverback position vectors, respectively;
 - $C$, $L$ and $H$ are computed according to @eq:explr-c, and @eq:explr-l and @eq:explr-h.
 $ C = F times (1 - t / T) $ <eq:explr-c>
 
@@ -96,7 +97,7 @@ $
 $ <eq:explr-h>
 
 == Exploration phase <sec:explr-phase>
-Three of these operators are utilized in the exploration phase: migrate to unknown places, migrate around known places, and move to the other gorilla. The choice of which to apply is made probabilistically: a random number _rand_ is drawn uniformly in the range [0, 1] and compared to a parameter _p_ that is set to $0.03$ in the original paper. The three operators are mathematically defined as follows:
+Three of the operators are utilized in the exploration phase; these are: migrate to unknown places, migrate around known places, and move to the other gorilla. The choice of which to apply is made probabilistically: a random number is drawn uniformly in the range [0, 1] and compared to a parameter _p_ that is set to $0.03$ in the original paper. The three operators are mathematically defined as follows:
 - _Migrate to unknown places_: applied when $U(0, 1) < p$
 $ G X (t + 1) = (U B - L B) times r_1 + L B $ <eq:explr-migrate-unknown>
 - _Migrate around known places_: applied when $U(0, 1) >= 0.5$
@@ -109,7 +110,7 @@ $ <eq:explr-move-to-others>
 
 
 == Exploitation phase <sec:explt-phase>
-For the exploitation phase, two operators are defined: following the silverback and competition for adult females. The choice between the two is made by comparing the parameter $C$ defined in @eq:explr-c with a constant $w$, set to $0.8$ in the original paper. If $C >= w$, the first operator is applied; otherwise, the second operator is employed. The two operators are mathematically defined as follows:
+For the exploitation phase, two operators are defined: following the silverback and competition for adult females. The choice between the two is made by comparing the parameter $C$ defined in @eq:explr-c with a constant $w$, set to $0.8$ in the original paper. If $C >= w$, the first operator is applied; otherwise, the second operator is employed. The two are mathematically defined as follows:
 - _Follow the silverback_: applied when $C >= W$
 $ G X (t + 1) = L times M times (X (T) - X_"silverback") + X(t) $ <eq:explt-follow-silverback>
 where
@@ -126,6 +127,7 @@ $
   - (X_"silverback" times Q - X(t) times Q) times A
 $ <eq:explt-competition-females>
 
+with 
 $
   Q = 2 times r_5 - 1
 $
@@ -146,13 +148,13 @@ If $U(0, 1) >= 0.5$ $E$ will be equal to random values drawn from the normal dis
 
 
 == The serial algorithm
-This section briefly discusses the serial implementation of the @gto algorithm; @fig:gto-flow-chart illustrates its main phases.
-
 In the initialization phase, gorillas are randomly placed in the search space. Then, the quality of these solutions is determined by computing the objective function for each individual; such value is referred to as _fitness_ or _score_ and is utilized to determine the silverback, i.e. the best solution in the population.
 
-Once the fittest individual has been determined, the iterations loop begins; it applies the aforementioned exploration and exploitation operators discussed in @sec:explr-phase and @sec:explt-phase, each followed by the update of the silverback solution. The pseudo-code of these two phases is provided in @alg:explr-phase and @alg:explt-phase; the code references to the previously introduced equations.
+Once the fittest individual has been determined, the iterations loop begins; it applies the exploration and exploitation operators discussed in @sec:explr-phase and @sec:explt-phase.
+The pseudo-code for these two phases is provided in @alg:explr-phase and @alg:explt-phase; the code references to the previously introduced equations. Each of these phases is followed by the update of the silverback solution and a group formation operation. The latter consists in constituting new gorilla troops based on the updated positions of the individuals and identifying the new silverback for each troop.
 
-Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best gorilla and its position in the search space.
+
+Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best gorilla and its position in the search space. @fig:gto-flow-chart illustrates the main steps of the @gto algorithm.
 
 #formatted-algo([#algorithm-figure(
   "Exploration phase",
@@ -257,15 +259,20 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
         edge("-|>"),
         blob((0, 4.2), [Update silverback], tint: yellow, shape: rect),
         edge("-|>"),
-        blob((0, 5.0), [Exploitation], tint: blue, shape: rect),
+        blob((0, 5), [Group formation], tint: red, shape: rect),
         edge("-|>"),
-        blob((0, 5.8), [Update silverback], tint: yellow, shape: rect),
-        edge((0, 5.8), (1.5, 5.8), "u", (1.5, 2.5), "l", "-|>"),
+        blob((0, 5.8), [Exploitation], tint: blue, shape: rect),
         edge("-|>"),
-        blob((0, 6.6), [Return best gorilla], tint: green, shape: rect),
+        blob((0, 6.6), [Update silverback], tint: yellow, shape: rect),
         edge("-|>"),
-        edge((0, 2.5), (-1.5, 2.5), "d", (-1.5, 6.7), "r", "-|>", label: "Yes"),
-        blob((0, 7.4), [Stop], tint: white, shape: pill),
+        blob((0,7.4), [Group formation], tint: red, shape: rect),
+        edge("-|>"),
+        edge((0, 7.4), (1.5, 7.4), "u", (1.5, 2.5), "l", "-|>"),
+        edge("-|>"),
+        blob((0, 8.2), [Return best gorilla], tint: green, shape: rect),
+        edge("-|>"),
+        edge((0, 2.5), (-1.5, 2.5), "d", (-1.5, 8.2), "r", "-|>", label: "Yes"),
+        blob((0, 9), [Stop], tint: white, shape: pill),
       )),
       caption: [@gto flow chart.],
     ) <fig:gto-flow-chart>
