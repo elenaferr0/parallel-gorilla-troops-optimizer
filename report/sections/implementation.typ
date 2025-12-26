@@ -68,7 +68,6 @@ The functioning of the @mpi @im implementation of the @gto algorithm can be summ
           column-gutter: 0pt,
           row-gutter: 0pt,
           columns: (gorilla_perc, fitness_perc, silverback_pos_perc, silverback_perc),
-          stroke: 0.5pt + black,
           part(blue), part(green), part(red), part(yellow),
         )
         #col(
@@ -137,7 +136,6 @@ The functioning of the @mpi @im implementation of the @gto algorithm can be summ
           column-gutter: 0pt,
           row-gutter: 0pt,
           columns: (gorilla_perc, fitness_perc, silverback_idx_perc, silverback_perc),
-          stroke: 0.5pt + black,
           part(blue), part(green), part(red), part(yellow),
         )
         #col(

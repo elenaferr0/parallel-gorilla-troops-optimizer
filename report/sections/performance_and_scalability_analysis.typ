@@ -230,6 +230,8 @@ For what concerns efficiency, the Ring topology initially shows a more stable an
 )
 
 === MPI @ms
+@tbl:mpi-ms-timings reports the execution timings for the @mpi @ms implementation.
+
 #let mpi-ms-timings = json(data-path + "mpi_master_slave/mpi_master_slave_timings.json")
 
 #mpi-exec-timings-table(
@@ -239,6 +241,8 @@ For what concerns efficiency, the Ring topology initially shows a more stable an
 )
 
 ==== Speedup
+While the speedup achieved for less than 32 is super-linear, as shown in @fig:mpi-ms-speedup, a marked decrease is observed when executing the algorithm on 32 and 64 processors. This behaviour can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases. The master must handle communication with all slaves, leading to increased delays that negate the benefits of adding more processors.
+
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-speedup.png",
   [MPI @ms speedup plot],
@@ -246,6 +250,8 @@ For what concerns efficiency, the Ring topology initially shows a more stable an
 )
 
 ==== Efficiency
+The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations made in the speedup analysis. Efficiency is initially high for lower processor counts but drops sharply as the number of processors increases beyond 16.
+
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-efficiency.png",
   [MPI @ms efficiency plot],
@@ -253,6 +259,8 @@ For what concerns efficiency, the Ring topology initially shows a more stable an
 )
 
 ==== Weak scalability
+@fig:mpi-ms-weak-scalability presents the weak scalability results for the @mpi @ms implementation. While series A and B maintain relatively stable efficiency, series C and D show constantly decreasing efficiency as the number of processors and problem size increase. This trend indicates that the master-slave architecture struggles to maintain efficiency under increased load, rendering the implementation non-weakly scalable.
+
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-weak-scalability.png",
   [MPI @ms weak scalability plot],
