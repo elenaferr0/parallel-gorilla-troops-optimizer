@@ -205,21 +205,6 @@ The functioning of the @mpi @ms implementation of the @gto algorithm can be summ
 + The master process updates the global population with the received subpopulations and computes the new silverback by only considering the silverbacks received from the slave processes;
 + At the end of the optimization process, the master process has the overall best individual.
 
-/*
-- cmd line args are broadcasted to all ranks (configuration)
-- rank 0 reads the entire dataset from file
-- rank 0 splits the population into subpopulations and scatters them to all ranks. Scatterv is used since the population size may not be divisible by the number of ranks and also because master does not receive individuals
-- slave receives its chunk of individuals
-- compute fitness, exploration and exploitation on that chunk
-- send back individual positions and fitnesses to master + global idx silverback (explain how computed)+ fitness silverback
-[positions: subpop_size * variables_no] + [fitness: subpop_size] + [silverback idx: 1] + [silverback fit: 1]
-- master gathers all subpopulations from slaves (Gatherv)
-- master updates the global population with the received subpopulations and computes the new silverback (only looks through the received silverbacks from slaves)
-- in the end master will have the best individual overall
-
-*/
-
-
 == Hybrid MPI and OpenMP @im
 The hybrid @mpi and @omp implementation of the @gto algorithm combines distributed memory parallelism using @mpi with shared memory parallelism using @omp. Several opportunities for multi-threading within each @mpi process have been identified; in order to assess which sections of the code would benefit most from this parallelization, @omp directives have been incrementally added to different parts of the code, and the resulting performance improvements have been measured.
 The final implementation includes @omp parallelization in the following sections of the algorithm:
@@ -232,7 +217,7 @@ It is also worth mentioning that attempts to parallelize other sections of the c
 Finally, the exploration phase loop has not been parallelized with @omp because of the data dependency issue detailed in @sec:explr-loop-data-deps; to avoid modifying the algorithm's behavior, this section has been left as a sequential region.
 
 === Random number generation
-#text("TODO: random number generator with static var", red)
+In the C language, the standard `rand()` function is not thread-safe because it relies on a hidden, shared global state; for this reason, the @omp `threadprivate` directive has been utilize to keep a local instance of the random number generator state for each thread, allowing them to generate random numbers independently without interfering with each other.
 
 == Hybrid MPI and OpenMP @ms
 Analogously to the hybrid @mpi and @omp implementation of the @gto @im, the multi-threading opportunities within each @mpi process have been explored for the @ms version as well. The final implementation includes @omp parallelization in the following sections of the master process' code:
