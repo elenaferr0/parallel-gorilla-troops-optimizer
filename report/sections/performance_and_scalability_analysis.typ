@@ -215,15 +215,7 @@ For what concerns efficiency, the Ring topology initially shows a more stable an
 )
 
 ==== Weak scalability
-/*
-// Take efficiency values of:
-| Series Index | Step 1 (Low DIM) | Step 2 (Medium DIM) | Step 3 (High DIM) |
-| :---: | :---: | :---: | :---: |
-| **Series A** | (2 cores, DIM 512) | (4 cores, DIM 1024) | (8 cores, DIM 2048) |
-| **Series B** | (4 cores, DIM 512) | (8 cores, DIM 1024) | (16 cores, DIM 2048) |
-| **Series C** | (8 cores, DIM 512) | (16 cores, DIM 1024) | (32 cores, DIM 2048) |
-| **Series D** | (16 cores, DIM 512) | (32 cores, DIM 1024) | (64 cores, DIM 2048) |
-*/
+@fig:mpi-im-weak-scalability-ring and @fig:mpi-im-weak-scalability-hypercube show the weak scalability results for the @mpi @im implementation using Ring and Hypercube topologies, respectively. The weak scalability trends for the pack placement strategy appear to be relatively stable for both topologies, with only a slight decrease in efficiency as the number of processors and problem size increase. Conversely, the scatter placement strategy exhibits a more pronounced decline in efficiency, particularly for the Hypercube topology. Clearly, the increased communication overhead associated with the scatter strategy negatively impacts scalability, especially in the Hypercube configuration where each island must communicate with multiple neighbors.
 
 #graph(
   plots-path + "mpi_island/mpi-island-model-weak-scalability-ring.png",
