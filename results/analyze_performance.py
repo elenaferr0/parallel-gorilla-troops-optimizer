@@ -470,65 +470,6 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
     return filename
 
 
-def plot_strong_scalability(efficiency: Dict, project_name: str, topology: int = None, cpu_counts: List[int] = None, project_key: str = None):
-    """Plot strong scalability (efficiency vs CPUs for each problem size)."""
-    if cpu_counts is None:
-        cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
-    plt.figure(figsize=(10, 6))
-    
-    for placement in ["pack", "scatter"]:
-        for pop_size in PROBLEM_SIZES:
-            if pop_size not in efficiency:
-                continue
-
-            cpus_list = []
-            efficiency_list = []
-
-            for cpus in sorted(efficiency[pop_size].keys()):
-                if topology is not None:
-                    if topology in efficiency[pop_size][cpus] and placement in efficiency[pop_size][cpus][topology]:
-                        cpus_list.append(cpus)
-                        efficiency_list.append(efficiency[pop_size][cpus][topology][placement])
-                else:
-                    if placement in efficiency[pop_size][cpus]:
-                        cpus_list.append(cpus)
-                        efficiency_list.append(efficiency[pop_size][cpus][placement])
-
-            if cpus_list:
-                label = f'Size {pop_size} ({placement})'
-                plt.plot(cpus_list, efficiency_list, marker='o', label=label, color=PLACEMENT_SIZE_COLORS[(placement, pop_size)])
-
-    plt.xlabel('Number of CPUs')
-    plt.ylabel('Efficiency')
-    plt.title(f'{project_name} - Strong Scalability' +
-              (f' ({TOPOLOGY_NAMES[topology].capitalize()})' if topology is not None else ''))
-    plt.legend()
-    plt.grid(True, alpha=0.3)
-    plt.xscale('log', base=2)
-    
-    # Set x-axis ticks to show actual CPU numbers
-    ax = plt.gca()
-    ax.set_xticks(cpu_counts)
-    ax.set_xticklabels([str(c) for c in cpu_counts])
-
-    # Save plot
-    filename = f"{project_name.lower().replace(' ', '-')}-strong-scalability"
-    if topology is not None:
-        filename += f"-{TOPOLOGY_NAMES[topology]}"
-    
-    # Create project-specific directory
-    if project_key is not None:
-        project_dir = PLOTS_DIR / project_key
-    else:
-        project_dir = PLOTS_DIR / project_name.lower().replace(' ', '_')
-    project_dir.mkdir(exist_ok=True)
-
-    plt.savefig(project_dir / f"{filename}.png", dpi=300, bbox_inches='tight')
-    plt.close()
-    
-    return filename
-
-
 def plot_weak_scalability(efficiency: Dict, project_name: str, topology: int = None, project_key: str = None):
     """
     Plot weak scalability with series A, B, C, D.
@@ -669,7 +610,6 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
             if "hybrid" not in project_key:
                 plot_speedup(speedup_top, project_name, topology, config["cpu_counts"], project_key)
                 plot_efficiency(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
-                plot_strong_scalability(efficiency_top, project_name, topology, config["cpu_counts"], project_key)
                 plot_weak_scalability(efficiency_top, project_name, topology, project_key)
 
                 print(f"  ✓ Generated all plots for {top_name} topology")
@@ -691,7 +631,6 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
         if "hybrid" not in project_key:
             plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
             plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
-            plot_strong_scalability(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
             plot_weak_scalability(efficiency, project_name, project_key=project_key)
 
             print(f"✓ Generated all plots")

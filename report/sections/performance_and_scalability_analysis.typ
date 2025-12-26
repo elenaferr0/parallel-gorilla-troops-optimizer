@@ -206,22 +206,6 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
   lbl: "fig:mpi-im-efficiency-hypercube",
 )
 
-==== Strong scalability
-// Each figure will have 3 curves, one for each problem size.
-// x axis = number of CPUs
-// y axis = efficiency
-#graph(
-  plots-path + "mpi_island/mpi-island-model-strong-scalability-ring.png",
-  [MPI @im strong scalability on different problem sizes for Ring topology],
-  lbl: "fig:mpi-im-strong-scalability-ring",
-)
-
-#graph(
-  plots-path + "mpi_island/mpi-island-model-strong-scalability-hypercube.png",
-  [MPI @im strong scalability on different problem sizes for Hypercube topology],
-  lbl: "fig:mpi-im-strong-scalability-hypercube",
-)
-
 ==== Weak scalability
 /*
 // Take efficiency values of:
@@ -268,13 +252,6 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
   lbl: "fig:mpi-ms-efficiency",
 )
 
-==== Strong scalability
-#graph(
-  plots-path + "mpi_master_slave/mpi-master-slave-strong-scalability.png",
-  [MPI @ms strong scalability on different problem sizes],
-  lbl: "fig:mpi-ms-strong-scalability",
-)
-
 ==== Weak scalability
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-weak-scalability.png",
@@ -307,16 +284,6 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
   lbl: "tbl:hybrid-im-hypercube-timings",
 )
 
-// ==== Strong scalability
-// #placeholder(
-//   [Hybrid MPI and OpenMP @im strong scalability plot for Ring topology],
-//   lbl: "fig:hybrid-im-strong-scalability-ring",
-// )
-// #placeholder(
-//   [Hybrid MPI and OpenMP @im strong scalability plot for Hypercube topology],
-//   lbl: "fig:hybrid-im-strong-scalability-hypercube",
-// )
-
 // ==== Efficiency
 // #placeholder(
 //   [Hybrid MPI and OpenMP @im efficiency plot for Ring topology],
@@ -345,9 +312,6 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
   [Hybrid MPI and OpenMP @ms execution timings (s)],
   lbl: "tbl:hybrid-ms-timings",
 )
-
-// ==== Strong scalability
-// #placeholder([Hybrid MPI and OpenMP @ms strong scalability plot], lbl: "fig:hybrid-ms-strong-scalability")
 
 // ==== Efficiency
 // #placeholder([Hybrid MPI and OpenMP @ms efficiency plot], lbl: "fig:hybrid-ms-efficiency")

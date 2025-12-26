@@ -1,86 +1,86 @@
 {
   "2": {
     "256": {
-      "scatter": 187.8,
-      "pack": 189.03
+      "scatter": 36.99,
+      "pack": 36.43
     },
     "512": {
-      "pack": 391.56,
-      "scatter": 379.99
+      "pack": 72.87,
+      "scatter": 72.89
     },
     "1024": {
-      "scatter": 773.87,
-      "pack": 680.31
+      "scatter": 143.7,
+      "pack": 172.66
     }
   },
   "4": {
     "256": {
-      "pack": 65.44,
-      "scatter": 74.64
+      "pack": 15.88,
+      "scatter": 16.39
     },
     "512": {
-      "pack": 148.46,
-      "scatter": 148.06
+      "pack": 28.76,
+      "scatter": 27.94
     },
     "1024": {
-      "scatter": 302.78,
-      "pack": 265.53
+      "scatter": 56.72,
+      "pack": 52.49
     }
   },
   "8": {
     "256": {
-      "scatter": 34.34,
-      "pack": 30.6
+      "scatter": 7.51,
+      "pack": 7.66
     },
     "512": {
-      "pack": 71.66,
-      "scatter": 70.53
+      "pack": 14.27,
+      "scatter": 15.02
     },
     "1024": {
-      "pack": 128.3,
-      "scatter": 145.65
+      "pack": 39.35,
+      "scatter": 37.59
     }
   },
   "16": {
     "256": {
-      "pack": 17.27,
-      "scatter": 19.24
+      "pack": 5.56,
+      "scatter": 5.63
     },
     "512": {
-      "pack": 38.9,
-      "scatter": 38.52
+      "pack": 10.19,
+      "scatter": 9.9
     },
     "1024": {
-      "pack": 69.55,
-      "scatter": 85.24
+      "pack": 22.03,
+      "scatter": 22.32
     }
   },
   "32": {
     "256": {
-      "scatter": 12.17,
-      "pack": 10.76
+      "scatter": 6.56,
+      "pack": 5.9
     },
     "512": {
-      "pack": 23.44,
-      "scatter": 23.95
+      "pack": 11.2,
+      "scatter": 10.12
     },
     "1024": {
-      "pack": 50.23,
-      "scatter": 50.2
+      "pack": 21.36,
+      "scatter": 22.11
     }
   },
   "64": {
     "256": {
-      "scatter": 10.5,
-      "pack": 10.34
+      "scatter": 8.91,
+      "pack": 9.47
     },
     "512": {
-      "pack": 15.69,
-      "scatter": 15.52
+      "pack": 14.18,
+      "scatter": 14.54
     },
     "1024": {
-      "pack": 34.41,
-      "scatter": 30.67
+      "pack": 25.9,
+      "scatter": 25.19
     }
   }
 }

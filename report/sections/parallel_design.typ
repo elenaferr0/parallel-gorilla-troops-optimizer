@@ -82,11 +82,11 @@ In this work two different topologies have been implemented: the uni-directional
   columns: (1fr, 1fr),
   inset: 0.5em,
   [
-    #figure(image("../imgs/ring.png", width: 80%), caption: "Uni-directional ring topology with 6 islands.")
+    #figure(image("../imgs/ring.png", width: 60%), caption: "Uni-directional ring topology with 6 islands.")
     #label("fig:ring")
   ],
   [
-    #figure(image("../imgs/hypercube.png"), caption: "Hypercube topology with 8 islands.")
+    #figure(image("../imgs/hypercube.png", width: 70%), caption: "Hypercube topology with 8 islands.")
     #label("fig:hypercube")
   ],
 )

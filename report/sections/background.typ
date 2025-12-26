@@ -153,46 +153,6 @@ Once the fittest individual has been determined, the iterations loop begins; it 
 
 Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best gorilla and its position in the search space.
 
-#{
-  set text(size: 0.85em)
-
-  [
-    #figure(
-      align(left, diagram(
-        spacing: 10pt,
-        cell-size: (8mm, 10mm),
-        edge-stroke: 1pt,
-        edge-corner-radius: 5pt,
-        mark-scale: 70%,
-        // debug: true,
-        label-size: 0.85em,
-        blob((0, 0), [Start], tint: white, shape: pill),
-        edge("-|>"),
-        blob((0, 0.8), [Initialize problem], tint: white, shape: rect),
-        edge("-|>"),
-        blob((0, 1.6), [Update silverback], tint: yellow, shape: rect),
-        edge("-|>"),
-        blob((0, 2.5), [$t < T$], tint: purple, shape: diamond),
-        edge("-|>", label: "No"),
-        blob((0, 3.4), [Exploration], tint: orange, shape: rect),
-        edge("-|>"),
-        blob((0, 4.2), [Update silverback], tint: yellow, shape: rect),
-        edge("-|>"),
-        blob((0, 5.0), [Exploitation], tint: blue, shape: rect),
-        edge("-|>"),
-        blob((0, 5.8), [Update silverback], tint: yellow, shape: rect),
-        edge((0, 5.8), (1.5, 5.8), "u", (1.5, 2.5), "l", "-|>"),
-        edge("-|>"),
-        blob((0, 6.6), [Return best gorilla], tint: green, shape: rect),
-        edge("-|>"),
-        edge((0, 2.5), (-1.5, 2.5), "d", (-1.5, 6.7), "r", "-|>", label: "Yes"),
-        blob((0, 7.4), [Stop], tint: white, shape: pill),
-      )),
-      caption: [@gto flow chart.],
-    ) <fig:gto-flow-chart>
-  ]
-}
-
 #algorithm-figure(
   "Exploration phase",
   vstroke: .5pt + luma(200),
@@ -269,3 +229,43 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
     )
   },
 ) <alg:explt-phase>
+
+#{
+  set text(size: 0.85em)
+
+  [
+    #figure(
+      align(left, diagram(
+        spacing: 10pt,
+        cell-size: (8mm, 10mm),
+        edge-stroke: 1pt,
+        edge-corner-radius: 5pt,
+        mark-scale: 70%,
+        // debug: true,
+        label-size: 0.85em,
+        blob((0, 0), [Start], tint: white, shape: pill),
+        edge("-|>"),
+        blob((0, 0.8), [Initialize problem], tint: white, shape: rect),
+        edge("-|>"),
+        blob((0, 1.6), [Update silverback], tint: yellow, shape: rect),
+        edge("-|>"),
+        blob((0, 2.5), [$t < T$], tint: purple, shape: diamond),
+        edge("-|>", label: "No"),
+        blob((0, 3.4), [Exploration], tint: orange, shape: rect),
+        edge("-|>"),
+        blob((0, 4.2), [Update silverback], tint: yellow, shape: rect),
+        edge("-|>"),
+        blob((0, 5.0), [Exploitation], tint: blue, shape: rect),
+        edge("-|>"),
+        blob((0, 5.8), [Update silverback], tint: yellow, shape: rect),
+        edge((0, 5.8), (1.5, 5.8), "u", (1.5, 2.5), "l", "-|>"),
+        edge("-|>"),
+        blob((0, 6.6), [Return best gorilla], tint: green, shape: rect),
+        edge("-|>"),
+        edge((0, 2.5), (-1.5, 2.5), "d", (-1.5, 6.7), "r", "-|>", label: "Yes"),
+        blob((0, 7.4), [Stop], tint: white, shape: pill),
+      )),
+      caption: [@gto flow chart.],
+    ) <fig:gto-flow-chart>
+  ]
+}

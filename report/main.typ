@@ -27,6 +27,8 @@
   figure-supplement: [Fig.],
 )
 
+#show raw: set text(font: "IBM Plex Mono", size: 9.5pt)
+
 #set list(spacing: 0.65em)
 #set enum(spacing: 0.65em)
 
