@@ -101,7 +101,7 @@ The _pack:excl_ strategy involves assigning processes to the minimum number of n
 For the hybrid benchmarks, the following configurations have been used:
 
 #{
-  align(center, table(
+  align(center, figure(table(
     columns: (30%, 30%),
     table.header([_MPI Processes_], [_OpenMP Threads_]),
     [2], [32],
@@ -110,7 +110,7 @@ For the hybrid benchmarks, the following configurations have been used:
     [16], [4],
     [32], [2],
     [64], [1],
-  ))
+  ), caption: [Hybrid MPI and OpenMP configurations],))
 }
 
 All subsequent reported timings consider the execution time after having read the dataset from file.

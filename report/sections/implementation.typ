@@ -18,7 +18,7 @@ $
 @fig:rosenbrock-func illustrates the Rosenbrock function in a 3-dimensional space, where the global minimum is located at the point (1, 1, 1) with a function value of 0.
 
 #figure(
-  image("../imgs/rosenbrock_function.png", width: 60%),
+  image("../imgs/rosenbrock_function.png", width: 40%),
   caption: [Rosenbrock function in 3D],
 ) <fig:rosenbrock-func>
 
@@ -59,6 +59,7 @@ The functioning of the @mpi @im implementation of the @gto algorithm can be summ
   let fitness_perc = 20%
   let silverback_pos_perc = 8%
   let silverback_perc = 2%
+  set text(size: 9pt)
 
   [
     #figure(
@@ -127,6 +128,7 @@ The functioning of the @mpi @im implementation of the @gto algorithm can be summ
   let fitness_perc = 20%
   let silverback_idx_perc = 2%
   let silverback_perc = 2%
+  set text(size: 9pt)
 
   [
     #figure(

@@ -25,6 +25,7 @@
   ),
   bibliography: bibliography("refs.bib"),
   figure-supplement: [Fig.],
+  paper-size: "a4"
 )
 
 #show raw: set text(font: "IBM Plex Mono", size: 9.5pt)

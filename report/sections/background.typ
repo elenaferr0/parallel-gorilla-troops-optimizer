@@ -4,6 +4,7 @@
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
 
+#import "../utils.typ": formatted-algo
 #import "../glossary.typ": defs
 #import "@preview/glossy:0.9.0": *
 
@@ -153,7 +154,7 @@ Once the fittest individual has been determined, the iterations loop begins; it 
 
 Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best gorilla and its position in the search space.
 
-#algorithm-figure(
+#formatted-algo([#algorithm-figure(
   "Exploration phase",
   vstroke: .5pt + luma(200),
   {
@@ -172,19 +173,19 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
                 $U(0, 1) < p$,
                 LineComment(
                   Assign[$G X[i]$][@eq:explr-migrate-unknown],
-                  "Migrate to unknown places"
+                  "Migrate to unknown places",
                 ),
                 {
                   IfElseChain(
                     $U(0, 1) >= 0.5$,
                     LineComment(
                       Assign[$G X[i]$][@eq:explr-migrate-known],
-                      "Migrate to known places"
+                      "Migrate to known places",
                     ),
                     LineComment(
                       Assign[$G X[i]$][@eq:explr-move-to-others],
-                      "Move to other gorillas"
-                    )
+                      "Move to other gorillas",
+                    ),
                   )
                 },
               )
@@ -195,40 +196,41 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
       },
     )
   },
-) <alg:explr-phase>
+) <alg:explr-phase>])
 
-#algorithm-figure(
-  "Exploitation phase",
-  vstroke: .5pt + luma(200),
-  {
-    import algorithmic: *
-    Function(
-      "Exploitation",
-      ($X$, $G X$, $L B$, $U B$),
-      {
-        LineComment(
-          For(
-            $i <- 1 "to" N$,
-            {
-              IfElseChain(
-                $C >= w$,
-                LineComment(
-                  Assign[$G X[i]$][@eq:explt-follow-silverback],
-                  "Follow the silverback"
-                ),
-                LineComment(
-                  Assign[$G X[i]$][@eq:explt-competition-females],
-                  "Compete for adult females"
+#formatted-algo([#algorithm-figure(
+    "Exploitation phase",
+    vstroke: .5pt + luma(200),
+    {
+      import algorithmic: *
+      Function(
+        "Exploitation",
+        ($X$, $G X$, $L B$, $U B$),
+        {
+          LineComment(
+            For(
+              $i <- 1 "to" N$,
+              {
+                IfElseChain(
+                  $C >= w$,
+                  LineComment(
+                    Assign[$G X[i]$][@eq:explt-follow-silverback],
+                    "Follow the silverback",
+                  ),
+                  LineComment(
+                    Assign[$G X[i]$][@eq:explt-competition-females],
+                    "Compete for adult females",
+                  ),
                 )
-              )
-            },
-          ),
-          "For each individual",
-        )
-      },
-    )
-  },
-) <alg:explt-phase>
+              },
+            ),
+            "For each individual",
+          )
+        },
+      )
+    },
+  ) <alg:explt-phase>
+])
 
 #{
   set text(size: 0.85em)

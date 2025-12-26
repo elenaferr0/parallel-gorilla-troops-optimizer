@@ -11,3 +11,10 @@
   }
   s
 }
+
+#let formatted-algo(algo) = {
+  set text(size: 9.5pt)
+  [
+    #algo
+  ]
+}

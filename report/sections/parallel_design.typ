@@ -1,6 +1,7 @@
 #import "@preview/glossy:0.9.0": *
 #import "../glossary.typ": defs
 #show: init-glossary.with(defs)
+#import "../utils.typ": formatted-algo
 
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
@@ -45,7 +46,7 @@
               late.lines,
               late.it,
               str(late.rw),
-              table.hline(start: 0, stroke: 0.5pt + black)
+              table.hline(start: 0, stroke: 0.5pt + black),
             )
           })
           .flatten(),
@@ -157,51 +158,55 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
 
 @alg:ms-master and @alg:ms-slave illustrate the pseudo-code of the @gto algorithm implemented using the @ms with @mpi for inter-process communication. The master process initializes the population and, at each iteration, delegates subsets of individuals to slave processes for evaluation. After receiving the computed PopFit from slaves, the master updates the global silverback. It is important to note that the master process does not compute any fitness PopFit itself: it solely receives them from the slaves and updates the silverback accordingly.
 
-#algorithm-figure(
-  [@gto - MPI @ms (Master)],
-  vstroke: .5pt + luma(200),
-  {
-    import algorithmic: *
-    let Init = Call.with("init")
-    let UpdateSvb = Call.with("update_silverback")
-    let DelegateComputation = Call.with("delegate_computation")
-    let GatherResults = Call.with("gather_results")
-    let Length = Call.with("length")
-    Function(
-      "GTO_MPI_Master",
-      ($X$, $N$, $L B$, $U B$),
+#formatted-algo(
+  [
+    #algorithm-figure(
+      [@gto - MPI @ms (Master)],
+      vstroke: .5pt + luma(200),
       {
-        Init("")
-        LineComment(
-          Assign[$"Subpop"$][$X \/ N$],
-          "Individuals per slave",
+        import algorithmic: *
+        let Init = Call.with("init")
+        let UpdateSvb = Call.with("update_silverback")
+        let DelegateComputation = Call.with("delegate_computation")
+        let GatherResults = Call.with("gather_results")
+        let Length = Call.with("length")
+        Function(
+          "GTO_MPI_Master",
+          ($X$, $N$, $L B$, $U B$),
+          {
+            Init("")
+            LineComment(
+              Assign[$"Subpop"$][$X \/ N$],
+              "Individuals per slave",
+            )
+            LineBreak
+            LineComment(
+              For(
+                $t <- 1 "to" T$,
+                {
+                  DelegateComputation([$X["Subpop"]$])
+                  Assign(
+                    $"X[Subpop]","PopFit"$,
+                    GatherResults([]),
+                  )
+                  Assign(
+                    $"GlobalSilverback"$,
+                    UpdateSvb([$X$]),
+                  )
+                },
+              ),
+              "Main evolution loop",
+            )
+            Assign[$"SilverbackFit"$][$"PopFit"["GlobalSilverback"]$]
+            Return([$"GlobalSilverback"$, $"SilverbackFit"$])
+          },
         )
-        LineBreak
-        LineComment(
-          For(
-            $t <- 1 "to" T$,
-            {
-              DelegateComputation([$X["Subpop"]$])
-              Assign(
-                $"X[Subpop]","PopFit"$,
-                GatherResults([]),
-              )
-              Assign(
-                $"GlobalSilverback"$,
-                UpdateSvb([$X$]),
-              )
-            },
-          ),
-          "Main evolution loop",
-        )
-        Assign[$"SilverbackFit"$][$"PopFit"["GlobalSilverback"]$]
-        Return([$"GlobalSilverback"$, $"SilverbackFit"$])
       },
-    )
-  },
-) <alg:ms-master>
+    ) <alg:ms-master>
+  ],
+)
 
-#algorithm-figure(
+#formatted-algo([#algorithm-figure(
   [@gto - MPI @ms (Slave)],
   vstroke: .5pt + luma(200),
   {
@@ -246,7 +251,7 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
       },
     )
   },
-) <alg:ms-slave>
+) <alg:ms-slave>])
 
 // why this has some limitations, appropriately motivating why some operations lend themselves to effective parallelization and others do not as well as why some data structures may or may not minimize the burden of communication and synchronization.
 // === Cellular model
@@ -274,59 +279,63 @@ The major issue arises from the shared use of the $G X$ variable; although each 
 
 One option to parallelize this section involves creating a temporary copy of the gorillas' positions before entering the loop, allowing each thread to read from this copy while updating the original positions. While this approach could enable parallelization and improve the overall performance, it would also alter the algorithm's behavior, as all gorillas would base their updates on the previous iteration's position rather than the most recent ones. Even though this modification might not significantly impact the optimization results, it would alter the algorithm's intended behavior.
 
-#algorithm-figure(
-  [@gto - @im Exploration phase (detailed version)],
-  vstroke: .5pt + luma(200),
-  {
-    import algorithmic: *
-    let Init = Call.with("init")
-    Function(
-      "GTO_Island_Exploration",
-      ($X$, $G X$, $L B$, $U B$),
+#formatted-algo(
+  [
+    #algorithm-figure(
+      [@gto - @im Exploration phase (detailed version)],
+      vstroke: .5pt + luma(200),
       {
-        LineComment(
-          For(
-            $i <- 1 "to" N$,
-            {
-              IfElseChain(
-                $U(0, 1) < p$,
-                For(
-                  $j <- 1 "to" "len"(G X[i])$,
-                  {
-                    Assign[$G X[i,j]$][$U(L B, U B)$]
-                  },
-                ),
+        import algorithmic: *
+        let Init = Call.with("init")
+        Function(
+          "GTO_Island_Exploration",
+          ($X$, $G X$, $L B$, $U B$),
+          {
+            LineComment(
+              For(
+                $i <- 1 "to" N$,
                 {
                   IfElseChain(
-                    $U(0, 1) >= 0.5$,
+                    $U(0, 1) < p$,
                     For(
                       $j <- 1 "to" "len"(G X[i])$,
                       {
-                        Assign[$H j$][$U(-C, C) * X[i,j]$]
-                        Assign[$c$][$U(-C, 1 - C)$]
-                        Assign[$G X[i,j]$][$c * X[i,j] + L times H j$]
+                        Assign[$G X[i,j]$][$U(L B, U B)$]
                       },
                     ),
-                    For(
-                      $j <- 1 "to" "len"(G X[i])$,
-                      {
-                        Comment[Difference between the current position and a random gorilla]
-                        Assign[$"diff"$][$X[i, j] - G X[U(1, N), j]$]
-                        Assign[$"term"$][$L * "diff" + U(0, "diff")$]
-                        Assign[$G X[i,j]$][$X[i,j] - L * "term"$]
-                      },
-                    ),
+                    {
+                      IfElseChain(
+                        $U(0, 1) >= 0.5$,
+                        For(
+                          $j <- 1 "to" "len"(G X[i])$,
+                          {
+                            Assign[$H j$][$U(-C, C) * X[i,j]$]
+                            Assign[$c$][$U(-C, 1 - C)$]
+                            Assign[$G X[i,j]$][$c * X[i,j] + L times H j$]
+                          },
+                        ),
+                        For(
+                          $j <- 1 "to" "len"(G X[i])$,
+                          {
+                            Comment[Difference between the current position and a random gorilla]
+                            Assign[$"diff"$][$X[i, j] - G X[U(1, N), j]$]
+                            Assign[$"term"$][$L * "diff" + U(0, "diff")$]
+                            Assign[$G X[i,j]$][$X[i,j] - L * "term"$]
+                          },
+                        ),
+                      )
+                    },
                   )
                 },
-              )
-            },
-          ),
-          "For each individual",
+              ),
+              "For each individual",
+            )
+          },
         )
       },
-    )
-  },
-) <alg:exploration-data-deps>
+    ) <alg:exploration-data-deps>
+  ],
+)
 
 #let explr-loop-data-deps = (
   (
@@ -370,93 +379,97 @@ With these pre-computed values, the subsequent packing of subpopulations into th
 #import algorithmic: arraify
 #let IncrementAssign(var, val) = (var + $space$ + "+=" + $space$ + arraify(val).join(", "),)
 
-#algorithm-figure(
-  [@gto - @ms Pack subpopulations for sending],
-  vstroke: .5pt + luma(200),
-  {
-    import algorithmic: *
-    let ComputeSubPopSize = Call.with("subpop_size")
-    let BufferSize = Call.with("buffer_size")
-    let Allocate = Call.with("allocate")
-    Function(
-      [GTO_Master_Pack #linebreak()],
-      (
-        $X$,
-        $"PopFit"$,
-        $"Silverback"$,
-        $"SilverbackFit"$,
-      ),
+#formatted-algo(
+  [
+    #algorithm-figure(
+      [@gto - @ms Pack subpopulations for sending],
+      vstroke: .5pt + luma(200),
       {
-        Assign[$"VarNo"$][$"len"(X[0])$]
-        Assign[$"PopSize"$][$"len"(X)$]
-        Assign[$"BufferIdx"$][0]
-        Assign($"Buffer"$, Allocate([]))
-        LineBreak
-        For(
-          $"Rank" <- 1 "to" "MpiSize" - 1$,
+        import algorithmic: *
+        let ComputeSubPopSize = Call.with("subpop_size")
+        let BufferSize = Call.with("buffer_size")
+        let Allocate = Call.with("allocate")
+        Function(
+          [GTO_Master_Pack #linebreak()],
+          (
+            $X$,
+            $"PopFit"$,
+            $"Silverback"$,
+            $"SilverbackFit"$,
+          ),
           {
-            Assign(
-              $"SubpopSize"$,
-              ComputeSubPopSize[$"PopSize"$, $"Rank"$, $"MpiSize"$],
-            )
-            Comment[Compute portion of $X$ and $"PopFit"$ for $"Rank"$]
-            Assign[$"StartIdx"$][0]
+            Assign[$"VarNo"$][$"len"(X[0])$]
+            Assign[$"PopSize"$][$"len"(X)$]
+            Assign[$"BufferIdx"$][0]
+            Assign($"Buffer"$, Allocate([]))
+            LineBreak
             For(
-              $"r" <- 0 "to" "Rank" - 1$,
+              $"Rank" <- 1 "to" "MpiSize" - 1$,
               {
-                IncrementAssign(
+                Assign(
                   $"SubpopSize"$,
-                  ComputeSubPopSize[$"PopSize"$, $"Rank"$, $"MpiSz"$],
+                  ComputeSubPopSize[$"PopSize"$, $"Rank"$, $"MpiSize"$],
                 )
+                Comment[Compute portion of $X$ and $"PopFit"$ for $"Rank"$]
+                Assign[$"StartIdx"$][0]
+                For(
+                  $"r" <- 0 "to" "Rank" - 1$,
+                  {
+                    IncrementAssign(
+                      $"SubpopSize"$,
+                      ComputeSubPopSize[$"PopSize"$, $"Rank"$, $"MpiSz"$],
+                    )
+                  },
+                )
+                LineBreak
+                Comment[Copy gorilla positions for $"Rank"$]
+                Line(
+                  $"Buffer"[\
+                    quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" * "VarNo" - 1
+                    \
+                  ] <-
+                  X[\
+                    quad "StartIdx" * "VarNo" : \ quad ("StartIdx" + "SubpopSize") * "VarNo" - 1\
+                  ]$,
+                )
+                IncrementAssign(
+                  $"BufferIdx"$,
+                  $"SubpopSize" * "VarNo"$,
+                )
+                LineBreak
+                Comment[Copy gorilla fitness for $"Rank"$]
+                Line(
+                  $"Buffer"[\
+                    quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" - 1\
+                  ] <-
+                  "PopFit"["StartIdx" : "StartIdx" + "SubpopSize" - 1]$,
+                )
+                IncrementAssign($"BufferIdx"$, $"SubpopSize"$)
+                LineBreak
+                Comment[Copy silverback score]
+                Assign(
+                  $"Buffer"["BufferIdx"]$,
+                  $"SilverbackFit"$,
+                )
+                IncrementAssign($"BufferIdx"$, $1$)
+                LineBreak
+                Comment[Copy silverback position]
+                Line(
+                  $"Buffer"[\
+                    quad "BufferIdx" : \ quad "BufferIdx" + "VarNo" - 1\
+                  ] <-
+                  "Silverback"[0 : "VarNo" - 1]$,
+                )
+                IncrementAssign($"BufferIdx"$, $"VarNo"$)
               },
             )
-            LineBreak
-            Comment[Copy gorilla positions for $"Rank"$]
-            Line(
-              $"Buffer"[\
-                quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" * "VarNo" - 1
-                \
-              ] <-
-              X[\
-                quad "StartIdx" * "VarNo" : \ quad ("StartIdx" + "SubpopSize") * "VarNo" - 1\
-              ]$,
-            )
-            IncrementAssign(
-              $"BufferIdx"$,
-              $"SubpopSize" * "VarNo"$,
-            )
-            LineBreak
-            Comment[Copy gorilla fitness for $"Rank"$]
-            Line(
-              $"Buffer"[\
-                quad "BufferIdx" : \ quad "BufferIdx" + "SubpopSize" - 1\
-              ] <-
-              "PopFit"["StartIdx" : "StartIdx" + "SubpopSize" - 1]$,
-            )
-            IncrementAssign($"BufferIdx"$, $"SubpopSize"$)
-            LineBreak
-            Comment[Copy silverback score]
-            Assign(
-              $"Buffer"["BufferIdx"]$,
-              $"SilverbackFit"$,
-            )
-            IncrementAssign($"BufferIdx"$, $1$)
-            LineBreak
-            Comment[Copy silverback position]
-            Line(
-              $"Buffer"[\
-                quad "BufferIdx" : \ quad "BufferIdx" + "VarNo" - 1\
-              ] <-
-              "Silverback"[0 : "VarNo" - 1]$,
-            )
-            IncrementAssign($"BufferIdx"$, $"VarNo"$)
+            Return([$"Buffer"$])
           },
         )
-        Return([$"Buffer"$])
       },
-    )
-  },
-) <alg:ms-pack-subpops>
+    ) <alg:ms-pack-subpops>
+  ],
+)
 
 #let ms-pack-subpops-deps = (
   (
