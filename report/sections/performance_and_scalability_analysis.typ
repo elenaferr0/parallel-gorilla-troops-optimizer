@@ -122,9 +122,9 @@ The performance of the developed implementations is evaluated in terms of execut
 // - Speedup ($S_P$): the ratio of serial execution time to parallel execution time, defined as $ S_P = T_S / T_P $
 // - Efficiency ($E_P$): the ratio of speedup to the number of processors, defined as $ E_P = S_P / P $
 
-Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors.
+// Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors.
 
-Conversely, weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors. More specifically, the following configurations are utilized to evaluate weak scalability:
+// Conversely, weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors. More specifically, the following configurations are utilized to evaluate weak scalability:
 
 #let series = (
   "A": ((2, 256), (4, 512), (8, 1024)),
