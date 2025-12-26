@@ -349,6 +349,7 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
     """Plot speedup for different problem sizes."""
     if cpu_counts is None:
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
+    cpu_counts = [c for c in cpu_counts if c >= 2]
     plt.figure(figsize=(10, 6))
 
     for placement in ["pack", "scatter"]:
@@ -360,6 +361,8 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
             speedup_list = []
 
             for cpus in sorted(speedup[pop_size].keys()):
+                if cpus < 2:
+                    continue
                 if topology is not None:
                     if topology in speedup[pop_size][cpus] and placement in speedup[pop_size][cpus][topology]:
                         cpus_list.append(cpus)
@@ -374,8 +377,10 @@ def plot_speedup(speedup: Dict, project_name: str, topology: int = None, cpu_cou
                 plt.plot(cpus_list, speedup_list, marker='o', label=label, color=PLACEMENT_SIZE_COLORS[(placement, pop_size)])
 
     # Add ideal speedup line
-    max_cpus = max(cpu_counts)
-    plt.plot([1, max_cpus], [1, max_cpus], 'k--', label='Ideal', alpha=0.5)
+    if cpu_counts:
+        min_cpus = min(cpu_counts)
+        max_cpus = max(cpu_counts)
+        plt.plot([min_cpus, max_cpus], [min_cpus, max_cpus], 'k--', label='Ideal', alpha=0.5)
 
     plt.xlabel('Number of CPUs')
     plt.ylabel('Speedup')
@@ -412,6 +417,7 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
     """Plot efficiency for different problem sizes."""
     if cpu_counts is None:
         cpu_counts = [1, 2, 4, 8, 16, 32, 64, 128]
+    cpu_counts = [c for c in cpu_counts if c >= 2]
     plt.figure(figsize=(10, 6))
     
     for placement in ["pack", "scatter"]:
@@ -423,6 +429,8 @@ def plot_efficiency(efficiency: Dict, project_name: str, topology: int = None, c
             efficiency_list = []
 
             for cpus in sorted(efficiency[pop_size].keys()):
+                if cpus < 2:
+                    continue
                 if topology is not None:
                     if topology in efficiency[pop_size][cpus] and placement in efficiency[pop_size][cpus][topology]:
                         cpus_list.append(cpus)
@@ -551,6 +559,19 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
     print("Collecting timing data...")
     parallel_times = collect_parallel_times(project_key)
     
+    # Overwrite 1 CPU timings with serial times
+    for pop_size in parallel_times:
+        if pop_size in serial_times and 1 in parallel_times[pop_size]:
+            serial_time = serial_times[pop_size]
+            def set_serial(d):
+                if isinstance(d, dict):
+                    for k, v in d.items():
+                        if isinstance(v, dict):
+                            set_serial(v)
+                        else:
+                            d[k] = serial_time
+            set_serial(parallel_times[pop_size][1])
+
     # Format timings for Typst
     formatted_timings = format_timings_for_typst(parallel_times, has_topology, has_threads, config["cpu_counts"])
 

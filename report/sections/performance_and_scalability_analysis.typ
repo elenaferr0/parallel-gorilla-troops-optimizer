@@ -161,9 +161,11 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
 )
 
 == Results and discussion
-
+Results from the performance and scalability analysis of the developed parallel @gto implementations are presented and discussed in the following subsections.
 
 === MPI @im
+@tbl:mpi-im-ring-timings and @tbl:mpi-im-hypercube-timings report the execution timings for the @mpi @im implementation using Ring and Hypercube topologies, respectively.
+
 #let mpi-im-timings = json(data-path + "mpi_island/mpi_island_timings.json")
 #let mpi-im-ring-timings = mpi-im-timings.ring
 
@@ -181,6 +183,10 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
   lbl: "tbl:mpi-im-hypercube-timings",
 )
 ==== Speedup
+As shown in @fig:mpi-im-speedup-ring and @fig:mpi-im-speedup-hypercube, the speedup achieved by the @mpi @im implementation is nearly linear for both Ring and Hypercube topologies; this result is likely to be attributed to the low communication overhead of the algorithm, which only requires limited-size messages to be exchanged between islands only every 100 iterations.
+
+As expected, the Ring topology exhibits slightly better speedup compared to the Hypercube topology: the former requires each island to communicate with only one neighbor, while the latter involves an increasing number of connections as the number of islands grows, leading to higher communication overhead.
+
 #graph(
   plots-path + "mpi_island/mpi-island-model-speedup-ring.png",
   [MPI @im speedup plot for Ring topology],
@@ -194,6 +200,8 @@ Conversely, weak scalability is assessed by measuring whether efficiency remains
 )
 
 ==== Efficiency
+For what concerns efficiency, the Ring topology initially shows a more stable and constant behaviour with respect to the Hypercube topology, as depicted in @fig:mpi-im-efficiency-ring and @fig:mpi-im-efficiency-hypercube. However, over 16 processors both topologies experience a significant drop in efficiency. Overall, the Hypercube topology demonstrates a constantly decreasing efficiency as the number of processors increases. Again, this behaviour is likely due to the higher communication overhead introduced by the Hypercube topology compared to the Ring topology.
+
 #graph(
   plots-path + "mpi_island/mpi-island-model-efficiency-ring.png",
   [MPI @im efficiency plot for Ring topology],
