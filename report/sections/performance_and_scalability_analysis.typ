@@ -198,6 +198,7 @@ As expected, the Ring topology exhibits slightly better speedup compared to the 
 
 ==== Efficiency
 For what concerns efficiency, the Ring topology initially shows a more stable and constant behaviour with respect to the Hypercube topology, as depicted in @fig:mpi-im-efficiency-ring and @fig:mpi-im-efficiency-hypercube. However, over 16 processors both topologies experience a significant drop in efficiency. Overall, the Hypercube topology demonstrates a constantly decreasing efficiency as the number of processors increases. Again, this behaviour is likely due to the higher communication overhead introduced by the Hypercube topology compared to the Ring topology.
+The implementations are therefore strongly scalable only up to 16 processors for both topologies.
 
 #graph(
   plots-path + "mpi_island/mpi-island-model-efficiency-ring.png",
@@ -247,7 +248,7 @@ While the speedup achieved for less than 32 is super-linear, as shown in @fig:mp
 )
 
 ==== Efficiency
-The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations made in the speedup analysis. Efficiency is initially high for lower processor counts but drops sharply as the number of processors increases beyond 16.
+The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations made in the speedup analysis. Efficiency is initially high for lower processor counts but drops sharply as the number of processors increases beyond 16. Because of this trend, the @mpi @ms implementation is not strongly scalable for the tested configurations.
 
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-efficiency.png",
@@ -314,6 +315,7 @@ This behaviour might be tied to the fact that the configurations tested with hig
 
 ==== Efficiency
 @fig:hybrid-im-efficiency-ring  and @fig:hybrid-ms-efficiency shows the efficiency of the hybrid @im with Ring topology and @ms implementation. Both graphs show a steep decline in efficiency as the number of processors increases; similarly to the speedup plot, this trend could be influenced by the reduced number of OpenMP threads in configurations with more processors, which may hinder the overall parallel performance.
+Because of this trend, neither hybrid implementation appears to be strongly scalable for the tested configurations.
 
 #graph(
   plots-path + "hybrid_island/hybrid-island-model-efficiency-ring.png",
@@ -327,7 +329,8 @@ This behaviour might be tied to the fact that the configurations tested with hig
 )
 
 ==== Weak scalability
-@fig:hybrid-im-weak-scalability-ring  and @fig:hybrid-ms-weak-scalability present the weak scalability results for the hybrid @im and @ms implementations. Efficiency remains relatively stable for all configurations, showing only a slight decrease as the number of processors and problem size increase. In terms of weak scalability, the hybrid implementations appears to perform better than the pure @mpi ones.
+@fig:hybrid-im-weak-scalability-ring  and @fig:hybrid-ms-weak-scalability present the weak scalability results for the hybrid @im and @ms implementations. Efficiency remains relatively stable for all configurations, showing only a slight decrease as the number of processors and problem size increase, thus this implementation can be loosely considered as weakly scalable. Furthermore, the hybrid implementations appears to perform better than the pure @mpi ones in terms of weak scalability.
+
 #graph(
   plots-path + "hybrid_island/hybrid-island-model-weak-scalability-ring.png",
   [Hybrid MPI and OpenMP @im weak scalability plot for Ring topology],
