@@ -650,15 +650,15 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
                                 for placement in speedup_top[pop_size][cpus][threads][topology]:
                                     s = speedup_top[pop_size][cpus][threads][topology][placement]
                                     e = efficiency_top[pop_size][cpus][threads][topology][placement]
-                                    if placement not in speedup_no_threads[pop_size][cpus] or s < speedup_no_threads[pop_size][cpus][placement]:
+                                    if placement not in speedup_no_threads[pop_size][cpus] or s > speedup_no_threads[pop_size][cpus][placement]:
                                         speedup_no_threads[pop_size][cpus][placement] = s
                                         efficiency_no_threads[pop_size][cpus][placement] = e
 
-                plot_speedup(speedup_no_threads, project_name, topology, config["cpu_counts"], project_key)
-                plot_efficiency(efficiency_no_threads, project_name, topology, config["cpu_counts"], project_key)
-                plot_weak_scalability(efficiency_no_threads, project_name, topology, project_key)
+                plot_speedup(speedup_no_threads, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+                plot_efficiency(efficiency_no_threads, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+                plot_weak_scalability(efficiency_no_threads, project_name, project_key=project_key)
 
-                print(f"  ✓ Generated all plots for {top_name} topology")
+                print(f"✓ Generated all plots")
     else:
         # No topology dimension
         # Save JSON files
@@ -678,6 +678,29 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
             plot_speedup(speedup, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
             plot_efficiency(efficiency, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
             plot_weak_scalability(efficiency, project_name, project_key=project_key)
+
+            print(f"✓ Generated all plots")
+        else:
+            # For hybrid, create version without threads, taking max speedup over threads
+            speedup_no_threads = {}
+            efficiency_no_threads = {}
+            for pop_size in speedup:
+                speedup_no_threads[pop_size] = {}
+                efficiency_no_threads[pop_size] = {}
+                for cpus in speedup[pop_size]:
+                    speedup_no_threads[pop_size][cpus] = {}
+                    efficiency_no_threads[pop_size][cpus] = {}
+                    for threads in speedup[pop_size][cpus]:
+                        for placement in speedup[pop_size][cpus][threads]:
+                            s = speedup[pop_size][cpus][threads][placement]
+                            e = efficiency[pop_size][cpus][threads][placement]
+                            if placement not in speedup_no_threads[pop_size][cpus] or s > speedup_no_threads[pop_size][cpus][placement]:
+                                speedup_no_threads[pop_size][cpus][placement] = s
+                                efficiency_no_threads[pop_size][cpus][placement] = e
+
+            plot_speedup(speedup_no_threads, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+            plot_efficiency(efficiency_no_threads, project_name, cpu_counts=config["cpu_counts"], project_key=project_key)
+            plot_weak_scalability(efficiency_no_threads, project_name, project_key=project_key)
 
             print(f"✓ Generated all plots")
 
