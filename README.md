@@ -1,3 +1,103 @@
+# Artificial Gorilla Troops Optimizer (GTO)
+
+The Artificial Gorilla Troops Optimizer (GTO) is a metaheuristic optimization algorithm inspired by the social behavior and foraging strategies of gorilla troops. It mimics the hierarchical structure and cooperative dynamics of gorillas, where a dominant "Silverback" leads the troop, and individuals engage in exploration and exploitation phases to find optimal solutions in the search space.
+
+## Algorithm Overview
+
+GTO operates through a population-based approach with the following key phases:
+
+1. **Initialization**: A population of gorillas (candidate solutions) is randomly initialized within the problem bounds. The best individual is identified as the Silverback.
+
+2. **Exploration Phase**: Gorillas explore the search space using three strategies:
+   - **R1**: Random migration to new positions.
+   - **R2**: Movement towards other gorillas with adaptive perturbations.
+   - **R3**: Collective movement based on differences between gorillas.
+
+3. **Exploitation Phase**: Gorillas exploit promising areas using two strategies:
+   - **R4**: Following the Silverback with power-law based movements.
+   - **R5**: Co-existence strategy balancing between following the Silverback and maintaining diversity.
+
+4. **Group Formation**: After each phase, the algorithm updates the population and Silverback based on fitness evaluations.
+
+The algorithm uses control parameters like `p` (exploration probability), `beta`, and `w` to balance exploration and exploitation, with adaptive parameters `F`, `C`, and `L` that change over iterations.
+
+## Building the Code
+
+The project can be built using CMake for the full project or Make for individual implementations. 
+
+### Full Build with CMake
+
+```bash
+mkdir build
+cd build
+cmake ..
+make
+```
+
+### Individual Builds with Make
+
+Alternatively, build each implementation separately:
+
+```bash
+make -C serial
+make -C parallel/mpi_island
+make -C parallel/mpi_master_slave
+make -C parallel/hybrid_island
+make -C parallel/hybrid_master_slave
+```
+
+Executables will be built in the `bin/` directory.
+
+## Reproducing Benchmarks
+
+To reproduce the benchmarks, use the `benchmark.sh` script. This script submits jobs to a PBS/Torque scheduler for running the GTO implementations with various configurations.
+
+### Benchmark Script Flags
+
+- `-p project`: Filter by project name (e.g., `serial`, `mpi_island`, `mpi_master_slave`, `hybrid_island`, `hybrid_master_slave`)
+- `-s`: Skip existing runs (checks for `exec_timings*` files)
+- `-d`: Dry run mode (prints commands without executing)
+
+Example usage:
+```bash
+./benchmark.sh -p serial -d  # Dry run for serial implementation
+./benchmark.sh -s            # Run all, skipping existing
+```
+
+The script runs benchmarks for population sizes 256, 512, 1024 with various processor configurations and topologies.
+
+## Checking Status
+
+Use `check_status.sh` to monitor benchmark progress. It checks for missing runs, errors, and missing timing files.
+
+### Check Status Flags
+
+- `-p project`: Filter by project name (same as benchmark.sh)
+
+Example:
+```bash
+./check_status.sh -p mpi_island
+```
+
+Colors indicate status:
+- Yellow: Missing run
+- Red: Error in run
+- Cyan: Missing timings
+
+## Results and Analysis
+
+Benchmark results are saved in the `output/` directories under each project folder (e.g., `serial/output/run_pop256/`).
+
+To analyze performance and generate plots, run the analysis script:
+
+```bash
+python3 results/analyze_performance.py
+```
+
+This generates performance comparisons, scalability plots, and data files in `results/output/plots/` and `results/output/data/`.
+
+---
+
 # Parallel Implementations of the Artificial Gorilla Troops Optimizer (GTO)
 
 ## 1. Island Model (MPI)
