@@ -2,6 +2,7 @@
 import os
 import re
 import json
+import csv
 from pathlib import Path
 from typing import Dict, List, Tuple
 import matplotlib.pyplot as plt
@@ -634,6 +635,30 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
                 plot_weak_scalability(efficiency_top, project_name, topology, project_key)
 
                 print(f"  ✓ Generated all plots for {top_name} topology")
+            else:
+                # For hybrid, create version without threads, taking min over threads
+                speedup_no_threads = {}
+                efficiency_no_threads = {}
+                for pop_size in speedup_top:
+                    speedup_no_threads[pop_size] = {}
+                    efficiency_no_threads[pop_size] = {}
+                    for cpus in speedup_top[pop_size]:
+                        speedup_no_threads[pop_size][cpus] = {}
+                        efficiency_no_threads[pop_size][cpus] = {}
+                        for threads in speedup_top[pop_size][cpus]:
+                            if topology in speedup_top[pop_size][cpus][threads]:
+                                for placement in speedup_top[pop_size][cpus][threads][topology]:
+                                    s = speedup_top[pop_size][cpus][threads][topology][placement]
+                                    e = efficiency_top[pop_size][cpus][threads][topology][placement]
+                                    if placement not in speedup_no_threads[pop_size][cpus] or s < speedup_no_threads[pop_size][cpus][placement]:
+                                        speedup_no_threads[pop_size][cpus][placement] = s
+                                        efficiency_no_threads[pop_size][cpus][placement] = e
+
+                plot_speedup(speedup_no_threads, project_name, topology, config["cpu_counts"], project_key)
+                plot_efficiency(efficiency_no_threads, project_name, topology, config["cpu_counts"], project_key)
+                plot_weak_scalability(efficiency_no_threads, project_name, topology, project_key)
+
+                print(f"  ✓ Generated all plots for {top_name} topology")
     else:
         # No topology dimension
         # Save JSON files
@@ -655,6 +680,196 @@ def analyze_project(project_key: str, serial_times: Dict[int, float]):
             plot_weak_scalability(efficiency, project_name, project_key=project_key)
 
             print(f"✓ Generated all plots")
+
+
+def generate_comparison_json():
+    """Generate JSON files comparing MPI and Hybrid timings for pack placement."""
+
+    def extract_cpu_set_from_keys(keys):
+        """Given iterable of keys like '4' or '4,2' return set of ints of cpu counts."""
+        s = set()
+        for k in keys:
+            try:
+                cpu_str = str(k).split(",")[0]
+                s.add(int(cpu_str))
+            except Exception:
+                continue
+        return s
+
+    # Island comparison
+    island_comparison = {}
+
+    # Load timings
+    mpi_island_file = DATA_DIR / "mpi_island" / "mpi_island_timings.json"
+    hybrid_island_file = DATA_DIR / "hybrid_island" / "hybrid_island_timings.json"
+
+    with open(mpi_island_file, 'r') as f:
+        mpi_island = json.load(f)
+    with open(hybrid_island_file, 'r') as f:
+        hybrid_island = json.load(f)
+
+    for top_name in ["ring", "hypercube"]:
+        island_comparison[top_name] = {"MPI": {}, "Hybrid": {}}
+
+        # Build sets of CPUs available in hybrid (keys like "cpus,threads")
+        hybrid_keys = hybrid_island.get(top_name, {}).keys()
+        hybrid_cpu_set = extract_cpu_set_from_keys(hybrid_keys)
+
+        # MPI
+        for key in mpi_island.get(top_name, {}):
+            try:
+                cpus = int(key)
+            except Exception:
+                continue
+            # Only include MPI entries that have a corresponding cpu count in hybrid
+            if cpus not in hybrid_cpu_set:
+                continue
+            island_comparison[top_name]["MPI"][str(cpus)] = {}
+            for pop_size_str in mpi_island[top_name][key]:
+                if "pack" in mpi_island[top_name][key][pop_size_str]:
+                    time_mpi = mpi_island[top_name][key][pop_size_str]["pack"]
+                    island_comparison[top_name]["MPI"][str(cpus)][pop_size_str] = round(time_mpi, 2)
+
+        # Hybrid: only include hybrid entries whose cpu part is in mpi keys (intersection)
+        mpi_cpu_set = set()
+        for k in mpi_island.get(top_name, {}).keys():
+            try:
+                mpi_cpu_set.add(int(k))
+            except Exception:
+                continue
+        hybrid_keys_all = hybrid_island.get(top_name, {}).keys()
+        for key in hybrid_keys_all:
+            cpu_part = str(key).split(",")[0]
+            try:
+                cpu_int = int(cpu_part)
+            except Exception:
+                continue
+            if cpu_int not in mpi_cpu_set:
+                # skip hybrid entries that don't have a matching MPI cpu count
+                continue
+            island_comparison[top_name]["Hybrid"][key] = {}
+            for pop_size_str in hybrid_island[top_name][key]:
+                if "pack" in hybrid_island[top_name][key][pop_size_str]:
+                    time_hybrid = hybrid_island[top_name][key][pop_size_str]["pack"]
+                    island_comparison[top_name]["Hybrid"][key][pop_size_str] = round(time_hybrid, 2)
+
+        # Now generate JSON for this topology
+        rows = []
+        mpi_cpus = set(int(k) for k in island_comparison[top_name]["MPI"])
+        hybrid_cpus = set(int(k.split(',')[0]) for k in island_comparison[top_name]["Hybrid"])
+        all_cpus = sorted(mpi_cpus | hybrid_cpus)
+
+        for cpus in all_cpus:
+            row = {'cpus': cpus}
+            for pop_size in ['256', '512', '1024']:
+                # MPI
+                if str(cpus) in island_comparison[top_name]["MPI"] and pop_size in island_comparison[top_name]["MPI"][str(cpus)]:
+                    row[f'mpi_{pop_size}'] = island_comparison[top_name]["MPI"][str(cpus)][pop_size]
+                else:
+                    row[f'mpi_{pop_size}'] = None
+
+                # Hybrid: min time for this cpus and pop_size
+                min_time = float('inf')
+                for key in island_comparison[top_name]["Hybrid"]:
+                    if key.startswith(f'{cpus},') and pop_size in island_comparison[top_name]["Hybrid"][key]:
+                        time_val = island_comparison[top_name]["Hybrid"][key][pop_size]
+                        if time_val < min_time:
+                            min_time = time_val
+                if min_time != float('inf'):
+                    row[f'hybrid_{pop_size}'] = min_time
+                else:
+                    row[f'hybrid_{pop_size}'] = None
+            rows.append(row)
+
+        # Write JSON
+        filename = f'island_{top_name}_comparison.json'
+        with open(DATA_DIR / filename, 'w') as f:
+            json.dump(rows, f, indent=2)
+        print(f"✓ Saved island {top_name} comparison to {DATA_DIR / filename}")
+
+    # Master-Slave comparison
+    master_slave_comparison = {"MPI": {}, "Hybrid": {}}
+
+    mpi_master_slave_file = DATA_DIR / "mpi_master_slave" / "mpi_master_slave_timings.json"
+    hybrid_master_slave_file = DATA_DIR / "hybrid_master_slave" / "hybrid_master_slave_timings.json"
+
+    with open(mpi_master_slave_file, 'r') as f:
+        mpi_master_slave = json.load(f)
+    with open(hybrid_master_slave_file, 'r') as f:
+        hybrid_master_slave = json.load(f)
+
+    # Build hybrid cpu set (keys like "cpus,threads")
+    hybrid_ms_cpu_set = extract_cpu_set_from_keys(hybrid_master_slave.keys())
+    # Build mpi cpu set
+    mpi_ms_cpu_set = set()
+    for k in mpi_master_slave.keys():
+        try:
+            mpi_ms_cpu_set.add(int(k))
+        except Exception:
+            continue
+
+    # MPI: only include cpus that exist in hybrid
+    for key in mpi_master_slave:
+        try:
+            cpus = int(key)
+        except Exception:
+            continue
+        if cpus not in hybrid_ms_cpu_set:
+            continue
+        master_slave_comparison["MPI"][str(cpus)] = {}
+        for pop_size_str in mpi_master_slave[key]:
+            if "pack" in mpi_master_slave[key][pop_size_str]:
+                time_mpi = mpi_master_slave[key][pop_size_str]["pack"]
+                master_slave_comparison["MPI"][str(cpus)][pop_size_str] = round(time_mpi, 2)
+
+    # Hybrid: only include hybrid entries whose cpu part is in mpi set
+    for key in hybrid_master_slave:
+        cpu_part = str(key).split(",")[0]
+        try:
+            cpu_int = int(cpu_part)
+        except Exception:
+            continue
+        if cpu_int not in mpi_ms_cpu_set:
+            continue
+        master_slave_comparison["Hybrid"][key] = {}
+        for pop_size_str in hybrid_master_slave[key]:
+            if "pack" in hybrid_master_slave[key][pop_size_str]:
+                time_hybrid = hybrid_master_slave[key][pop_size_str]["pack"]
+                master_slave_comparison["Hybrid"][key][pop_size_str] = round(time_hybrid, 2)
+
+    # Now generate JSON for master-slave
+    rows = []
+    mpi_cpus = set(int(k) for k in master_slave_comparison["MPI"])
+    hybrid_cpus = set(int(k.split(',')[0]) for k in master_slave_comparison["Hybrid"])
+    all_cpus = sorted(mpi_cpus | hybrid_cpus)
+
+    for cpus in all_cpus:
+        row = {'cpus': cpus}
+        for pop_size in ['256', '512', '1024']:
+            # MPI
+            if str(cpus) in master_slave_comparison["MPI"] and pop_size in master_slave_comparison["MPI"][str(cpus)]:
+                row[f'mpi_{pop_size}'] = master_slave_comparison["MPI"][str(cpus)][pop_size]
+            else:
+                row[f'mpi_{pop_size}'] = None
+
+            # Hybrid: min time for this cpus and pop_size
+            min_time = float('inf')
+            for key in master_slave_comparison["Hybrid"]:
+                if key.startswith(f'{cpus},') and pop_size in master_slave_comparison["Hybrid"][key]:
+                    time_val = master_slave_comparison["Hybrid"][key][pop_size]
+                    if time_val < min_time:
+                        min_time = time_val
+            if min_time != float('inf'):
+                row[f'hybrid_{pop_size}'] = min_time
+            else:
+                row[f'hybrid_{pop_size}'] = None
+        rows.append(row)
+
+    # Write JSON
+    filename = 'master_slave_comparison.json'
+    with open(DATA_DIR / filename, 'w') as f:
+        json.dump(rows, f, indent=2)
+    print(f"✓ Saved master-slave comparison to {DATA_DIR / filename}")
 
 
 def main():
@@ -684,6 +899,10 @@ def main():
             import traceback
             traceback.print_exc()
     
+    # Generate comparison JSON
+    print("\nGenerating comparison JSON...")
+    generate_comparison_json()
+
     print("\n" + "="*60)
     print("Analysis complete!")
     print(f"All results saved to: {OUTPUT_DIR}")

@@ -68,7 +68,9 @@
 
       ..timings
         .slice(1)
-        .flatten(),
+        .flatten()
+        .enumerate()
+        .map(((i, it)) => if calc.rem(i, 7) == 0 { it } else { format(float(it), 2) }),
     ),
     caption: caption,
   )
@@ -95,6 +97,21 @@ Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, 
 
 Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run for each @mpi implementation; for what concerns hybrid @mpi and @omp versions instead, only the _pack:excl_ strategy has been employed.
 The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
+
+For the hybrid benchmarks, the following configurations have been used:
+
+#{
+  align(center, table(
+    columns: (30%, 30%),
+    table.header([_MPI Processes_], [_OpenMP Threads_]),
+    [2], [32],
+    [4], [16],
+    [8], [8],
+    [16], [4],
+    [32], [2],
+    [64], [1],
+  ))
+}
 
 All subsequent reported timings consider the execution time after having read the dataset from file.
 
@@ -246,6 +263,8 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
 )
 
 === Hybrid @mpi and @omp @im
+@tbl:hybrid-im-ring-timings and @tbl:hybrid-im-hypercube-timings report the execution timings for the hybrid @mpi and @omp @im implementation using Ring and Hypercube topologies, respectively. The results indicate that the hybrid implementation generally outperforms the pure @mpi version, particularly with larger population sizes and higher thread counts. The shared memory parallelism seems to equally benefit both topologies.
+
 #let hybrid-im-ring-comparison = csv(data-path + "island_ring_comparison.csv")
 
 #hybrid-exec-timings-table(
@@ -263,6 +282,9 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
 )
 
 === Hybrid MPI and OpenMP @ms
+@tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. The hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance, likely due to increased overhead.
+
+
 #let hybrid-ms-timings = csv(data-path + "master_slave_comparison.csv")
 
 #hybrid-exec-timings-table(

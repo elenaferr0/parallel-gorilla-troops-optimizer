@@ -224,5 +224,3 @@ Analogously to the hybrid @mpi and @omp implementation of the @gto @im, the mult
 + To unpack the @subpop:pl received from all the slave processes and update the global population accordingly.
 
 For what concerns the slave processes instead, the exploitation phase's main loop has been parallelized with @omp, similarly to the hybrid @im version described previously.
-
-#text("TODO: discuss modifications", red)
