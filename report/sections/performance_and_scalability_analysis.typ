@@ -281,6 +281,34 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
   lbl: "tbl:hybrid-im-hypercube-timings",
 )
 
+For the sake of brevity, speedup, efficiency, and weak scalability plots are provided for the Ring topology only; the Hypercube topology exhibits similar trends.
+
+==== Speedup
+@fig:hybrid-im-speedup-ring illustrates the speedup achieved by the hybrid @mpi and @omp @im implementation. The speedup is super-linear for lower processor counts, however it plateaues as the number of processors increases after 16 and seems to become sublinear at 64 processors. This behaviour might be tied to the fact that the configurations tested with higher number of processors also have a lower number of OpenMP threads, which could limit the benefits of shared memory parallelism.
+
+#graph(
+  plots-path + "hybrid_island/hybrid-island-model-speedup-ring.png",
+  [Hybrid MPI and OpenMP @im speedup plot for Ring topology],
+  lbl: "fig:hybrid-im-speedup-ring",
+)
+
+==== Efficiency
+@fig:hybrid-im-efficiency-ring shows the efficiency of the hybrid @mpi and @omp @im implementation. The graph shows a steep decline in efficiency as the number of processors increases; similarly to the speedup plot, this trend could be influenced by the reduced number of OpenMP threads in configurations with more processors, which may hinder the overall parallel performance.
+
+#graph(
+  plots-path + "hybrid_island/hybrid-island-model-efficiency-ring.png",
+  [Hybrid MPI and OpenMP @im efficiency plot for Ring topology],
+  lbl: "fig:hybrid-im-efficiency-ring",
+)
+
+==== Weak scalability
+@fig:hybrid-im-weak-scalability-ring presents the weak scalability results for the hybrid @mpi and @omp @im implementation. The efficiency remains relatively stable for all configurations, showing only a slight decrease as the number of processors and problem size increase. In terms of weak scalability, the hybrid implementation appears to perform better than the pure @mpi version.
+#graph(
+  plots-path + "hybrid_island/hybrid-island-model-weak-scalability-ring.png",
+  [Hybrid MPI and OpenMP @im weak scalability plot for Ring topology],
+  lbl: "fig:hybrid-im-weak-scalability-ring",
+)
+
 === Hybrid MPI and OpenMP @ms
 @tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. The hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance, likely due to increased overhead.
 
