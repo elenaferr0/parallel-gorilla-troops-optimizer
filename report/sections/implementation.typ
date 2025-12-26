@@ -26,6 +26,11 @@ $
 #lorem(2)
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 
+/*
+- cmd line args are broadcasted to all ranks (configuration
+- each rank reads a portion of the dataset from file
+*/
+
 == MPI @ms implementation <sec:implementation-ms>
 // talk about which MPI functions are used, how data is distributed, how communication is handled, MPI data types...
 #lorem(2)

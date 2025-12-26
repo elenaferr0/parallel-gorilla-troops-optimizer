@@ -99,17 +99,6 @@
   }
 ]
 
-#let placeholder(caption, lbl: str) = align(
-  center,
-  [
-    #figure(
-      rect(width: 80%, height: 150pt, caption, fill: yellow),
-      caption: caption,
-    )
-    #label(lbl)
-  ],
-)
-
 #let graph(image_path, caption, lbl: str) = [
   #figure(
     image(image_path, width: 72%),
@@ -128,6 +117,8 @@ Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, 
 
 Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run for each @mpi implementation; for what concerns hybrid @mpi and @omp versions instead, only the _pack:excl_ strategy has been employed.
 The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
+
+All subsequent reported timings consider the execution time after having read the dataset from file.
 
 == Evaluation metrics
 The performance of the developed implementations is evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability are assessed. //These metrics are defined as follows:
