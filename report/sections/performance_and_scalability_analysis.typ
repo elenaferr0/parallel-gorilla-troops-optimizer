@@ -55,41 +55,19 @@
 ]
 
 #let hybrid-exec-timings-table(timings, caption, lbl: none) = [
-  #show table.cell.where(x: 1): strong
   #figure(
     table(
-      columns: (1fr, 1fr, 1fr, 1fr, 1fr),
+      columns: 7,
       table.header(
-        table.cell([_Resources/Problem Size_], colspan: 2),
-        table.cell([256]),
-        table.cell([512]),
-        table.cell([1024]),
+        [CPUs/Problem Size],
+        table.cell([256], colspan: 2),
+        table.cell([512], colspan: 2),
+        table.cell([1024], colspan: 2),
       ),
-      table.header([_CPUs_], [_Threads_], [_pack_], [_pack_], [_pack_]),
+      table.header([], ..range(3).map(it => ([_MPI_], [_Hybrid_])).flatten()),
+
       ..timings
-        .pairs()
-        .map(
-          ((cpus, runs-by-cpu)) => {
-            (
-              cpus.split(",").at(0),
-              cpus.split(",").at(1),
-              ..runs-by-cpu
-                .pairs()
-                .map(
-                  ((size, timings)) => {
-                    (
-                      if "pack" in timings.keys() {
-                        format(timings.at("pack"), 2)
-                      } else {
-                        "-"
-                      }
-                    )
-                  },
-                ),
-            )
-          },
-        )
-        .sorted(key: it => int(it.at(0)))
+        .slice(1)
         .flatten(),
     ),
     caption: caption,
@@ -127,7 +105,7 @@ The performance of the developed implementations is evaluated in terms of execut
 // - Speedup ($S_P$): the ratio of serial execution time to parallel execution time, defined as $ S_P = T_S / T_P $
 // - Efficiency ($E_P$): the ratio of speedup to the number of processors, defined as $ E_P = S_P / P $
 
-Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors. 
+Strong scalability is evaluated by measuring whether efficiency remains constant while keeping the problem size fixed and increasing the number of processors.
 
 Conversely, weak scalability is assessed by measuring whether efficiency remains constant by increasing the problem size proportionally to the number of processors. More specifically, the following configurations are utilized to evaluate weak scalability:
 
@@ -267,62 +245,28 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
   lbl: "fig:mpi-ms-weak-scalability",
 )
 
-=== Hybrid MPI and OpenMP @im
-#let hybrid-im-timings = json(data-path + "hybrid_island/hybrid_island_timings.json")
-
-#let hybrid-im-ring-timings = hybrid-im-timings.ring
+=== Hybrid @mpi and @omp @im
+#let hybrid-im-ring-comparison = csv(data-path + "island_ring_comparison.csv")
 
 #hybrid-exec-timings-table(
-  hybrid-im-ring-timings,
+  hybrid-im-ring-comparison,
   [Hybrid MPI and OpenMP @im execution timings (s) - Ring topology],
   lbl: "tbl:hybrid-im-ring-timings",
 )
 
-#let hybrid-im-hypercube-timings = hybrid-im-timings.hypercube
+#let hybrid-im-hypercube-comparison = csv(data-path + "island_hypercube_comparison.csv")
 
 #hybrid-exec-timings-table(
-  hybrid-im-hypercube-timings,
+  hybrid-im-hypercube-comparison,
   [Hybrid MPI and OpenMP @im execution timings (s) - Hypercube topology],
   lbl: "tbl:hybrid-im-hypercube-timings",
 )
-
-#hybrid-exec-timings-table(
-  hybrid-im-hypercube-timings,
-  [Hybrid MPI and OpenMP @im execution timings (s) - Hypercube topology],
-  lbl: "tbl:hybrid-im-hypercube-timings",
-)
-
-// ==== Efficiency
-// #placeholder(
-//   [Hybrid MPI and OpenMP @im efficiency plot for Ring topology],
-//   lbl: "fig:hybrid-im-efficiency-ring",
-// )
-// #placeholder(
-//   [Hybrid MPI and OpenMP @im efficiency plot for Hypercube topology],
-//   lbl: "fig:hybrid-im-efficiency-hypercube",
-// )
-
-// ==== Weak scalability
-// #placeholder(
-//   [Hybrid MPI and OpenMP @im weak scalability plot for Ring topology],
-//   lbl: "fig:hybrid-im-weak-scalability-ring",
-// )
-// #placeholder(
-//   [Hybrid MPI and OpenMP @im weak scalability plot for Hypercube topology],
-//   lbl: "fig:hybrid-im-weak-scalability-hypercube",
-// )
 
 === Hybrid MPI and OpenMP @ms
-#let hybrid-ms-timings = json(data-path + "hybrid_master_slave/hybrid_master_slave_timings.json")
+#let hybrid-ms-timings = csv(data-path + "master_slave_comparison.csv")
 
 #hybrid-exec-timings-table(
   hybrid-ms-timings,
   [Hybrid MPI and OpenMP @ms execution timings (s)],
   lbl: "tbl:hybrid-ms-timings",
 )
-
-// ==== Efficiency
-// #placeholder([Hybrid MPI and OpenMP @ms efficiency plot], lbl: "fig:hybrid-ms-efficiency")
-
-// ==== Weak scalability
-// #placeholder([Hybrid MPI and OpenMP @ms weak scalability plot], lbl: "fig:hybrid-ms-weak-scalability")
