@@ -7,8 +7,7 @@
 
 #let data-deps-table(data, caption, lbl) = {
   set table(
-    fill: (_, y) => if y > 0 and calc.rem(y, 5) < 3 { rgb("#f9f9f9") },
-    // fill: (_, y) => if calc.floor(calc.rem(y, 4) / 2) == 0 { rgb("#f9f9f9") },
+    fill: white,
   )
   set table.cell(align: horizon + center)
   [
@@ -46,6 +45,7 @@
               late.lines,
               late.it,
               str(late.rw),
+              table.hline(start: 0, stroke: 0.5pt + black)
             )
           })
           .flatten(),
@@ -274,8 +274,6 @@ The major issue arises from the shared use of the $G X$ variable; although each 
 
 One option to parallelize this section involves creating a temporary copy of the gorillas' positions before entering the loop, allowing each thread to read from this copy while updating the original positions. While this approach could enable parallelization and improve the overall performance, it would also alter the algorithm's behavior, as all gorillas would base their updates on the previous iteration's position rather than the most recent ones. Even though this modification might not significantly impact the optimization results, it would alter the algorithm's intended behavior.
 
-#text("TODO: discuss possible solutions to data deps, pros and cons", red)
-
 #algorithm-figure(
   [@gto - @im Exploration phase (detailed version)],
   vstroke: .5pt + luma(200),
@@ -361,10 +359,13 @@ One option to parallelize this section involves creating a temporary copy of the
 Another noteworthy data dependency arises in the @ms implementation when the master process splits the population into subpopulations to send to each slave process. This operation is performed within a loop, as illustrated in @alg:ms-pack-subpops below. The overall idea is to copy the positions and fitness values of the gorillas assigned to each slave into a contiguous buffer, which is then sent to the respective slave process; further implementation details are provided in @sec:implementation-ms.
 
 @tbl:ms-pack-subpops-deps summarizes the identified data dependencies within the loop.
+Note that while the $"BufferIdx"$ has dependencies, memory locations within the $"Buffer"$ array itself do not, as each iteration writes to a distinct segment of this array. Other variables such as $X$, $"PopFit"$, $"Silverback"$ and $"SilverbackFit"$ are only read within the loop, thus they do not introduce any dependencies.
 
+In order to solve the data dependency issue while still enabling parallelization of the subpopulation packing process, the chosen approach involves _loop fissioning_. Specifically, a serial loop is first executed to compute the following for each slave process:
+- The starting index of the subpopulation within the global population;
+- The offset within the buffer where the subpopulation data should be written.
 
-// explain where this code comes from and where it is located in the actual implementation
-// say that details are better explained in the implementation section
+With these pre-computed values, the subsequent packing of subpopulations into the buffer can be performed in parallel, as each iteration now operates on independent data segments without any dependencies.
 
 #import algorithmic: arraify
 #let IncrementAssign(var, val) = (var + $space$ + "+=" + $space$ + arraify(val).join(", "),)
@@ -458,7 +459,30 @@ Another noteworthy data dependency arises in the @ms implementation when the mas
 ) <alg:ms-pack-subpops>
 
 #let ms-pack-subpops-deps = (
-  
+  (
+    "var": [$"BufferIdx"$],
+    "early": (lines: "29", it: $i$, rw: "W"),
+    "late": (lines: "16", it: $i + 1$, rw: "R"),
+    "carr": true,
+  ),
+  (
+    "var": [$"BufferIdx"$],
+    "early": (lines: "29", it: $i$, rw: "W"),
+    "late": (lines: "17, 21, 25, 29", it: $i + 1$, rw: "W"),
+    "carr": true,
+  ),
+  (
+    "var": [$"BufferIdx"$],
+    "early": (lines: "28", it: $i$, rw: "R"),
+    "late": (lines: "29", it: $i + 1$, rw: "W"),
+    "carr": true,
+  ),
+  (
+    "var": [$"BufferIdx"$],
+    "early": (lines: "16", it: $i$, rw: "R"),
+    "late": (lines: "17", it: $i$, rw: "W"),
+    "carr": false,
+  ),
 )
 #data-deps-table(
   ms-pack-subpops-deps,
