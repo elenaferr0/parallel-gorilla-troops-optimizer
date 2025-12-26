@@ -16,7 +16,7 @@ int compute_subpop_size(int global_pop_size, int mpi_rank, int mpi_size);
 int compute_buffer_size(int subpop_size, int variables_no);
 
 // Calculate buffer size for gather direction (slave -> master)
-// Only includes positions and fitness, excludes silverback data
+// Includes positions, fitness, silverback_index, silverback_score
 int compute_gather_buffer_size(int subpop_size, int variables_no);
 
 // Slave-side optimization: compute only the receive count (number of doubles) that
@@ -26,8 +26,8 @@ int compute_recv_count_for_rank(int global_pop_size, int mpi_rank, int mpi_size,
 
 // Pack slave's updated positions and fitness into a contiguous buffer that the master
 // expects when calling MPI_Gatherv. Layout:
-// [positions: subpop_size * variables_no] + [fitness: subpop_size]
-double *pack_slave_subpop(const double *X, const double *pop_fit, int subpop_size, int variables_no);
+// [positions: subpop_size * variables_no] + [fitness: subpop_size] + [silverback_index:1] + [silverback_score:1]
+double *pack_slave_subpop(const double *X, const double *pop_fit, int subpop_size, int variables_no, int best_idx, double best_score);
 
 // Unpack buffer received from master (via MPI_Scatterv) into separate arrays for
 // X, pop_fit and silverback. The expected layout is:

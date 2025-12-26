@@ -90,6 +90,30 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
         gather_displs[rank] = gather_total_size;
         gather_total_size += gather_counts[rank];
     }
+    // Master sends nothing
+    gather_counts[0] = 0;
+    // Recalculate gather_total_size and gather_displs
+    gather_total_size = 0;
+    for (int rank = 0; rank < mpi_size; rank++) {
+        gather_displs[rank] = gather_total_size;
+        gather_total_size += gather_counts[rank];
+    }
+
+    // Allocate arrays for slave silverbacks
+    int *slave_silverback_idxs = (int *) malloc((mpi_size - 1) * sizeof(int));
+    double *slave_silverback_scores = (double *) malloc((mpi_size - 1) * sizeof(double));
+    if (!slave_silverback_idxs || !slave_silverback_scores) {
+        fprintf(stderr, "Memory allocation failed for slave silverback arrays\n");
+        free(X);
+        free(GX);
+        free(pop_fit);
+        free(mean_GX);
+        free(send_counts);
+        free(displs);
+        free(gather_counts);
+        free(gather_displs);
+        return;
+    }
 
     int conv_index = 0;
     int step = params->max_iter / 100;
@@ -132,14 +156,15 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
                     recv_buffer, gather_counts, gather_displs, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
         // Unpack received data from slaves back into X and pop_fit (gather only contains positions+fitness)
-        unpack_all_subpops(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size);
+        unpack_all_subpops(recv_buffer, X, pop_fit, pop_size, variables_no, mpi_size, slave_silverback_idxs, slave_silverback_scores);
 
-        // Use fitness values computed by slaves (already present in pop_fit) and update global silverback
-        for (int i = 0; i < pop_size; i++) {
-            if (pop_fit[i] < *silverback_score) {
-                *silverback_score = pop_fit[i];
+        // Update global silverback by looking at silverbacks from all slaves
+        for (int s = 0; s < mpi_size - 1; s++) {
+            if (slave_silverback_scores[s] < *silverback_score) {
+                *silverback_score = slave_silverback_scores[s];
+                int best_idx = slave_silverback_idxs[s];
                 for (int j = 0; j < variables_no; j++) {
-                    silverback[j] = X[i * variables_no + j];
+                    silverback[j] = X[best_idx * variables_no + j];
                 }
             }
         }
@@ -164,6 +189,8 @@ void GTO_master(const EvolutionParams *params, double *silverback, double *silve
     free(displs);
     free(gather_counts);
     free(gather_displs);
+    free(slave_silverback_idxs);
+    free(slave_silverback_scores);
 }
 
 // Pack all subpopulations into a single send buffer for scatterv
@@ -219,7 +246,8 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 
 // Unpack all subpopulations from gathered buffer (only positions and fitness) back into master's X and pop_fit arrays
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
-                                           const int pop_size, const int variables_no, const int mpi_size) {
+                                           const int pop_size, const int variables_no, const int mpi_size,
+                                           int *slave_silverback_idxs, double *slave_silverback_scores) {
     int buffer_idx = 0;
 
     // Unpack each rank's data sequentially
@@ -239,5 +267,11 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
         // Copy gorilla fitness
         memcpy(&pop_fit[start_idx], &recv_buffer[buffer_idx], subpop_size * sizeof(double));
         buffer_idx += subpop_size;
+
+        if (rank > 0) {
+            int slave_idx = rank - 1;
+            slave_silverback_idxs[slave_idx] = (int) recv_buffer[buffer_idx++];
+            slave_silverback_scores[slave_idx] = recv_buffer[buffer_idx++];
+        }
     }
 }

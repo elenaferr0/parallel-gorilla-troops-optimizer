@@ -53,6 +53,12 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
         CHECKED(MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE));
     }
 
+    // Compute the starting index of this slave's subpopulation in the global population
+    int start_idx = 0;
+    for (int r = 1; r < mpi_rank; r++) {
+        start_idx += compute_subpop_size(params->global_population_size, r, mpi_size);
+    }
+
     int conv_index = 0;
     int step = params->max_iter / 100;
     if (step == 0) step = 1;
@@ -126,83 +132,21 @@ void GTO_slave(const EvolutionParams *params, int variables_no, int mpi_rank, in
 
         group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit, n_threads);
 
-        // Exploitation Phase
-        column_mean(GX, subpop_size, variables_no, mean_GX, n_threads);
-
-        // If master did not provide a valid silverback (sent DBL_MAX), fall back to using mean_GX
-        const double *silverback_ptr = recv_silverback;
-        if (recv_silverback_score == DBL_MAX) {
-            silverback_ptr = mean_GX;
-        }
-
-        #pragma omp parallel for num_threads(n_threads)
-        for (int i = 0; i < subpop_size; i++) {
-            if (C >= w) {
-                // R4: Following the Silverback
-                for (int j = 0; j < variables_no; j++) {
-                    const double g = pow(2.0, L);
-                    const double delta_j = pow(fabs(mean_GX[j]), g);
-                    const double delta = pow(delta_j, 1.0 / g);
-
-                    GX[i * variables_no + j] = L * delta * (X[i * variables_no + j] - silverback_ptr[j]) + X[
-                                                   i * variables_no + j];
-                }
-            } else {
-                // R5: Co-existence
-                // Generate h: a vector or scalar of normally distributed random numbers
-                double *h_vector = malloc(variables_no * sizeof(double));
-                if (!h_vector) {
-                    fprintf(stderr, "Memory allocation failed for h_vector\n");
-                    // Handle error, perhaps continue or abort
-                    continue;
-                }
-                if (unif_0_1() >= 0.5) {
-                    // h is a vector of randn (size variables_no)
-                    for (int k = 0; k < variables_no; k++) {
-                        h_vector[k] = randn();
-                    }
-                } else {
-                    // h is a scalar randn applied to all dimensions
-                    const double h_scalar = randn();
-                    for (int k = 0; k < variables_no; k++) {
-                        h_vector[k] = h_scalar;
-                    }
-                }
-
-                for (int j = 0; j < variables_no; j++) {
-                    const double r1 = unif_0_1();
-                    const double term = (2.0 * r1 - 1.0) * (silverback_ptr[j] - X[i * variables_no + j]);
-
-                    GX[i * variables_no + j] = silverback_ptr[j] - term * (beta * h_vector[j]);
-                }
-                free(h_vector);
+        // Compute the best in this subpopulation
+        int best_local_idx = 0;
+        double best_score = pop_fit[0];
+        for (int i = 1; i < subpop_size; i++) {
+            if (pop_fit[i] < best_score) {
+                best_score = pop_fit[i];
+                best_local_idx = i;
             }
         }
 
-        boundary_check(GX, subpop_size, variables_no, params->lower_bound, params->upper_bound, n_threads);
-
-        group_formation(subpop_size, variables_no, &recv_silverback_score, recv_silverback, X, GX, pop_fit, n_threads);
-
-        // Update this rank's cumulative local best (best seen so far across iterations).
-        // silverback_score is provided by the master in the received data; it may be finite.
-        if (recv_silverback_score < local_best_score) {
-            local_best_score = recv_silverback_score;
-            for (int j = 0; j < variables_no; j++) {
-                local_best_pos[j] = recv_silverback[j];
-            }
-        }
-
-        // Record the local cumulative best for this iteration if buffer provided. Keep NaN if still unset.
-        if (it % step == 0 || it == params->max_iter) {
-            convergence_iterations[conv_index] = it;
-            convergence_values[conv_index] = local_best_score;
-            conv_index++;
-            // printf("[%d] iteration %d local_best_score=%.4f\n", mpi_rank, it, local_best_score);
-        }
+        int best_global_idx = start_idx + best_local_idx;
 
         // 6. Pack and send the final updated positions and fitnesses back to the master
         // Only send positions and fitness, no silverback data
-        double *send_back_buffer = pack_slave_subpop(X, pop_fit, subpop_size, variables_no);
+        double *send_back_buffer = pack_slave_subpop(X, pop_fit, subpop_size, variables_no, best_global_idx, best_score);
 
         if (!send_back_buffer) {
             fprintf(stderr, "Error: cannot allocate memory for send_back_buffer");

@@ -48,10 +48,11 @@ int compute_buffer_size(const int subpop_size, const int variables_no) {
     return (subpop_size * variables_no) + subpop_size + 1 + variables_no;
 }
 
+// Calculate buffer size for gather direction (slave -> master)
+// Includes positions, fitness, silverback_index, silverback_score
 int compute_gather_buffer_size(const int subpop_size, const int variables_no) {
-    // Calculate buffer size for slave to send back (only positions and fitness, no silverback)
-    // Layout: [positions: subpop_size * variables_no] + [fitness: subpop_size]
-    return (subpop_size * variables_no) + subpop_size;
+    // Layout: [positions: subpop_size * variables_no] + [fitness: subpop_size] + [silverback_index:1] + [silverback_score:1]
+    return (subpop_size * variables_no) + subpop_size + 1 + 1;
 }
 
 // Slave-side optimization: compute only the receive count for the given rank
@@ -63,8 +64,8 @@ int compute_recv_count_for_rank(const int global_pop_size, const int mpi_rank, c
 
 // Pack slave's updated positions and fitness into a contiguous buffer that the master
 // expects when calling MPI_Gatherv. Layout:
-// [positions: subpop_size * variables_no] + [fitness: subpop_size]
-double *pack_slave_subpop(const double *X, const double *pop_fit, const int subpop_size, const int variables_no) {
+// [positions: subpop_size * variables_no] + [fitness: subpop_size] + [silverback_index:1] + [silverback_score:1]
+double *pack_slave_subpop(const double *X, const double *pop_fit, const int subpop_size, const int variables_no, const int best_idx, const double best_score) {
     const int buf_size = compute_gather_buffer_size(subpop_size, variables_no);
     double *buf = (double *) malloc((size_t) buf_size * sizeof(double));
     if (!buf) {
@@ -82,6 +83,9 @@ double *pack_slave_subpop(const double *X, const double *pop_fit, const int subp
         memcpy(&buf[idx], pop_fit, (size_t) subpop_size * sizeof(double));
         idx += subpop_size;
     }
+
+    buf[idx++] = (double) best_idx;
+    buf[idx++] = best_score;
 
     return buf;
 }

@@ -14,7 +14,8 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 
 // Unpack gathered subpopulations back into master's arrays
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
-                        int pop_size, int variables_no, int mpi_size);
+                        int pop_size, int variables_no, int mpi_size,
+                        int *slave_silverback_idxs, double *slave_silverback_scores);
 
 // Unpack gathered subpopulations (gather-only layout: positions + fitness)
 void unpack_all_subpopulations_from_gather(const double *recv_buffer, double *X, double *pop_fit,
