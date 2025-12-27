@@ -21,7 +21,7 @@
 //   - include a flow-chart
 
 
-Optimization is the process of finding the best solution to a problem by maximizing or minimizing an objective function; traditional optimization techniques can identify the optimal solution but often require intractable execution times for large-scale real-world problems.
+Optimization is the process of finding the best solution to a problem by maximizing or minimizing an objective function. Traditional optimization techniques can identify the optimal solution but often require intractable execution times for large-scale real-world problems.
 
 For this reason, heuristic methods have emerged as an alternative, sacrificing solution precision for computational speed to deliver approximate results within reasonable timeframes. Meta-heuristics, in particular, are high-level strategies that define rules for exploring the solution search space without assumptions about the objective function. They are therefore applicable to any optimization problem and offer a powerful, flexible alternative to traditional methods. Many meta-heuristic techniques draw inspiration from natural processes or animal movement patterns.
 
@@ -29,4 +29,4 @@ In contrast to exact algorithms, which employ mathematical techniques to ensure 
 
 The @gto is a nature-inspired meta-heuristic algorithm proposed by Abdollahzadeh et al. that mimics the social behavior and movement patterns of gorillas in the wild @Abdollahzadeh2021GTO. Given that this algorithm simultaneously evolves a population of candidate solutions over several iterations, it is well-suited for parallelization. 
 
-This paper indeed proposes and analyzes two different parallelization strategies for the @gto in terms of scalability and efficiency. Both of them have been implemented using the @mpi paradigm for distributed memory parallelism and an hybrid approach combining @mpi with shared memory parallelism via @omp.
+This paper indeed proposes and analyzes two different parallelization strategies for the @gto in terms of scalability and efficiency. Both of them have been implemented using the @mpi @MPIStandard2024 with shared memory parallelism via @omp @OpenMPStandard2024.

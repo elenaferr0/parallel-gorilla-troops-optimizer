@@ -3,16 +3,15 @@
 #show: init-glossary.with(defs)
 
 = Implementation <sec:implementation>
-// - A link to the repo must be provided too
 This section describes implementation details of the parallel @gto algorithm, starting from the data sources and objective function used for testing, and then discussing the specifics of each developed implementation.
 
-An implementation in the C programming language of the described parallelization strategies is provided in the following GitHub repository: `https://github.com/HFR1994/hpc_unitn`.
+The described parallelization strategies have been implemented in the C programming language @GTOParallelCode.
 
 == Datasets <sec:datasets>
 To evaluate the performance and scalability of the parallel @gto implementations, three synthetic random datasets have been generated. Each consists of a set of uniformly-distributed points in an 100-dimensional search space, with population sizes of 512, 1024, and 2048 individuals, respectively. In other words, the optimization problems solved by @gto operate on 100 variables and involve evaluating 512, 1024, or 2048 candidate solutions per iteration.
 
 == Objective function
-The CEC2017 benchmark suite is a collection of test functions frequently used in optimization literature to evaluate the performance of algorithms @CEC2017. Among these, the Rosenbrock function has been selected as the objective function for testing the parallel @gto implementation; this function features a narrow, curved valley that contains the global minimum. While converging to the valley is relatively trivial, reaching the global minimum is challenging due to the function's shape. It is defined as follows for a N-dimensional input vector:
+The CEC2017 benchmark suite is a collection of test functions frequently used in optimization literature to evaluate the performance of algorithms @CEC2017. Among these, the Rosenbrock function has been selected as the objective function for testing the parallel @gto implementation; this function features a narrow, curved valley that contains the global minimum. The choice of this function is motivated by the fact that finding the valley is trivial, but converging to the global minimum is difficult due to the its shape. It is defined as follows for a N-dimensional input vector:
 $
   f(x) = sum_(i = 1)^(N-1) [100 * (x_(i+1) - x_i^2)^2 + (1 - x_i)^2]
 $
@@ -83,7 +82,7 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
                 square(width: 8pt, fill: blue),
                 [
                   Gorilla positions:
-                  $"SubPopSize" * "VarNo"$
+                  $"SubpopSize" * "VarNo"$
                 ],
               ),
             ),
@@ -93,7 +92,7 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
                 square(width: 8pt, fill: green),
                 [
                   Gorilla fitnesses:
-                  $"SubPopSize"$
+                  $"SubpopSize"$
                 ],
               ),
             ),
@@ -120,7 +119,7 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
           ),
         )
       ],
-      caption: [Data layout of the buffer used to send subpopulations from the master to the slave processes in the @ms implementation. Numbers represent the count of floating point values for each section of the buffer.],
+      caption: [Data layout of the buffer used to send subpopulations from the master to the slave processes in the @ms implementation. $"SubpopSize"$ is the size of the subpopulation assigned to each slave process, while $"VarNo"$ is the number of variables for each individual. Numbers represent the count of floating point values for each section of the buffer.],
     ) <fig:mpi-master-slave-buffer-send>
   ]
 }
@@ -152,7 +151,7 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
                 square(width: 8pt, fill: blue),
                 [
                   Gorilla positions:
-                  $"SubPopSize" * "VarNo"$
+                  $"SubpopSize" * "VarNo"$
                 ],
               ),
             ),
@@ -162,7 +161,7 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
                 square(width: 8pt, fill: green),
                 [
                   Gorilla fitnesses:
-                  $"SubPopSize"$
+                  $"SubpopSize"$
                 ],
               ),
             ),
@@ -189,15 +188,16 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
           ),
         )
       ],
-      caption: [Data layout of the buffer used to send subpopulations from the slave processes to the master in the @ms implementation. Numbers represent the count of floating point values for each section of the buffer.],
+      caption: [Data layout of the buffer used to send subpopulations from the slave processes to the master in the @ms implementation. 
+      $"SubpopSize"$ is the size of the subpopulation assigned to each slave process, while $"VarNo"$ is the number of variables for each individual. Numbers represent the count of floating point values for each section of the buffer.],
     ) <fig:mpi-master-slave-buffer-recv>
   ]
 }
 
 The functioning of the @mpi @ms implementation of the @gto algorithm can be summarized as follows:
-+ The master process (rank 0) broadcasts the command line arguments to all ranks using a custom @mpi data type to encapsulate the configuration parameters needed by the algorithm;
++ The master process (rank 0) broadcasts command line arguments to all ranks using a custom @mpi data type. This data type encapsulates the configuration parameters needed by the algorithm, such as population size, number of variables, etc.;
 + The master process reads the entire dataset from file;
-+ The master process splits the population into subpopulations and scatters them to all ranks using `Scatterv`; this function allows for uneven distribution of individuals among different processes, as the population size may not be divisible by the number of ranks. Furthermore, the master process does not receive any individuals;
++ The master process splits the population into subpopulations and scatters them to all ranks using the `Scatterv` function. The reason behind using `Scatterv` instead of `Scatter` is that the population size may not be evenly divisible by the number of ranks; thus, `Scatterv` allows for distributing different counts of individuals to each rank. Furthermore, the master process does not receive any individuals;
 + Each slave process receives its chunk of individuals, their fitness values, the global silverback and its fitness value. All these variables are floating point numbers and are packed into a single buffer. Note that in this case the master must send the global silverback's position and fitness to all slaves, given that the silverback could be located in any subpopulation and thus not available to a specific slave process.
   @fig:mpi-master-slave-buffer-send illustrates the data layout of the buffer used for this communication.
    #mpi-master-slave-buffer-send

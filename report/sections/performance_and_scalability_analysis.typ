@@ -138,7 +138,7 @@ The performance of the developed implementations has been evaluated in terms of 
 #figure(
   table(
     columns: (0.5fr, 1fr, 1fr, 1fr),
-    table.header([_Series_], table.cell([_Configs (CPUs, Problem Size)_], colspan: 3)),
+    table.header([_Series_], table.cell(align: left, [_Configurations (CPUs, Problem Size)_], colspan: 3)),
     table.header([], [_Step 1_], [_Step 2_], [_Step 3_]),
     ..series
       .pairs()
