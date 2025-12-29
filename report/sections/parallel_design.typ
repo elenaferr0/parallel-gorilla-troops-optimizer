@@ -363,30 +363,6 @@ One option to parallelize this section involves creating a temporary copy of the
     "late": (lines: "19", it: $i$, rw: "W"),
     "carr": false,
   ),
-  (
-    "var": [$"Hj"$],
-    "early": (lines: "10", it: $j$, rw: "W"),
-    "late": (lines: "12", it: $j$, rw: "R"),
-    "carr": false,
-  ),
-  (
-    "var": [$"c"$],
-    "early": (lines: "11", it: $j$, rw: "W"),
-    "late": (lines: "12", it: $j$, rw: "R"),
-    "carr": false,
-  ),
-  (
-    "var": [$"diff"$],
-    "early": (lines: "17", it: $j$, rw: "W"),
-    "late": (lines: "18", it: $j$, rw: "R"),
-    "carr": false,
-  ),
-  (
-    "var": [$"term"$],
-    "early": (lines: "18", it: $j$, rw: "W"),
-    "late": (lines: "19", it: $j$, rw: "R"),
-    "carr": false,
-  ),
 )
 #data-deps-table(
   explr-loop-data-deps,

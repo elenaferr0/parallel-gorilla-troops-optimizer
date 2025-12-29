@@ -237,7 +237,9 @@ The implementations are therefore strongly scalable only up to 16 processors for
 )
 
 ==== Speedup
-While the speedup achieved for less than 32 is super-linear, as shown in @fig:mpi-ms-speedup, a marked decrease is observed when executing the algorithm on 32 and 64 processors. This behaviour can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases. 
+Quite surprisingly, the speedup achieved by the @mpi @ms implementation, illustrated in @fig:mpi-ms-speedup, is super-linear for lower processor counts. This behaviour might be attributed to cache effects: smaller @subpop:pl are assigned to each processor in the parallel implementation with respect to the serial version, allowing the data to fit better into the processor's cache, thus reducing memory access times @Ristov2016SuperlinearSpeedup.
+
+However, while speedup for less than 32 is super-linear, as shown in @fig:mpi-ms-speedup, a marked decline is observed when executing the algorithm on 32 and 64 processors. This decrease can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases.
 
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-speedup.png",
