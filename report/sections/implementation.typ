@@ -219,7 +219,7 @@ It is also worth mentioning that attempts to parallelize other sections of the c
 Finally, the exploration phase loop has not been parallelized with @omp because of the data dependency issue detailed in @sec:explr-loop-data-deps; to avoid modifying the algorithm's behavior, this section has been left as a sequential region.
 
 === Random number generation
-The standard `rand()` function available in the C programming language is not thread-safe because it relies on a hidden, shared global state; for this reason, the @omp `threadprivate` directive has been utilize to keep a local instance of the random number generator state for each thread, allowing them to generate random numbers independently without interfering with each other.
+The standard `rand()` function available in the C programming language is not thread-safe as it relies on a hidden, shared global state; for this reason, the @omp `threadprivate` directive has been utilized to keep a local instance of the random number generator state for each thread, allowing them to generate random numbers independently without interfering with each other.
 
 == Hybrid MPI and OpenMP @ms
 Analogously to the hybrid @mpi and @omp implementation of the @gto @im, multi-threading opportunities within each @mpi process have been explored for the @ms version as well. The final implementation includes @omp parallelization in the following sections of the master process' code:
