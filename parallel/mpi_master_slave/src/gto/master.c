@@ -205,9 +205,21 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
         total_size += compute_buffer_size(subpop_size, variables_no);
     }
 
+    // Pre-compute start indices for each rank
+    int *start_indices = malloc(mpi_size * sizeof(int));
+    if (!start_indices) {
+        fprintf(stderr, "Memory allocation failed for start_indices\n");
+        return NULL;
+    }
+    start_indices[0] = 0;
+    for (int r = 1; r < mpi_size; r++) {
+        start_indices[r] = start_indices[r-1] + compute_subpop_size(pop_size, r-1, mpi_size);
+    }
+
     double *send_buffer = (double *) malloc(total_size * sizeof(double));
     if (!send_buffer) {
         fprintf(stderr, "Memory allocation failed in pack_all_subpopulations\n");
+        free(start_indices);
         return NULL;
     }
 
@@ -217,11 +229,8 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
     for (int rank = 1; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
 
-        // Calculate which portion of X and pop_fit to send to this rank
-        int start_idx = 0;
-        for (int r = 0; r < rank; r++) {
-            start_idx += compute_subpop_size(pop_size, r, mpi_size);
-        }
+        // Use pre-computed start_idx
+        int start_idx = start_indices[rank];
 
         // Copy gorilla positions for this rank
         memcpy(&send_buffer[buffer_idx], &X[start_idx * variables_no], subpop_size * variables_no * sizeof(double));
@@ -241,6 +250,7 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 
     *out_packed_size = buffer_idx; // Return the packed size via out parameter
 
+    free(start_indices);
     return send_buffer;
 }
 
@@ -248,17 +258,25 @@ double *pack_all_subpops(const double *X, const double *pop_fit, const double *s
 void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
                                            const int pop_size, const int variables_no, const int mpi_size,
                                            int *slave_silverback_idxs, double *slave_silverback_scores) {
+    // Pre-compute start indices for each rank
+    int *start_indices = malloc(mpi_size * sizeof(int));
+    if (!start_indices) {
+        fprintf(stderr, "Memory allocation failed for start_indices in unpack\n");
+        return;
+    }
+    start_indices[0] = 0;
+    for (int r = 1; r < mpi_size; r++) {
+        start_indices[r] = start_indices[r-1] + compute_subpop_size(pop_size, r-1, mpi_size);
+    }
+
     int buffer_idx = 0;
 
     // Unpack each rank's data sequentially
     for (int rank = 0; rank < mpi_size; rank++) {
         const int subpop_size = compute_subpop_size(pop_size, rank, mpi_size);
 
-        // Calculate where to place this rank's data in X and pop_fit
-        int start_idx = 0;
-        for (int r = 0; r < rank; r++) {
-            start_idx += compute_subpop_size(pop_size, r, mpi_size);
-        }
+        // Use pre-computed start_idx
+        int start_idx = start_indices[rank];
 
         // Copy gorilla positions
         memcpy(&X[start_idx * variables_no], &recv_buffer[buffer_idx], subpop_size * variables_no * sizeof(double));
@@ -274,4 +292,6 @@ void unpack_all_subpops(const double *recv_buffer, double *X, double *pop_fit,
             slave_silverback_scores[slave_idx] = recv_buffer[buffer_idx++];
         }
     }
+
+    free(start_indices);
 }
