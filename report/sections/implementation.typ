@@ -38,7 +38,7 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
 
 == MPI @ms implementation <sec:implementation-ms>
 
-#let part(col) = box(height: 20pt, width: 100%, fill: col)
+#let part(col) = box(height: 10pt, width: 100%, fill: col)
 
 #let row(children: array, align: none, col-gutter: 0pt, row-gutter: 0pt) = grid(
   columns: children.len(),

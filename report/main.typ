@@ -4,7 +4,7 @@
 #import algorithmic: algorithm-figure, style-algorithm
 
 // Set page numbering must be applied before ieee is shown to prevent place from making the text jump to the next page.
-#set page(numbering: "1")
+#set page(numbering: "1", margin: (x: 30pt, top: 50pt, bottom: 60pt))
 
 #show: ieee.with(
   title: [
@@ -25,8 +25,9 @@
   ),
   bibliography: bibliography("refs.bib"),
   figure-supplement: [Fig.],
-  paper-size: "a4"
+  paper-size: "a4",
 )
+
 
 #show raw: set text(font: "IBM Plex Mono", size: 9.5pt)
 
