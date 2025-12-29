@@ -88,12 +88,10 @@
 ]
 
 = Perfomance and scalability analysis
-This section presents the experimental setup and the results of the performance and scalability analysis of the parallel @gto implementations described in the previous sections.
+This section presents the experimental setup and the results of the performance and scalability analysis of the parallel @gto implementations described in the previous paragraphs.
 
 == Experimental setup
-In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster.
-
-Experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and population sizes (512, 1024, and 2048).#footnote[It is worth noting that the MPI Master-Slave implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.]
+In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster. Such experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and population sizes (256, 512, and 1024).#footnote[It is worth noting that the MPI Master-Slave implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.]
 
 Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run for each @mpi implementation; for what concerns hybrid @mpi and @omp versions instead, only the _pack:excl_ strategy has been employed.
 // The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
@@ -116,7 +114,7 @@ Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run 
 All timings in the following sections consider the execution time after having read the dataset from file.
 
 == Evaluation metrics
-The performance of the developed implementations has been evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability have been assessed. 
+The performance of the developed implementations has been evaluated in terms of execution time, speedup, and efficiency. Both strong scalability and weak scalability have been assessed. More specifically, configurations in @tab:weak-scalability-configurations have been utilized to evaluate weak scalability.
 
 //These metrics are defined as follows:
 // - Serial execution time ($T_S$): the time taken to execute the algorithm on a single processor;
@@ -155,7 +153,7 @@ The performance of the developed implementations has been evaluated in terms of 
       .flatten(),
   ),
   caption: [Configurations used for weak scalability evaluation],
-)
+) <tab:weak-scalability-configurations>
 
 == Results and discussion
 Results from the performance and scalability analysis of the developed parallel @gto implementations are presented and discussed in the following subsections.
@@ -248,7 +246,7 @@ While the speedup achieved for less than 32 is super-linear, as shown in @fig:mp
 )
 
 ==== Efficiency
-The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations made in the speedup analysis. Efficiency is initially high for lower processor counts but drops sharply as the number of processors increases beyond 16. Because of this trend, the @mpi @ms implementation is not strongly scalable for the tested configurations.
+The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations made in the previous paragraph. Efficiency is initially high for lower processor counts but drops sharply as the number of processors increases beyond 16. Because of this trend, the @mpi @ms implementation is not strongly scalable for the tested configurations.
 
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-efficiency.png",
@@ -268,7 +266,7 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
 === Hybrid
 @tbl:hybrid-im-ring-timings and @tbl:hybrid-im-hypercube-timings report the execution timings for the hybrid @mpi and @omp @im implementation using Ring and Hypercube topologies, respectively. The results indicate that the hybrid implementation generally outperforms the pure @mpi version, particularly with larger population sizes and higher thread counts. The shared memory parallelism seems to equally benefit both topologies in terms of execution time.
 
-@tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. In terms of running time, the hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance, likely due to increased overhead.
+@tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. In terms of running time, the hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance; this result is sensible, as most likely the overhead introduced by managing few threads per process outweighs the benefits of parallel execution in those specific configurations.
 
 #let hybrid-im-ring-comparison = csv(data-path + "island_ring_comparison.csv")
 
@@ -294,7 +292,7 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
   lbl: "tbl:hybrid-ms-timings",
 )
 
-For the sake of brevity, speedup, efficiency, and weak scalability plots are provided for the Ring topology only; the Hypercube topology exhibits similar trends.
+For the sake of brevity, speedup, efficiency, and weak scalability plots for the @im are provided for the Ring topology only; the Hypercube topology exhibits similar trends.
 
 ==== Speedup
 @fig:hybrid-im-speedup-ring illustrates the speedup achieved by the hybrid @mpi and @omp @im implementation. The speedup is super-linear for lower processor counts, however it plateaues as the number of processors increases after 16 and seems to become sublinear at 64 processors. A similar behaviour is observed for the hybrid @mpi and @omp @ms implementation in @fig:hybrid-ms-speedup, where speedup is super-linear up to 16 processors but then declines for higher processor counts.

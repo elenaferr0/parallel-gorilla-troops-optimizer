@@ -8,7 +8,7 @@ This section describes implementation details of the parallel @gto algorithm, st
 The described parallelization strategies have been implemented in the C programming language @GTOParallelCode.
 
 == Datasets <sec:datasets>
-To evaluate the performance and scalability of the parallel @gto implementations, three synthetic random datasets have been generated. Each consists of a set of uniformly-distributed points in an 100-dimensional search space, with population sizes of 512, 1024, and 2048 individuals, respectively. In other words, the optimization problems solved by @gto operate on 100 variables and involve evaluating 512, 1024, or 2048 candidate solutions per iteration.
+To evaluate the performance and scalability of the parallel @gto implementations, three synthetic random datasets have been generated. Each consists of a set of uniformly-distributed points in an 100-dimensional search space, with population sizes of 256, 512 and 1024 individuals, respectively. In other words, the optimization problems solved by @gto operate on 100 variables and involve evaluating 256, 512 and 1024 candidate solutions per iteration.
 
 == Objective function
 The CEC2017 benchmark suite is a collection of test functions frequently used in optimization literature to evaluate the performance of algorithms @CEC2017. Among these, the Rosenbrock function has been selected as the objective function for testing the parallel @gto implementation; this function features a narrow, curved valley that contains the global minimum. The choice of this function is motivated by the fact that finding the valley is trivial, but converging to the global minimum is difficult due to the its shape. It is defined as follows for a N-dimensional input vector:
@@ -25,7 +25,7 @@ $
 
 == MPI @im implementation <sec:implementation-im>
 The main steps of the @mpi @im implementation of the @gto algorithm can be described as follows:
-+ Process 0 broadcasts the command line arguments to all ranks using a custom @mpi data type to encapsulate configuration parameters needed by the algorithm;
++ Process 0 broadcasts the command line arguments to all ranks using a custom @mpi data type. This data type encapsulates the configuration parameters needed by the algorithm, such as population size or number of variables;
 + Each rank reads its own portion of the dataset from file;
 + Each rank computes the initial fitness values for its own population and identifies its local silverback;
 + The exploration and exploitation phases are executed independently on each rank's population, following the same logic as the sequential version;
@@ -195,36 +195,38 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
 }
 
 The functioning of the @mpi @ms implementation of the @gto algorithm can be summarized as follows:
-+ The master process (rank 0) broadcasts command line arguments to all ranks using a custom @mpi data type. This data type encapsulates the configuration parameters needed by the algorithm, such as population size, number of variables, etc.;
++ The master process (rank 0) broadcasts command line arguments to all ranks using a custom @mpi data type. This data type encapsulates the configuration parameters needed by the algorithm, such as population size or number of variables;
 + The master process reads the entire dataset from file;
 + The master process splits the population into subpopulations and scatters them to all ranks using the `Scatterv` function. The reason behind using `Scatterv` instead of `Scatter` is that the population size may not be evenly divisible by the number of ranks; thus, `Scatterv` allows for distributing different counts of individuals to each rank. Furthermore, the master process does not receive any individuals;
-+ Each slave process receives its chunk of individuals, their fitness values, the global silverback and its fitness value. All these variables are floating point numbers and are packed into a single buffer. Note that in this case the master must send the global silverback's position and fitness to all slaves, given that the silverback could be located in any subpopulation and thus not available to a specific slave process.
++ Each slave process receives its chunk of individuals, their fitness values, the global silverback and its fitness value. All these variables are floating point numbers and are packed into a single buffer. Note that the master must send the global silverback's position and fitness to all slaves, given that the silverback could be located in any subpopulation and thus not available to a specific slave process.
   @fig:mpi-master-slave-buffer-send illustrates the data layout of the buffer used for this communication.
    #mpi-master-slave-buffer-send
 + Each slave process performs exploration and exploitation phases on its chunk of individuals;
-+ Each slave process sends back its gorilla positions and fitness values to the master process, along with the global index and fitness of its local silverback. The master process gathers all subpopulations from the slave processes using `Gatherv`. @fig:mpi-master-slave-buffer-recv illustrates the data layout of the buffer used for this communication. To reduce communication overhead, slaves only send back the global index of their silverback instead of its full position, that would involve duplicating all variables for that individual.#footnote[Given that a each slave knows the starting index of its subpopulation within the global population, it can compute the global index of its silverback by adding its local index to this starting index.] By using this index, the master can easily retrieve the silverback's position from the received subpopulation data.
++ Each slave process sends back its gorilla positions and fitness values to the master process, along with the global index and fitness of its local silverback. The master process gathers all subpopulations from the slave processes using `Gatherv`. @fig:mpi-master-slave-buffer-recv illustrates the data layout of the buffer used for this communication. To reduce communication overhead, slaves only send back the global index of their silverback instead of its full position, since that would involve duplicating all variables for that individual.#footnote[Given that a each slave knows the starting index of its subpopulation within the global population, it can compute the global index of its silverback by adding its local index to this starting index.] By using this index, the master can easily retrieve the silverback's position from the received subpopulation data.
   #mpi-master-slave-buffer-recv
-+ The master process updates the global population with the received subpopulations and computes the new silverback by only considering the silverbacks received from the slave processes;
-+ At the end of the optimization process, the master process has the overall best individual.
++ The master process updates the global population with the received subpopulations and computes the new silverback by comparing the silverbacks received from the slave processes;
++ At the end of the optimization, the master process has the overall best individual.
 
 == Hybrid MPI and OpenMP @im
 Several opportunities for multi-threading within each @mpi process have been identified; in order to assess which sections of the code would benefit most from this parallelization, @omp directives have been incrementally added to different parts of the code, and the resulting performance improvements have been measured.
 The final implementation includes @omp parallelization in the following sections of the algorithm:
 + The update of silverback variables when a better individual is found during the initial fitness evaluation loop. Note that exclusively the internal loop updating the silverback's variables has been parallelized with @omp, while the outer loop over the population remains sequential. This choice resulted in a more significant performance improvement compared to parallelizing the whole evaluation loop, likely due to not needing a critical section when updating the silverback's position and fitness value;
 + Copying the initial $X$ variables to the corresponding $G X$ variables;
-+ The exploitation phase's main loop, where each gorilla updates its position based on the silverback's position @eq:explt-follow-silverback and applies the competition for adult females operator @eq:explt-competition-females. Note that this loop does not carry any data dependencies, as each gorilla's position update is independent of the others.
++ The exploitation phase's main loop, where each gorilla updates its position based on the silverback's position @eq:explt-follow-silverback and applies the competition for adult females operator @eq:explt-competition-females.
+
+None of these three sections present data dependencies that would prevent their parallelization with @omp. 
 
 It is also worth mentioning that attempts to parallelize other sections of the code have been made, such as the objective function's computation or the group formation operation. However, these efforts did not yield significant performance improvements, but rather negatively impacted the overall execution time, possibly due to the overhead introduced by thread management and synchronization outweighing the benefits of parallel execution in those specific sections.
 
-Finally, the exploration phase loop has not been parallelized with @omp because of the data dependency issue detailed in @sec:explr-loop-data-deps; to avoid modifying the algorithm's behavior, this section has been left as a sequential region.
+Finally, the exploration phase loop has not been parallelized with @omp because of the data dependency issue detailed in @sec:explr-loop-data-deps; to avoid modifying the algorithm's behavior, this section has been purposefully left as a sequential region.
 
 === Random number generation
 The standard `rand()` function available in the C programming language is not thread-safe as it relies on a hidden, shared global state; for this reason, the @omp `threadprivate` directive has been utilized to keep a local instance of the random number generator state for each thread, allowing them to generate random numbers independently without interfering with each other.
 
 == Hybrid MPI and OpenMP @ms
 Analogously to the hybrid @mpi and @omp implementation of the @gto @im, multi-threading opportunities within each @mpi process have been explored for the @ms version as well. The final implementation includes @omp parallelization in the following sections of the master process' code:
-+ Splitting of the entire population into the different @subpop:pl for each slave process and computing the corresponding displacements, as previously described in @sec:ms-model-data-deps;
++ Splitting of the entire population into the different @subpop:pl for each slave process and computing the corresponding displacements, as previously described in @sec:ms-model-data-deps. This section has been parallelized with @omp after applying loop fissioning to eliminate data dependencies;
 + Computing the total size of all @subpop:pl to be gathered from all slave processes; this calculation is done through a parallel reduction operation;
-+ Unpacking of the @subpop:pl received from all the slave processes and the updating of the global population accordingly.
++ Unpacking of the @subpop:pl received from all the slave processes and the updating of the global population accordingly. This operation has also been parallelized with @omp after applying loop fissioning to eliminate data dependencies.
 
 For what concerns the slave processes instead, the exploitation phase's main loop has been parallelized with @omp, similarly to the previously described hybrid @im version.

@@ -70,17 +70,17 @@ Each iteration consists of an exploration phase and an exploitation phase that a
 == Notation
 Throughout this paper the following notation is used:
 - $t$ represents the current iteration number and $T$ is the maximum number of iterations;
-- $G X (t + 1)$ is the gorilla candidate position vector in iteration $t + 1$;
 - $X (t)$ is the position vector of gorillas in iteration $t$;
+- $G X (t + 1)$ is the gorilla candidate position vector in iteration $t + 1$. These will replace the current positions $X (t)$ if they yield better fitness values;
 - $U(a, b)$ denotes a random number drawn uniformly in the range $[a, b]$;
 - $U B$ and $L B$ are the upper and lower bounds of the search space;
-- $r_i$ are random numbers drawn from $U[0, 1]$;
-- $l$ is a random number drawn from $U[-1, 1]$;
-- $X_r$ and $G X_r$ are randomly selected gorilla and silverback position vectors, respectively;
+- $r_i$ are random numbers drawn from $U(0, 1)$;
+- $l$ is a random number drawn from $U(-1, 1)$;
+- $X_r$ and $G X_r$ are a randomly drawn solution and a randomly drawn candidate solution, respectively;
 - $C$, $L$ and $H$ are computed according to @eq:explr-c, and @eq:explr-l and @eq:explr-h. 
 
 // they represent the exploration-exploitation balance, the ability of silverback gorillas to lead the troop with experienced decisions and
-$C$ controls the balance between exploration and exploitation. It decreases linearly over time, shifting the algorithm's focus from exploration to exploitation as iterations progress. It is multiplied by a scaling factor $F$ to introduce randomness in the transition between the two phases. It is computed as follows:
+$C$ controls the balance between exploration and exploitation. It decreases linearly over time, shifting the algorithm's focus from exploration to exploitation as iterations progress. It is multiplied by a scaling factor $F$ that introduces randomness in the transition between the two phases. It is computed as follows:
 
 $ C = F times (1 - t / T) $ <eq:explr-c>
 
@@ -97,11 +97,11 @@ $ <eq:explr-l>
 Finally, $H$ is utilized during the exploration phase to simulate a gorilla's migration toward a location they already visited. It is computed as follows:
 
 $
-  H = U[-C, C] times X(t)
+  H = U(-C, C) times X(t)
 $ <eq:explr-h>
 
 == Exploration phase <sec:explr-phase>
-Three of the operators are utilized in the exploration phase; these are: migrate to unknown places, migrate around known places, and move to the other gorilla. The choice of which to apply is made probabilistically: a random number is drawn uniformly in the range [0, 1] and compared to a parameter _p_ set to $0.03$ in the original paper. The three operators are mathematically defined as follows:
+Three of the operators are utilized in the exploration phase: migrate to unknown places, migrate around known places, and move to the other gorilla. The choice of which to apply is made probabilistically: a random number is drawn uniformly in the range [0, 1] and compared to a parameter _p_ set to $0.03$ in Abdollahzadeh's implementation @Abdollahzadeh2021GTO:
 - _Migrate to unknown places_: applied when $U(0, 1) < p$
 $ G X (t + 1) = (U B - L B) times r_1 + L B $ <eq:explr-migrate-unknown>
 - _Migrate around known places_: applied when $U(0, 1) >= 0.5$
@@ -147,18 +147,18 @@ $
   )
 $
 
-$Q$ is seen to simulate impact forces during competition, while $A$ represents the degree of violence in conflicts. $beta$ is a constant set to $3$ in the original paper.
+$Q$ is simulates the impact forces during competition, while $A$ represents the degree of violence in conflicts. $beta$ is a constant set to $3$ in the original paper.
 If $U(0, 1) >= 0.5$ $E$ will be equal to random values drawn from the normal distribution and problem dimension, denoted as $N_1$; otherwise, it will be equal to random values drawn from the normal distribution, denoted as $N_2$.
 
 
 == The serial algorithm
 In the initialization phase, gorillas are randomly placed in the search space. Then, the quality of these solutions is determined by computing the objective function for each individual; such value is referred to as _fitness_ or _score_ and is utilized to determine the silverback, i.e. the best solution in the population.
 
-Once the fittest individual has been determined, the iterations loop begins; it applies the exploration and exploitation operators discussed in @sec:explr-phase and @sec:explt-phase.
+Once the fittest individual has been determined, the iterations loop begins; it sequentially applies the exploration and exploitation operators discussed in @sec:explr-phase and @sec:explt-phase.
 The pseudo-code for the implementation of these two phases is provided in @alg:explr-phase and @alg:explt-phase; the code references to the previously introduced equations. Each of these phases is followed by the update of the silverback solution and a group formation operation. The latter consists in constituting new gorilla troops based on the updated positions of the individuals and identifying the new silverback for each troop.
 
 
-Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best gorilla and its position in the search space. @fig:gto-flow-chart illustrates the main steps of the @gto algorithm.
+Finally, when the pre-defined number of iterations is reached, the execution stops, returning both the overall best silverback and its position in the search space. @fig:gto-flow-chart illustrates the main steps of the @gto algorithm.
 
 #{
   set text(size: 0.85em)
@@ -192,9 +192,7 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
         blob((0, 6.6), [Update silverback], tint: yellow, shape: rect),
         edge("-|>"),
         blob((0,7.4), [Group formation], tint: red, shape: rect),
-        edge("-|>"),
         edge((0, 7.4), (1.5, 7.4), "u", (1.5, 2.5), "l", "-|>"),
-        edge("-|>"),
         blob((0, 8.2), [Return best gorilla], tint: green, shape: rect),
         edge("-|>"),
         edge((0, 2.5), (-1.5, 2.5), "d", (-1.5, 8.2), "r", "-|>", label: "Yes"),
