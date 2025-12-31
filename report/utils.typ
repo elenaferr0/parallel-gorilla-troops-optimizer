@@ -1,3 +1,6 @@
+#import "@preview/algorithmic:1.0.7"
+#import algorithmic: arraify
+
 #let format(number, precision) = {
   assert(precision > 0)
   let s = str(calc.round(number, digits: precision))
@@ -17,4 +20,23 @@
   [
     #algo
   ]
+}
+
+#let GrayedComment = c => {
+  return (text(sym.triangle.stroked.r + " " + c, black.lighten(55%)),)
+}
+
+#let GrayedLineComment(l, c) = {
+  let l = arraify(l).flatten()
+  (
+    [
+      #l.first()
+      #h(1fr)
+      #{
+        set text(black.lighten(55%))
+        sym.triangle.stroked.r + " " + c
+      }
+    ],
+    ..l.slice(1),
+  )
 }

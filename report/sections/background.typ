@@ -4,7 +4,7 @@
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
 
-#import "../utils.typ": formatted-algo
+#import "../utils.typ": formatted-algo, GrayedLineComment
 #import "../glossary.typ": defs
 #import "@preview/glossy:0.9.0": *
 
@@ -212,7 +212,7 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
       "Exploration",
       ($X$, $G X$, $L B$, $U B$),
       {
-        LineComment(
+        GrayedLineComment(
           For(
             $i <- 1 "to" N$,
             {
@@ -220,18 +220,18 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
               Assign[$L$][@eq:explr-l]
               IfElseChain(
                 $U(0, 1) < p$,
-                LineComment(
+                GrayedLineComment(
                   Assign[$G X[i]$][@eq:explr-migrate-unknown],
                   "Migrate to unknown places",
                 ),
                 {
                   IfElseChain(
                     $U(0, 1) >= 0.5$,
-                    LineComment(
+                    GrayedLineComment(
                       Assign[$G X[i]$][@eq:explr-migrate-known],
                       "Migrate to known places",
                     ),
-                    LineComment(
+                    GrayedLineComment(
                       Assign[$G X[i]$][@eq:explr-move-to-others],
                       "Move to other gorillas",
                     ),
@@ -256,17 +256,17 @@ Finally, when the pre-defined number of iterations is reached, the execution sto
         "Exploitation",
         ($X$, $G X$, $L B$, $U B$),
         {
-          LineComment(
+          GrayedLineComment(
             For(
               $i <- 1 "to" N$,
               {
                 IfElseChain(
                   $C >= w$,
-                  LineComment(
+                  GrayedLineComment(
                     Assign[$G X[i]$][@eq:explt-follow-silverback],
                     "Follow the silverback",
                   ),
-                  LineComment(
+                  GrayedLineComment(
                     Assign[$G X[i]$][@eq:explt-competition-females],
                     "Compete for adult females",
                   ),

@@ -1,7 +1,7 @@
 #import "@preview/glossy:0.9.0": *
 #import "../glossary.typ": defs
 #show: init-glossary.with(defs)
-#import "../utils.typ": formatted-algo
+#import "../utils.typ": formatted-algo, GrayedLineComment, GrayedComment
 
 #import "@preview/algorithmic:1.0.7"
 #import algorithmic: algorithm-figure
@@ -119,7 +119,7 @@ For what concerns the migration policy, a synchronous approach has been adopted,
           $"Silverback", "PopFit"$,
           ObjFun([$X$]),
         )
-        LineComment(
+        GrayedLineComment(
           For(
             $t <- 1 "to" T$,
             {
@@ -178,12 +178,12 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
           ($X$, $N$, $L B$, $U B$),
           {
             Init("")
-            LineComment(
+            GrayedLineComment(
               Assign[$"Subpop"$][$X \/ N$],
               "Individuals per slave",
             )
             LineBreak
-            LineComment(
+            GrayedLineComment(
               For(
                 $t <- 1 "to" T$,
                 {
@@ -227,7 +227,7 @@ The @ms is more suitable for scenarios where the fitness evaluation is particula
       {
         Init("")
         LineBreak
-        LineComment(
+        GrayedLineComment(
           For(
             $t <- 1 "to" T$,
             {
@@ -298,7 +298,7 @@ One option to parallelize this section involves creating a temporary copy of the
           "GTO_Island_Exploration",
           ($X$, $G X$, $L B$, $U B$),
           {
-            LineComment(
+            GrayedLineComment(
               For(
                 $i <- 1 "to" N$,
                 {
@@ -324,7 +324,7 @@ One option to parallelize this section involves creating a temporary copy of the
                         For(
                           $j <- 1 "to" "len"(G X[i])$,
                           {
-                            Comment[Difference between the current position and a random gorilla]
+                            GrayedComment[Difference between the current position and a random gorilla]
                             Assign[$"diff"$][$X[i, j] - G X[U(1, N), j]$]
                             Assign[$"term"$][$L * "diff" + U(0, "diff")$]
                             Assign[$G X[i,j]$][$X[i,j] - L * "term"$]
@@ -412,7 +412,7 @@ With these pre-computed values, the subsequent packing of subpopulations into th
             Assign[#BufferIdx][0]
             Assign($"Buffer"$, Allocate([]))
             LineBreak
-            Comment[Compute portion of $X$ and $"PopFit"$ for $"r"$]
+            GrayedComment[Compute portion of $X$ and $"PopFit"$ for $"r"$]
             Assign($"StartIdxes"$, Allocate([]))
             For(
               $"r" <- 0 "to" "Rank" - 1$,
@@ -440,7 +440,7 @@ With these pre-computed values, the subsequent packing of subpopulations into th
                   $"StartIdxes"[r]$,
                 )
                 LineBreak
-                Comment[Copy gorilla positions for $"r"$]
+                GrayedComment[Copy gorilla positions for $"r"$]
                 Line(
                   $"Buffer"[\
                     quad #BufferIdx : \ quad #BufferIdx + "SubpopSize" * "VarNo" - 1
@@ -455,7 +455,7 @@ With these pre-computed values, the subsequent packing of subpopulations into th
                   $"SubpopSize" * "VarNo"$,
                 )
                 LineBreak
-                Comment[Copy gorilla fitness for $"r"$]
+                GrayedComment[Copy gorilla fitness for $"r"$]
                 Line(
                   $"Buffer"[\
                     quad #BufferIdx : \ quad #BufferIdx + "SubpopSize" - 1\
@@ -471,7 +471,7 @@ With these pre-computed values, the subsequent packing of subpopulations into th
                 )
                 IncrementAssign(BufferIdx, $1$)
                 LineBreak
-                Comment[Copy silverback position]
+                GrayedComment[Copy silverback position]
                 Line(
                   $"Buffer"[\
                     quad #BufferIdx : \ quad #BufferIdx + "VarNo" - 1\
