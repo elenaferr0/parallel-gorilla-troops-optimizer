@@ -114,16 +114,15 @@ void GTO(const int pop_size, const int max_iter, const double lower_bound, const
         for (int i = 0; i < pop_size; i++) {
             if (C >= w) {
                 // R4: Following the Silverback
-                // MATLAB: g=2^C; delta= (abs(mean_GX).^g).^(1/g); GX(i,:)=C*delta.*(X(i,:)-Silverback)+X(i,:);
+                // MATLAB: g=2^L; delta= (abs(mean_GX).^g).^(1/g); GX(i,:)=C*delta.*(X(i,:)-Silverback)+X(i,:);
                 for (int j = 0; j < variables_no; j++) {
                     const double g = pow(2.0, L);
                     // delta_j = (abs(mean_GX[j])^g)^(1/g)
                     const double delta_j = pow(fabs(mean_GX[j]), g); // First part: abs(mean(GX)).^g
                     const double delta = pow(delta_j, 1.0 / g); // Second part: .^(1/g)
 
-                    // GX(i,j) = C * delta * (X(i,j) - Silverback[j]) + X(i,j)
-                    GX[i * variables_no + j] = L * delta * (X[i * variables_no + j] - silverback[j]) + X[
-                                                   i * variables_no + j];
+                    // GX(i,j) = L * delta * (X(i,j) - Silverback[j]) + X(i,j)
+                    GX[i * variables_no + j] = L * delta * (X[i * variables_no + j] - silverback[j]) + X[i * variables_no + j];
                 }
             } else {
                 // R5: Co-existence
