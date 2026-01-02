@@ -77,7 +77,7 @@ Throughout this paper the following notation is used:
 - $r_i$ are random numbers drawn from $U(0, 1)$;
 - $l$ is a random number drawn from $U(-1, 1)$;
 - $X_r$ and $G X_r$ are a randomly drawn solution and a randomly drawn candidate solution, respectively;
-- $C$, $L$ and $H$ are computed according to @eq:explr-c, and @eq:explr-l and @eq:explr-h. 
+- $C$, $L$ and $H$ are computed according to @eq:explr-c, and @eq:explr-l and @eq:explr-h.
 
 // they represent the exploration-exploitation balance, the ability of silverback gorillas to lead the troop with experienced decisions and
 $C$ controls the balance between exploration and exploitation. It decreases linearly over time, shifting the algorithm's focus from exploration to exploitation as iterations progress. It is multiplied by a scaling factor $F$ that introduces randomness in the transition between the two phases. It is computed as follows:
