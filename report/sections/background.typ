@@ -81,7 +81,6 @@ Throughout this paper the following notation is used:
 
 // they represent the exploration-exploitation balance, the ability of silverback gorillas to lead the troop with experienced decisions and
 $C$ controls the balance between exploration and exploitation. It decreases linearly over time, shifting the algorithm's focus from exploration to exploitation as iterations progress. It is multiplied by a scaling factor $F$ that introduces randomness in the transition between the two phases. It is computed as follows:
-
 $ C = F times (1 - t / T) $ <eq:explr-c>
 
 $
