@@ -91,7 +91,7 @@
 This section presents the experimental setup and the results of the performance and scalability analysis of the parallel @gto implementations described in the previous paragraphs.
 
 == Experimental setup
-In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster. Such experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and population sizes (256, 512, and 1024).#footnote[It is worth noting that the MPI Master-Slave implementation requires a minimum of 2 processes to operate correctly, as one process acts as the master while the others function as workers.]
+In order to evaluate the performance and scalability of the developed parallel @gto implementations, a series of experiments have been conducted on a @hpc cluster. Such experiments have been run using varying numbers of processors (2, 4, 8, 16, 32, and 64) and population sizes (256, 512, and 1024).
 
 Benchmarks with _pack:excl_ and _scatter:excl_ placing strategies have been run for each @mpi implementation; for what concerns hybrid @mpi and @omp versions instead, only the _pack:excl_ strategy has been employed.
 // The _pack:excl_ strategy involves assigning processes to the minimum number of nodes required to accommodate all processes, while _scatter:excl_ ensures each individual chunk is placed on its own separate node. Both grant exclusive access to the allocated nodes.
@@ -211,7 +211,7 @@ The implementations are therefore strongly scalable only up to 16 processors for
 )
 
 ==== Weak scalability
-@fig:mpi-im-weak-scalability-ring and @fig:mpi-im-weak-scalability-hypercube show the weak scalability results for the @mpi @im implementation using Ring and Hypercube topologies, respectively. The weak scalability trends for the pack placement strategy appear to be relatively stable for both topologies, with only a slight decrease in efficiency as the number of processors and problem size increase. Conversely, the scatter placement strategy exhibits a more pronounced decline in efficiency, particularly for the Hypercube topology. Clearly, the increased communication overhead associated with the scatter strategy negatively impacts scalability, especially in the Hypercube configuration where each island must communicate with multiple neighbors.
+@fig:mpi-im-weak-scalability-ring and @fig:mpi-im-weak-scalability-hypercube show the weak scalability results for the @mpi @im implementation using Ring and Hypercube topologies, respectively. The weak scalability trends for the pack placement strategy appear to be relatively stable for both topologies, with only a slight decrease in efficiency as the number of processors and problem size increase. Conversely, the scatter placement strategy exhibits a more pronounced decline in efficiency, particularly for the Hypercube topology. Clearly, the increased communication overhead associated with the scatter strategy negatively impacts scalability, especially in the Hypercube configuration where each island must communicate with multiple neighbors. The @im is therefore not weakly scalable for the tested configurations.
 
 #graph(
   plots-path + "mpi_island/mpi-island-model-weak-scalability-ring.png",
@@ -239,7 +239,7 @@ The implementations are therefore strongly scalable only up to 16 processors for
 ==== Speedup
 Quite surprisingly, the speedup achieved by the @mpi @ms implementation, illustrated in @fig:mpi-ms-speedup, is super-linear for lower processor counts. This behaviour might be attributed to cache effects: smaller @subpop:pl are assigned to each processor in the parallel implementation with respect to the serial version, allowing the data to fit better into the processor's cache, thus reducing memory access times @Ristov2016SuperlinearSpeedup.
 
-However, while speedup for less than 32 is super-linear, as shown in @fig:mpi-ms-speedup, a marked decline is observed when executing the algorithm on 32 and 64 processors. This decrease can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases.
+However, while speedup for less than 32 processes is super-linear, a marked decline is observed when executing the algorithm on 32 and 64 processors. This decrease can be attributed to the significant communication overhead introduced by the master-slave architecture, where the master process becomes a bottleneck as the number of slave processes increases.
 
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-speedup.png",
@@ -257,7 +257,7 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
 )
 
 ==== Weak scalability
-@fig:mpi-ms-weak-scalability presents the weak scalability results for the @mpi @ms implementation. While series A and B maintain relatively stable efficiency, series C and D show constantly decreasing efficiency as the number of processors and problem size increase. This trend indicates that the master-slave architecture struggles to maintain efficiency under increased load, rendering the implementation non-weakly scalable.
+@fig:mpi-ms-weak-scalability presents the weak scalability results for the @mpi @ms implementation. While series A and B maintain relatively stable efficiency, series C and D show constantly decreasing efficiency as the number of processors and problem size increase. This trend indicates that the @ms struggles to maintain efficiency under increased load, rendering the implementation non-weakly scalable.
 
 #graph(
   plots-path + "mpi_master_slave/mpi-master-slave-weak-scalability.png",
@@ -266,7 +266,7 @@ The efficiency plot in @fig:mpi-ms-efficiency further confirms the observations 
 )
 
 === Hybrid
-@tbl:hybrid-im-ring-timings and @tbl:hybrid-im-hypercube-timings report the execution timings for the hybrid @mpi and @omp @im implementation using Ring and Hypercube topologies, respectively. The results indicate that the hybrid implementation generally outperforms the pure @mpi version, particularly with larger population sizes and higher thread counts. The shared memory parallelism seems to equally benefit both topologies in terms of execution time.
+@tbl:hybrid-im-ring-timings and @tbl:hybrid-im-hypercube-timings report the execution timings for the hybrid @mpi and @omp @im implementation using Ring and Hypercube topologies, respectively. The results indicate that the hybrid implementation generally outperforms the pure @mpi version in terms of execution timings, particularly with larger population sizes and higher thread counts. The shared memory parallelism seems to equally benefit both topologies in terms of execution time.
 
 @tbl:hybrid-ms-timings reports the execution timings for the hybrid @mpi and @omp @ms implementation. In terms of running time, the hybrid approach demonstrates improved performance exclusively for runs with 2 and 4 MPI processes, which are coupled with 32 and 16 OpenMP threads, respectively. For configurations with a higher number of MPI processes, shared memory parallelism negatively impacts performance; this result is sensible, as most likely the overhead introduced by managing few threads per process outweighs the benefits of parallel execution in those specific configurations.
 
@@ -329,7 +329,7 @@ Because of this trend, neither hybrid implementation appears to be strongly scal
 )
 
 ==== Weak scalability
-@fig:hybrid-im-weak-scalability-ring  and @fig:hybrid-ms-weak-scalability present the weak scalability results for the hybrid @im and @ms implementations. Efficiency remains relatively stable for all configurations, showing only a slight decrease as the number of processors and problem size increase, thus this implementation can be loosely considered as weakly scalable. Furthermore, the hybrid implementations appears to perform better than the pure @mpi ones in terms of weak scalability.
+@fig:hybrid-im-weak-scalability-ring  and @fig:hybrid-ms-weak-scalability present the weak scalability results for the hybrid @im and @ms implementations. Efficiency remains relatively stable for all configurations, showing only a slight decrease as the number of processors and problem size increase. Furthermore, the hybrid implementations appear to perform better than the pure @mpi ones in terms of weak scalability.
 
 #graph(
   plots-path + "hybrid_island/hybrid-island-model-weak-scalability-ring.png",

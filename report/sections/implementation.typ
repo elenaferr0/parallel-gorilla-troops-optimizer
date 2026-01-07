@@ -30,10 +30,9 @@ The main steps of the @mpi @im implementation of the @gto algorithm can be descr
 + Each rank computes the initial fitness values for its own population and identifies its local silverback;
 + The exploration and exploitation phases are executed independently on each rank's population, following the same logic as the sequential version;
 + Every 100 iterations, ranks exchange individuals according to the selected topology:
-  + Each rank sends its silverback to its neighbor ranks;
-  + Communication is performed using @mpi's `Sendrecv` function to avoid deadlocks, according to the pre-defined topology;
+  + Each rank sends its silverback to its neighboring ranks and receives their silverbacks. Communication is performed using @mpi's `Sendrecv` function to avoid deadlocks, according to the pre-defined topology;
   + Each rank receives one or more individuals from other ranks and replaces its worst individuals with the received ones;
-+ At the end of the optimization process, each rank builds a struct containing its rank and its best individual's fitness. An `Allreduce` operation with the `MINLOC` operator is used to determine which rank has the overall best individual. Such rank will then send its best individual's variables to rank 0 using a simple `Send` and `Recv` operation with a double array representing the individual's variables. This approach avoids all ranks sending their best individuals to rank 0, which would create unnecessary communication overhead.
++ At the end of the optimization process, each rank builds a struct containing its rank and its best individual's fitness. An `Allreduce` operation with the `MINLOC` operator is used to determine which rank has the overall best individual. Such rank will then send its best individual's variables to rank 0 using a simple `Send` operation with a floating point array representing the individual's variables as payload. This approach avoids all ranks sending their best individuals to rank 0, which would create unnecessary communication overhead.
 
 
 == MPI @ms implementation <sec:implementation-ms>
@@ -202,7 +201,7 @@ The functioning of the @mpi @ms implementation of the @gto algorithm can be summ
   @fig:mpi-master-slave-buffer-send illustrates the data layout of the buffer used for this communication.
    #mpi-master-slave-buffer-send
 + Each slave process performs exploration and exploitation phases on its chunk of individuals;
-+ Each slave process sends back its gorilla positions and fitness values to the master process, along with the global index and fitness of its local silverback. The master process gathers all subpopulations from the slave processes using `Gatherv`. @fig:mpi-master-slave-buffer-recv illustrates the data layout of the buffer used for this communication. To reduce communication overhead, slaves only send back the global index of their silverback instead of its full position, since that would involve duplicating all variables for that individual.#footnote[Given that a each slave knows the starting index of its subpopulation within the global population, it can compute the global index of its silverback by adding its local index to this starting index.] By using this index, the master can easily retrieve the silverback's position from the received subpopulation data.
++ Each slave process sends back its gorilla positions and fitness values to the master process, along with the global index and fitness of its local silverback. The master process gathers all subpopulations from the slave processes using `Gatherv`. @fig:mpi-master-slave-buffer-recv illustrates the data layout of the buffer used for this communication. To reduce communication overhead, slaves only send back the global index of their silverback instead of the entire vector representing its position, since that would involve duplicating all variables for that individual.#footnote[Each slave can compute an index corresponding to the starting index of its subpopulation with respect to the global population. By adding its local index of the silverback to this starting index, it can determine the global index of its silverback.] By using this index, the master can easily retrieve the silverback's position from the received subpopulation data.
   #mpi-master-slave-buffer-recv
 + The master process updates the global population with the received subpopulations and computes the new silverback by comparing the silverbacks received from the slave processes;
 + At the end of the optimization, the master process has the overall best individual.
@@ -226,7 +225,7 @@ The standard `rand()` function available in the C programming language is not th
 == Hybrid MPI and OpenMP @ms
 Analogously to the hybrid @mpi and @omp implementation of the @gto @im, multi-threading opportunities within each @mpi process have been explored for the @ms version as well. The final implementation includes @omp parallelization in the following sections of the master process' code:
 + Splitting of the entire population into the different @subpop:pl for each slave process and computing the corresponding displacements, as previously described in @sec:ms-model-data-deps. This section has been parallelized with @omp after applying loop fissioning to eliminate data dependencies;
-+ Computing the total size of all @subpop:pl to be gathered from all slave processes; this calculation is done through a parallel reduction operation;
++ Computing the total size of all @subpop:pl to be gathered from all slave processes. This calculation is done through a parallel reduction operation;
 + Unpacking of the @subpop:pl received from all the slave processes and the updating of the global population accordingly. This operation has also been parallelized with @omp after applying loop fissioning to eliminate data dependencies.
 
 For what concerns the slave processes instead, the exploitation phase's main loop has been parallelized with @omp, similarly to the previously described hybrid @im version.
