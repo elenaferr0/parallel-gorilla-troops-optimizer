@@ -9,18 +9,13 @@
 #show: ieee.with(
   title: [
     Parallel Gorilla Troops Optimizer: A Comparative Approach #linebreak()
-    #text([TO BE MADE PUBLIC: #link("https://github.com/HFR1994/hpc_unitn")], red, size: 12pt)
+    #text(link("https://github.com/elenaferr0/parallel-gorilla-troops-optimizer"), size: 12pt)
   ],
   authors: (
     (
       name: "Elena Ferro",
       organization: [Student ID 266140],
       email: "elena.ferro@studenti.unitn.it",
-    ),
-    (
-      name: "Héctor Carlos Flores Reynoso",
-      organization: [Student ID #text("TODO", red)],
-      email: "hector.floresreynoso@studenti.unitn.it",
     ),
   ),
   bibliography: bibliography("refs.bib"),
