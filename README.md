@@ -1,3 +1,5 @@
+> ⚠️ This repo has been migrated to Codeberg https://codeberg.org/elenaferr0/parallel-gorilla-troops-optimizer
+
 # Artificial Gorilla Troops Optimizer (GTO)
 
 The Artificial Gorilla Troops Optimizer (GTO) is a metaheuristic optimization algorithm inspired by the social behavior and foraging strategies of gorilla troops. It mimics the hierarchical structure and cooperative dynamics of gorillas, where a dominant "Silverback" leads the troop, and individuals engage in exploration and exploitation phases to find optimal solutions in the search space.
